@@ -7,7 +7,6 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /** 手术史 */
@@ -27,8 +26,9 @@ public class SurgeryHistory {
     @TableField("手术名称")
     private String surgeryName;
 
-    @TableField("手术日期")
-    private LocalDate surgeryDate;
+    /** 手术年月（YYYY-MM，CHAR(7)） */
+    @TableField("手术年月")
+    private String surgeryYearMonth;
 
     @TableField("备注")
     private String remark;

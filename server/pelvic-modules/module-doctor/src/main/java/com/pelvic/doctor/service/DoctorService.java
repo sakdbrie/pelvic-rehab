@@ -1,6 +1,7 @@
 package com.pelvic.doctor.service;
 
 import com.pelvic.auth.entity.Account;
+import com.pelvic.auth.mapper.AccountCredentialMapper;
 import com.pelvic.auth.mapper.AccountMapper;
 import com.pelvic.auth.mapper.AuthSessionMapper;
 import com.pelvic.common.core.exception.BizException;
@@ -20,6 +21,7 @@ import com.pelvic.system.mapper.SysOperateLogMapper;
 import com.pelvic.system.mapper.SysUserRoleMapper;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -29,7 +31,7 @@ import java.time.LocalDateTime;
  * 医生管理（后端实现逻辑.md 第 7.5、12.5、13.5 节）：
  * 添加医生：建账号 → 建医生档案 → 授权医生角色 → 写操作审计；
  * 医生详情：编号解析 → doctor/department/account 联表查询 → 手机号解密脱敏；
- * 移除医生：档案置“审核未通过” → 停用账号 → 撤销全部会话 → 写操作审计。
+ * 移除医生：档案置"审核未通过" → 停用账号 → 撤销全部会话 → 写操作审计。
  */
 @Slf4j
 @Service
@@ -37,6 +39,8 @@ public class DoctorService {
 
     /** 种子数据中的医生角色ID */
     private static final long DOCTOR_ROLE_ID = 2L;
+    /** 添加医生默认密码（与重置密码默认值一致） */
+    private static final String DEFAULT_PASSWORD = "123456";
     private static final String MODULE = "module-doctor";
     private static final String RESOURCE_TYPE = "doctor";
     private static final String CREATE_URI = "/api/admin/v1/doctor";
@@ -48,6 +52,8 @@ public class DoctorService {
     @Autowired
     private AccountMapper accountMapper;
     @Autowired
+    private AccountCredentialMapper credentialMapper;
+    @Autowired
     private SysUserRoleMapper sysUserRoleMapper;
     @Autowired
     private SysOperateLogMapper sysOperateLogMapper;
@@ -57,6 +63,8 @@ public class DoctorService {
     private AesEncryptor aesEncryptor;
     @Autowired
     private HmacSigner hmacSigner;
+    @Autowired
+    private PasswordEncoder passwordEncoder;
 
     /** 添加医生（仅管理员）：账号+档案+角色授权+审计，返回新医生信息 */
     @Transactional(rollbackFor = Exception.class)
@@ -102,7 +110,10 @@ public class DoctorService {
         userRole.setGrantTime(now);
         sysUserRoleMapper.insert(userRole);
 
-        // 4. 操作审计
+        // 4. 默认网页密码 123456（功能文档：医生可自行修改；登录名即手机号）
+        credentialMapper.upsertReset(account.getId(), req.getPhone(), passwordEncoder.encode(DEFAULT_PASSWORD));
+
+        // 5. 操作审计
         writeOperateLog(ctx.getAccountId(), "CREATE", doctor.getId().toString(), "POST", CREATE_URI);
 
         DoctorDetailResponse resp = new DoctorDetailResponse();
@@ -174,7 +185,7 @@ public class DoctorService {
         return ctx;
     }
 
-    /** 解析 “D001” 形式的医生编号为数据库编号 */
+    /** 解析 "D001" 形式的医生编号为数据库编号 */
     private long parseDoctorNo(String doctorId) {
         if (doctorId == null || doctorId.length() < 2 || !doctorId.startsWith("D")) {
             throw new BizException("医生编号格式错误");

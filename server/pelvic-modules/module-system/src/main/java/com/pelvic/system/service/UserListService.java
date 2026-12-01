@@ -43,6 +43,7 @@ public class UserListService {
         UserRowResp resp = new UserRowResp();
         resp.setId(row.getId());
         resp.setName(row.getName());
+        resp.setGender(row.getGender());
         resp.setRole(row.getRole());
         resp.setPhone(mask(row.getPhoneCipher()));
         return resp;

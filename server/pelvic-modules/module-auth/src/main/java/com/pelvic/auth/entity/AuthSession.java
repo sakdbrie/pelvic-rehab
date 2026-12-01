@@ -9,7 +9,7 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/** 登录会话（客户端类型：WEB_ADMIN / MINI_DOCTOR / MINI_PATIENT） */
+/** 登录会话（客户端类型：MINI_PROGRAM / WEB；平台：WEB_ADMIN / MINI_DOCTOR / MINI_PATIENT） */
 @Data
 @TableName("auth_session")
 public class AuthSession {
@@ -20,8 +20,13 @@ public class AuthSession {
     @TableField("账号ID")
     private Long accountId;
 
+    /** MINI_PROGRAM / WEB */
     @TableField("客户端类型")
     private String clientType;
+
+    /** WEB_ADMIN / MINI_DOCTOR / MINI_PATIENT */
+    @TableField("平台")
+    private String platform;
 
     @TableField("AccessToken哈希")
     private String accessTokenHash;

@@ -39,8 +39,9 @@ public class Examination {
     @TableField("诊断")
     private String diagnosis;
 
-    @TableField("药物治疗")
-    private String medication;
+    /** 无 / 有（有则明细存 examination_medication） */
+    @TableField("用药情况")
+    private String medicationStatus;
 
     @TableField("其他补充")
     private String otherSupplement;

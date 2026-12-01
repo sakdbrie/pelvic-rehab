@@ -13,7 +13,7 @@
 --   7. ER 未标注 <<NULL>> 的字段默认 NOT NULL；
 --      个别业务渐进填写或创建时无法提供的字段（昵称、住院号、备注、健康档案
 --      多数字段、量表得分等）允许 NULL，已在各表列上标注
--- 生成日期：2026-11-28
+-- 生成日期：2026-12-01
 -- =====================================================================
 
 SET NAMES utf8mb4;
@@ -45,9 +45,28 @@ CREATE TABLE IF NOT EXISTS `account` (
   KEY `idx_account_phone_hmac` (`手机号HMAC`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='统一账号主体';
 
+CREATE TABLE IF NOT EXISTS `account_identity` (
+  `身份绑定ID`    BIGINT        NOT NULL AUTO_INCREMENT COMMENT '身份绑定ID（PK）',
+  `账号ID`       BIGINT        NOT NULL COMMENT '账号ID（FK）',
+  `身份类型`     ENUM('PHONE','WECHAT_OPENID','WECHAT_UNIONID') NOT NULL COMMENT '身份类型',
+  `身份提供方`   ENUM('LOCAL','WECHAT') NOT NULL COMMENT '身份提供方',
+  `小程序AppID`  VARCHAR(128)  DEFAULT NULL COMMENT '小程序AppID',
+  `身份值密文或标识` VARCHAR(512) NOT NULL COMMENT '身份值密文或标识',
+  `身份查询哈希`  VARCHAR(128)  DEFAULT NULL COMMENT '身份查询哈希',
+  `验证时间`     DATETIME      DEFAULT NULL COMMENT '验证时间',
+  `绑定状态`     VARCHAR(20)   NOT NULL DEFAULT '有效' COMMENT '绑定状态',
+  `创建时间`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `更新时间`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`身份绑定ID`),
+  KEY `idx_identity_account` (`账号ID`),
+  KEY `idx_identity_query_hash` (`身份查询哈希`),
+  CONSTRAINT `fk_identity_account` FOREIGN KEY (`账号ID`) REFERENCES `account` (`账号ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='账号登录身份绑定';
+
 CREATE TABLE IF NOT EXISTS `account_credential` (
   `凭证ID`       BIGINT       NOT NULL AUTO_INCREMENT COMMENT '凭证ID（PK）',
   `账号ID`       BIGINT       NOT NULL COMMENT '账号ID（FK，UK：一账号最多一条）',
+  `网页登录名`    VARCHAR(64)  NOT NULL COMMENT '网页登录名（UK，登录名即手机号）',
   `密码哈希`     VARCHAR(255) NOT NULL COMMENT '密码哈希（不存明文）',
   `密码更新时间`  DATETIME     DEFAULT NULL COMMENT '密码更新时间',
   `连续失败次数`  INT          NOT NULL DEFAULT 0 COMMENT '连续失败次数',
@@ -56,6 +75,7 @@ CREATE TABLE IF NOT EXISTS `account_credential` (
   `更新时间`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`凭证ID`),
   UNIQUE KEY `uk_credential_account` (`账号ID`),
+  UNIQUE KEY `uk_credential_login_name` (`网页登录名`),
   CONSTRAINT `fk_credential_account` FOREIGN KEY (`账号ID`) REFERENCES `account` (`账号ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='网页密码凭证（登录名即手机号，存于 account）';
 
@@ -66,6 +86,7 @@ CREATE TABLE IF NOT EXISTS `auth_sms_code` (
   `使用场景`     ENUM('REGISTER','LOGIN','BIND_PHONE','RESET_PASSWORD') NOT NULL COMMENT '使用场景',
   `验证码哈希`   VARCHAR(255) NOT NULL COMMENT '验证码哈希（不存明文）',
   `过期时间`     DATETIME     NOT NULL COMMENT '过期时间',
+  `验证时间`     DATETIME     DEFAULT NULL COMMENT '验证时间（校验通过时回写，可空：渐进填写）',
   `使用时间`     DATETIME     DEFAULT NULL COMMENT '使用时间（NULL=未使用，非空=已消费，防重放）',
   `验证失败次数`  INT          NOT NULL DEFAULT 0 COMMENT '验证失败次数',
   `发送IP`      VARCHAR(45)  DEFAULT NULL COMMENT '发送IP',
@@ -77,7 +98,8 @@ CREATE TABLE IF NOT EXISTS `auth_sms_code` (
 CREATE TABLE IF NOT EXISTS `auth_session` (
   `会话ID`        BIGINT       NOT NULL AUTO_INCREMENT COMMENT '会话ID（PK）',
   `账号ID`        BIGINT       NOT NULL COMMENT '账号ID（FK）',
-  `客户端类型`     ENUM('WEB_ADMIN','MINI_DOCTOR','MINI_PATIENT') NOT NULL COMMENT '客户端类型',
+  `客户端类型`     ENUM('MINI_PROGRAM','WEB') NOT NULL COMMENT '客户端类型（小程序/网页）',
+  `平台`         VARCHAR(50)  NOT NULL COMMENT '平台（WEB_ADMIN / MINI_DOCTOR / MINI_PATIENT）',
   `AccessToken哈希`  VARCHAR(255) NOT NULL COMMENT 'AccessToken哈希',
   `RefreshToken哈希` VARCHAR(255) NOT NULL COMMENT 'RefreshToken哈希',
   `过期时间`      DATETIME     NOT NULL COMMENT '过期时间',
@@ -105,7 +127,7 @@ CREATE TABLE IF NOT EXISTS `patient` (
   `住院号`     VARCHAR(50)  DEFAULT NULL COMMENT '住院号',
   `姓名`      VARCHAR(50)  NOT NULL COMMENT '姓名',
   `性别`      ENUM('男','女') NOT NULL COMMENT '性别',
-  `出生年月`   DATE         DEFAULT NULL COMMENT '出生年月',
+  `出生年月`   CHAR(7)      DEFAULT NULL COMMENT '出生年月（YYYY-MM）',
   `身高cm`    DECIMAL(5,2) DEFAULT NULL COMMENT '身高cm',
   `体重kg`    DECIMAL(5,2) DEFAULT NULL COMMENT '体重kg',
   `婚姻状况`   VARCHAR(20)  DEFAULT NULL COMMENT '婚姻状况',
@@ -236,8 +258,8 @@ CREATE TABLE IF NOT EXISTS `sys_operate_log` (
 CREATE TABLE IF NOT EXISTS `sys_login_log` (
   `登录日志ID`   BIGINT       NOT NULL AUTO_INCREMENT COMMENT '登录日志ID（PK）',
   `账号ID`      BIGINT       DEFAULT NULL COMMENT '账号ID（FK，登录失败可能为空）',
-  `登录方式`     ENUM('SMS_CODE','PASSWORD') NOT NULL COMMENT '登录方式',
-  `客户端类型`   ENUM('WEB_ADMIN','MINI_DOCTOR','MINI_PATIENT') NOT NULL COMMENT '客户端类型',
+  `登录方式`     ENUM('SMS_CODE','PASSWORD','WECHAT') NOT NULL COMMENT '登录方式',
+  `客户端类型`   ENUM('MINI_PROGRAM','WEB') NOT NULL COMMENT '客户端类型',
   `登录结果`     ENUM('SUCCESS','FAILED') NOT NULL COMMENT '登录结果',
   `失败原因`     VARCHAR(255) DEFAULT NULL COMMENT '失败原因',
   `IP地址`      VARCHAR(45)  DEFAULT NULL COMMENT 'IP地址',
@@ -251,25 +273,22 @@ CREATE TABLE IF NOT EXISTS `sys_login_log` (
 
 -- =====================================================================
 -- 模块三：患者信息采集与病史模块
--- patient_health_profile、patient_conditions、surgery_history、pregnancy
+-- patient_health_profile、menstrual_history、obstetric_history、
+-- patient_conditions、surgery_history、pregnancy
 -- =====================================================================
 
 CREATE TABLE IF NOT EXISTS `patient_health_profile` (
   `健康档案ID`        BIGINT       NOT NULL COMMENT '健康档案ID（PK/FK，等于患者ID，一对一）',
   `患者ID`           BIGINT       NOT NULL COMMENT '患者ID（FK，UK）',
-  `主诉`             TEXT         DEFAULT NULL COMMENT '主诉',
+  `既往运动情况`      TEXT         DEFAULT NULL COMMENT '既往运动情况',
   `大便情况`         ENUM('正常','便秘','大便失禁') DEFAULT NULL COMMENT '大便情况',
   `小便情况`         ENUM('正常','尿痛','尿失禁','尿频尿急','尿潴留') DEFAULT NULL COMMENT '小便情况',
   `性生活频率次每周`  DECIMAL(5,2) DEFAULT NULL COMMENT '性生活频率（次/周）',
   `性生活频率次每月`  DECIMAL(5,2) DEFAULT NULL COMMENT '性生活频率（次/月）',
   `冶游史`           TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '冶游史（1=有）',
-  `既往运动及生活补充` TEXT         DEFAULT NULL COMMENT '既往运动及生活补充',
-  `是否绝经`         TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '是否绝经（1=是）',
-  `月经持续天数`      SMALLINT     DEFAULT NULL COMMENT '月经持续天数',
-  `月经周期天数`      SMALLINT     DEFAULT NULL COMMENT '月经周期天数',
-  `痛经VAS`         TINYINT      DEFAULT NULL COMMENT '痛经VAS',
-  `末次月经日期`      DATE         DEFAULT NULL COMMENT '末次月经日期',
-  `绝经年龄`         TINYINT      DEFAULT NULL COMMENT '绝经年龄',
+  `既往史状态`       ENUM('无','有') DEFAULT NULL COMMENT '既往史状态',
+  `手术史状态`       ENUM('无','有') DEFAULT NULL COMMENT '手术史状态',
+  `男性性功能障碍状态` ENUM('无','有') DEFAULT NULL COMMENT '男性性功能障碍状态（仅男患者）',
   `吸烟支每天`        DECIMAL(6,2) DEFAULT NULL COMMENT '吸烟（支/天）',
   `饮酒ml每天`        DECIMAL(8,2) DEFAULT NULL COMMENT '饮酒（ml/天）',
   `茶咖啡ml每天`      DECIMAL(8,2) DEFAULT NULL COMMENT '茶/咖啡（ml/天）',
@@ -282,12 +301,42 @@ CREATE TABLE IF NOT EXISTS `patient_health_profile` (
   PRIMARY KEY (`健康档案ID`),
   UNIQUE KEY `uk_profile_patient` (`患者ID`),
   CONSTRAINT `fk_profile_patient` FOREIGN KEY (`健康档案ID`) REFERENCES `patient` (`患者ID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='患者健康档案（与患者一对一，仅保留最新资料）';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='患者健康档案（与患者一对一，仅保留最新通用自填资料；月经等性别专属信息分表保存）';
+
+CREATE TABLE IF NOT EXISTS `menstrual_history` (
+  `月经史ID`        BIGINT   NOT NULL AUTO_INCREMENT COMMENT '月经史ID（PK）',
+  `患者ID`         BIGINT   NOT NULL COMMENT '患者ID（FK，UK：每位女患者最多一条）',
+  `是否绝经`       TINYINT(1) NOT NULL DEFAULT 0 COMMENT '是否绝经（1=是）',
+  `月经持续天数`    SMALLINT DEFAULT NULL COMMENT '月经持续天数',
+  `月经周期天数`    SMALLINT DEFAULT NULL COMMENT '月经周期天数',
+  `痛经是否存在`    TINYINT(1) NOT NULL DEFAULT 0 COMMENT '痛经是否存在（1=有）',
+  `痛经VAS`        TINYINT  DEFAULT NULL COMMENT '痛经VAS',
+  `末次月经年月`    CHAR(7)  DEFAULT NULL COMMENT '末次月经年月（YYYY-MM）',
+  `绝经年龄`       TINYINT  DEFAULT NULL COMMENT '绝经年龄',
+  `创建时间`       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `更新时间`       DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`月经史ID`),
+  UNIQUE KEY `uk_menstrual_patient` (`患者ID`),
+  CONSTRAINT `fk_menstrual_patient` FOREIGN KEY (`患者ID`) REFERENCES `patient` (`患者ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='月经史（女性专属，每位患者最多一条）';
+
+CREATE TABLE IF NOT EXISTS `obstetric_history` (
+  `孕产史ID`  BIGINT   NOT NULL AUTO_INCREMENT COMMENT '孕产史ID（PK）',
+  `患者ID`   BIGINT   NOT NULL COMMENT '患者ID（FK，UK：每位女患者最多一条）',
+  `怀孕次数`  SMALLINT NOT NULL DEFAULT 0 COMMENT '怀孕次数',
+  `分娩次数`  SMALLINT NOT NULL DEFAULT 0 COMMENT '分娩次数',
+  `流产次数`  SMALLINT NOT NULL DEFAULT 0 COMMENT '流产次数',
+  `创建时间`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `更新时间`  DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`孕产史ID`),
+  UNIQUE KEY `uk_obstetric_patient` (`患者ID`),
+  CONSTRAINT `fk_obstetric_patient` FOREIGN KEY (`患者ID`) REFERENCES `patient` (`患者ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='孕产史摘要（女性专属，怀孕/分娩/流产总次数）';
 
 CREATE TABLE IF NOT EXISTS `patient_conditions` (
   `病史项目ID` BIGINT       NOT NULL AUTO_INCREMENT COMMENT '病史项目ID（PK）',
   `患者ID`    BIGINT       NOT NULL COMMENT '患者ID（FK）',
-  `项目类别`   VARCHAR(40)  NOT NULL COMMENT '项目类别',
+  `项目类别`   ENUM('既往疾病','男性肛肠史','女性性功能障碍','男性性功能障碍','其他') NOT NULL COMMENT '项目类别',
   `项目名称`   VARCHAR(100) NOT NULL COMMENT '项目名称',
   `详情`      TEXT         DEFAULT NULL COMMENT '详情',
   `创建时间`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -300,9 +349,9 @@ CREATE TABLE IF NOT EXISTS `patient_conditions` (
 CREATE TABLE IF NOT EXISTS `surgery_history` (
   `手术史ID`  BIGINT       NOT NULL AUTO_INCREMENT COMMENT '手术史ID（PK）',
   `患者ID`   BIGINT       NOT NULL COMMENT '患者ID（FK）',
-  `手术类别`  VARCHAR(50)  NOT NULL COMMENT '手术类别',
+  `手术类别`  ENUM('腹腔镜手术','盆底手术','前列腺手术','输精管结扎','直肠癌手术','其他') NOT NULL COMMENT '手术类别',
   `手术名称`  VARCHAR(255) NOT NULL COMMENT '手术名称',
-  `手术日期`  DATE         DEFAULT NULL COMMENT '手术日期',
+  `手术年月`  CHAR(7)      DEFAULT NULL COMMENT '手术年月（YYYY-MM）',
   `备注`     TEXT         DEFAULT NULL COMMENT '备注',
   `逻辑删除`  TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '逻辑删除（1=已删除）',
   `创建时间`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -351,7 +400,8 @@ CREATE TABLE IF NOT EXISTS `pregnancy` (
 
 -- =====================================================================
 -- 模块四：临床检查与医务人员记录模块
--- examination、diastasis、postpartum、pain_assessment、pelvic_inspection、
+-- examination、examination_medication、auxiliary_examination、examination_attachment、
+-- diastasis、postpartum、pain_assessment、pelvic_inspection、
 -- general_inspection、special_exam、neurological_exam、anal_palpation、
 -- clinical_note、clinical_attachment
 -- =====================================================================
@@ -365,7 +415,7 @@ CREATE TABLE IF NOT EXISTS `examination` (
   `主诉`         TEXT     DEFAULT NULL COMMENT '主诉',
   `腹部张力`      ENUM('正常','增大','降低') DEFAULT NULL COMMENT '腹部张力',
   `诊断`         TEXT     DEFAULT NULL COMMENT '诊断',
-  `药物治疗`      TEXT     DEFAULT NULL COMMENT '药物治疗',
+  `用药情况`      ENUM('无','有') NOT NULL DEFAULT '无' COMMENT '用药情况（有则明细存 examination_medication）',
   `其他补充`      TEXT     DEFAULT NULL COMMENT '其他补充',
   `创建时间`      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `更新时间`      DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -376,19 +426,56 @@ CREATE TABLE IF NOT EXISTS `examination` (
   CONSTRAINT `fk_examination_editor` FOREIGN KEY (`最后修改医生ID`) REFERENCES `doctor` (`医生ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='临床检查主信息';
 
+CREATE TABLE IF NOT EXISTS `examination_medication` (
+  `用药记录ID`      BIGINT       NOT NULL AUTO_INCREMENT COMMENT '用药记录ID（PK）',
+  `检查ID`         BIGINT       NOT NULL COMMENT '检查ID（FK）',
+  `用药类别`       ENUM('阴道炎','精神科药物','甲状腺类药物','高血压药物','糖尿病药物','泌尿系统药物','抑制妊娠反应药物','神经系统药物','HRT类药物','其他') NOT NULL COMMENT '用药类别',
+  `药物名称或说明`  VARCHAR(255) NOT NULL DEFAULT '' COMMENT '药物名称或说明（“其他”类别可填写具体药名）',
+  `创建时间`       DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`用药记录ID`),
+  KEY `idx_medication_exam` (`检查ID`),
+  CONSTRAINT `fk_medication_exam` FOREIGN KEY (`检查ID`) REFERENCES `examination` (`检查ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='临床用药记录（按检查逐条记录）';
+
+CREATE TABLE IF NOT EXISTS `auxiliary_examination` (
+  `辅助检查ID`     BIGINT       NOT NULL AUTO_INCREMENT COMMENT '辅助检查ID（PK）',
+  `检查ID`        BIGINT       NOT NULL COMMENT '检查ID（FK）',
+  `检查类型`      ENUM('盆底超声','X-Ray','尿动力学检查','其他检查') NOT NULL COMMENT '检查类型',
+  `检查日期`      DATE         DEFAULT NULL COMMENT '检查日期',
+  `检查结果或说明` TEXT         DEFAULT NULL COMMENT '检查结果或说明',
+  `创建时间`      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`辅助检查ID`),
+  KEY `idx_auxiliary_exam` (`检查ID`),
+  CONSTRAINT `fk_auxiliary_exam` FOREIGN KEY (`检查ID`) REFERENCES `examination` (`检查ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='辅助检查记录（按检查类型逐条记录）';
+
+CREATE TABLE IF NOT EXISTS `examination_attachment` (
+  `检查附件ID`  BIGINT        NOT NULL AUTO_INCREMENT COMMENT '检查附件ID（PK）',
+  `辅助检查ID`  BIGINT        NOT NULL COMMENT '辅助检查ID（FK）',
+  `上传医生ID`  BIGINT        NOT NULL COMMENT '上传医生ID（FK）',
+  `文件名称`    VARCHAR(255)  NOT NULL COMMENT '文件名称',
+  `文件地址`    VARCHAR(1024) NOT NULL COMMENT '文件地址',
+  `上传时间`    DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '上传时间',
+  PRIMARY KEY (`检查附件ID`),
+  KEY `idx_exam_attachment_aux` (`辅助检查ID`),
+  CONSTRAINT `fk_exam_attachment_aux` FOREIGN KEY (`辅助检查ID`) REFERENCES `auxiliary_examination` (`辅助检查ID`),
+  CONSTRAINT `fk_exam_attachment_doctor` FOREIGN KEY (`上传医生ID`) REFERENCES `doctor` (`医生ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='检查资料附件（关联辅助检查记录）';
+
 CREATE TABLE IF NOT EXISTS `diastasis` (
-  `评估ID`      BIGINT      NOT NULL AUTO_INCREMENT COMMENT '评估ID（PK）',
-  `检查ID`      BIGINT      NOT NULL COMMENT '检查ID（FK，UK：每检查最多一条）',
-  `静息肚脐指宽` DECIMAL(4,1) NOT NULL COMMENT '静息肚脐指宽',
-  `静息脐上指宽` DECIMAL(4,1) NOT NULL COMMENT '静息脐上指宽',
-  `静息脐下指宽` DECIMAL(4,1) NOT NULL COMMENT '静息脐下指宽',
-  `收缩肚脐指宽` DECIMAL(4,1) NOT NULL COMMENT '收缩肚脐指宽',
-  `收缩脐上指宽` DECIMAL(4,1) NOT NULL COMMENT '收缩脐上指宽',
-  `收缩脐下指宽` DECIMAL(4,1) NOT NULL COMMENT '收缩脐下指宽',
+  `评估ID`         BIGINT      NOT NULL AUTO_INCREMENT COMMENT '评估ID（PK）',
+  `检查ID`         BIGINT      NOT NULL COMMENT '检查ID（FK，UK：每检查最多一条）',
+  `是否腹直肌分离`  TINYINT(1)  NOT NULL DEFAULT 0 COMMENT '是否腹直肌分离（1=是）',
+  `静息肚脐指宽`   DECIMAL(4,1) DEFAULT NULL COMMENT '静息肚脐指宽',
+  `静息脐上指宽`   DECIMAL(4,1) DEFAULT NULL COMMENT '静息脐上指宽',
+  `静息脐下指宽`   DECIMAL(4,1) DEFAULT NULL COMMENT '静息脐下指宽',
+  `收缩肚脐指宽`   DECIMAL(4,1) DEFAULT NULL COMMENT '收缩肚脐指宽',
+  `收缩脐上指宽`   DECIMAL(4,1) DEFAULT NULL COMMENT '收缩脐上指宽',
+  `收缩脐下指宽`   DECIMAL(4,1) DEFAULT NULL COMMENT '收缩脐下指宽',
   PRIMARY KEY (`评估ID`),
   UNIQUE KEY `uk_diastasis_exam` (`检查ID`),
   CONSTRAINT `fk_diastasis_exam` FOREIGN KEY (`检查ID`) REFERENCES `examination` (`检查ID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='腹直肌分离评估';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='腹直肌分离评估（女性专属，未分离时不创建记录）';
 
 CREATE TABLE IF NOT EXISTS `postpartum` (
   `评估ID`       BIGINT       NOT NULL AUTO_INCREMENT COMMENT '评估ID（PK）',
@@ -456,7 +543,7 @@ CREATE TABLE IF NOT EXISTS `pelvic_inspection` (
   PRIMARY KEY (`视诊ID`),
   UNIQUE KEY `uk_pelvic_exam` (`检查ID`),
   CONSTRAINT `fk_pelvic_exam` FOREIGN KEY (`检查ID`) REFERENCES `examination` (`检查ID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='盆底视诊';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='女性盆底视诊（女性专属）';
 
 CREATE TABLE IF NOT EXISTS `general_inspection` (
   `视诊ID`        BIGINT       NOT NULL AUTO_INCREMENT COMMENT '视诊ID（PK）',
@@ -470,6 +557,9 @@ CREATE TABLE IF NOT EXISTS `general_inspection` (
   `瘀斑部位及大小` TEXT         DEFAULT NULL COMMENT '瘀斑部位及大小',
   `肛周生殖器肤色` VARCHAR(20)  NOT NULL COMMENT '肛周生殖器肤色',
   `肛周皮疹分泌物` TEXT         DEFAULT NULL COMMENT '肛周皮疹分泌物',
+  `分泌物颜色`    VARCHAR(50)  DEFAULT NULL COMMENT '分泌物颜色',
+  `分泌物质地`    VARCHAR(50)  DEFAULT NULL COMMENT '分泌物质地',
+  `分泌物气味`    VARCHAR(50)  DEFAULT NULL COMMENT '分泌物气味',
   `毛发分布`      VARCHAR(20)  NOT NULL COMMENT '毛发分布',
   `直肠脱垂长度cm` DECIMAL(5,2) DEFAULT NULL COMMENT '直肠脱垂长度cm',
   `痔疮情况`      VARCHAR(20)  NOT NULL COMMENT '痔疮情况',

@@ -8,7 +8,6 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 /** 患者档案 */
@@ -35,8 +34,9 @@ public class Patient {
     @TableField("性别")
     private String gender;
 
+    /** 出生年月（YYYY-MM，CHAR(7)） */
     @TableField("出生年月")
-    private LocalDate birthDate;
+    private String birthYearMonth;
 
     @TableField("身高cm")
     private BigDecimal heightCm;

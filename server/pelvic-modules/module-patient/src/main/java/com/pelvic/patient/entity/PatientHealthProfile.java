@@ -8,10 +8,12 @@ import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
 import java.time.LocalDateTime;
 
-/** 患者健康档案（与患者一对一，仅保留最新资料） */
+/**
+ * 患者健康档案（与患者一对一，仅保留最新通用自填资料）；
+ * 月经史、孕产史等女性专属信息分表保存（menstrual_history / obstetric_history）。
+ */
 @Data
 @TableName("patient_health_profile")
 public class PatientHealthProfile {
@@ -23,8 +25,8 @@ public class PatientHealthProfile {
     @TableField("患者ID")
     private Long patientId;
 
-    @TableField("主诉")
-    private String chief;
+    @TableField("既往运动情况")
+    private String exerciseHistory;
 
     /** 正常 / 便秘 / 大便失禁 */
     @TableField("大便情况")
@@ -44,27 +46,17 @@ public class PatientHealthProfile {
     @TableField("冶游史")
     private Boolean promiscuityHistory;
 
-    @TableField("既往运动及生活补充")
-    private String pastExerciseLifeSupplement;
+    /** 无 / 有 */
+    @TableField("既往史状态")
+    private String pastHistoryStatus;
 
-    /** 是否绝经（1=是） */
-    @TableField("是否绝经")
-    private Boolean menopause;
+    /** 无 / 有 */
+    @TableField("手术史状态")
+    private String surgeryStatus;
 
-    @TableField("月经持续天数")
-    private Integer menstruationDays;
-
-    @TableField("月经周期天数")
-    private Integer cycleDays;
-
-    @TableField("痛经VAS")
-    private Integer dysmenorrheaVas;
-
-    @TableField("末次月经日期")
-    private LocalDate lastMenstrualDate;
-
-    @TableField("绝经年龄")
-    private Integer menopauseAge;
+    /** 无 / 有（仅男患者） */
+    @TableField("男性性功能障碍状态")
+    private String maleSexualDysfunctionStatus;
 
     @TableField("吸烟支每天")
     private BigDecimal smokingPerDay;

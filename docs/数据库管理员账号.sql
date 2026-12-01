@@ -16,8 +16,8 @@ VALUES (1, '8r+L+CYUKSASsQix32WtQhxmuzaxB0/oQnaZ0VwpZdk=',
            '117be33fc4983ea872ffa5bd0e8b573d0a4ff75841ba1186bb260c80f8f5a8cf',
            'ACC000001', '系统管理员', 'NORMAL', 'ADMIN');
 
-INSERT INTO `account_credential` (`账号ID`, `密码哈希`, `密码更新时间`)
-VALUES (1, '$2a$10$lHcEqo1zQ.q5qfsJlfuPnOnpePSlR//Isb5WKM9OKwZ2uU2RnZYMC', NOW());
+INSERT INTO `account_credential` (`账号ID`, `网页登录名`, `密码哈希`, `密码更新时间`)
+VALUES (1, '13900000000', '$2a$10$lHcEqo1zQ.q5qfsJlfuPnOnpePSlR//Isb5WKM9OKwZ2uU2RnZYMC', NOW());
 
 INSERT INTO `sys_user_role` (`账号ID`, `角色ID`, `授权时间`)
 VALUES (1, 1, NOW());
