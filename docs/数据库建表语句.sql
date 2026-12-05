@@ -1021,4 +1021,7 @@ CREATE TABLE IF NOT EXISTS `notification` (
 -- 3. 逻辑删除约定：是否删除/逻辑删除=1 表示已删除，业务查询需过滤。
 -- 4. 并发预约防超额：预约写入需在事务内原子更新 appointment_slot.已预约人数
 --    （UPDATE ... WHERE 已预约人数 < 可预约人数），或对时段行加锁。
+-- 5. 升级已有数据库：本脚本全部使用 CREATE TABLE IF NOT EXISTS，重跑不会给
+--    已存在的表增删列；ER 变更后请先备份（mysqldump）再 DROP DATABASE
+--    `pelvic_rehab`，然后按 建表 → 种子 → 管理员账号 顺序重跑本目录三个脚本。
 -- =====================================================================
