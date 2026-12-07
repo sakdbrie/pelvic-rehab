@@ -9,6 +9,8 @@ public class UserRow {
     /** 患者编号 或 D001 格式医生编号 */
     private String id;
     private String name;
+    /** 男 / 女 */
+    private String gender;
     /** patient / doctor */
     private String role;
     private String phoneCipher;

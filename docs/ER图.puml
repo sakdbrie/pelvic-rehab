@@ -23,10 +23,26 @@ package "账号与人员" {
     更新时间 : DATETIME
   }
 
+  entity "账号登录身份绑定" as account_identity {
+    * 身份绑定ID : BIGINT <<PK>>
+    --
+    账号ID : BIGINT <<FK>>
+    身份类型 : ENUM('PHONE','WECHAT_OPENID','WECHAT_UNIONID')
+    身份提供方 : ENUM('LOCAL','WECHAT')
+    小程序AppID : VARCHAR(128) <<NULL>>
+    身份值密文或标识 : VARCHAR(512)
+    身份查询哈希 : VARCHAR(128) <<NULL>>
+    验证时间 : DATETIME <<NULL>>
+    绑定状态 : VARCHAR(20)
+    创建时间 : DATETIME
+    更新时间 : DATETIME
+  }
+
   entity "网页密码凭证" as account_credential {
     * 凭证ID : BIGINT <<PK>>
     --
     账号ID : BIGINT <<FK, UK>>
+    网页登录名 : VARCHAR(64) <<UK>>
     密码哈希 : VARCHAR(255)
     密码更新时间 : DATETIME
     连续失败次数 : INT
@@ -42,6 +58,7 @@ package "账号与人员" {
     使用场景 : ENUM('REGISTER','LOGIN','BIND_PHONE','RESET_PASSWORD')
     验证码哈希 : VARCHAR(255)
     过期时间 : DATETIME
+    验证时间 : DATETIME
     使用时间 : DATETIME
     验证失败次数 : INT
     发送IP : VARCHAR(45)
@@ -51,7 +68,8 @@ package "账号与人员" {
     * 会话ID : BIGINT <<PK>>
     --
     账号ID : BIGINT <<FK>>
-    客户端类型 : ENUM('WEB_ADMIN','MINI_DOCTOR','MINI_PATIENT')
+    客户端类型 : ENUM('MINI_PROGRAM','WEB')
+    平台 : VARCHAR(50)
     AccessToken哈希 : VARCHAR(255)
     RefreshToken哈希 : VARCHAR(255)
     过期时间 : DATETIME
@@ -73,7 +91,7 @@ package "账号与人员" {
     住院号 : VARCHAR(50)
     姓名 : VARCHAR(50)
     性别 : ENUM('男','女')
-    出生年月 : DATE
+    出生年月 : CHAR(7)
     身高cm : DECIMAL(5,2)
     体重kg : DECIMAL(5,2)
     婚姻状况 : VARCHAR(20)
@@ -172,8 +190,8 @@ package "角色权限与访问审计" {
     * 登录日志ID : BIGINT <<PK>>
     --
     账号ID : BIGINT <<FK, NULL>>
-    登录方式 : ENUM('SMS_CODE','PASSWORD')
-    客户端类型 : ENUM('WEB_ADMIN','MINI_DOCTOR','MINI_PATIENT')
+    登录方式 : ENUM('SMS_CODE','PASSWORD','WECHAT')
+    客户端类型 : ENUM('MINI_PROGRAM','WEB')
     登录结果 : ENUM('SUCCESS','FAILED')
     失败原因 : VARCHAR(255) <<NULL>>
     IP地址 : VARCHAR(45)
@@ -187,19 +205,15 @@ package "患者信息采集与病史" {
     * 健康档案ID : BIGINT <<PK, FK>>
     --
     患者ID : BIGINT <<FK, UK>>
-    主诉 : TEXT
+    既往运动情况 : TEXT
     大便情况 : ENUM('正常','便秘','大便失禁')
     小便情况 : ENUM('正常','尿痛','尿失禁','尿频尿急','尿潴留')
     性生活频率次每周 : DECIMAL(5,2)
     性生活频率次每月 : DECIMAL(5,2)
     冶游史 : BOOLEAN
-    既往运动及生活补充 : TEXT
-    是否绝经 : BOOLEAN
-    月经持续天数 : SMALLINT
-    月经周期天数 : SMALLINT
-    痛经VAS : TINYINT
-    末次月经日期 : DATE
-    绝经年龄 : TINYINT
+    既往史状态 : ENUM('无','有')
+    手术史状态 : ENUM('无','有')
+    男性性功能障碍状态 : ENUM('无','有') <<NULL>>
     吸烟支每天 : DECIMAL(6,2)
     饮酒ml每天 : DECIMAL(8,2)
     茶咖啡ml每天 : DECIMAL(8,2)
@@ -210,11 +224,35 @@ package "患者信息采集与病史" {
     创建时间 : DATETIME
     更新时间 : DATETIME
   }
+  entity "月经史" as menstrual_history {
+    * 月经史ID : BIGINT <<PK>>
+    --
+    患者ID : BIGINT <<FK, UK>>
+    是否绝经 : BOOLEAN
+    月经持续天数 : SMALLINT <<NULL>>
+    月经周期天数 : SMALLINT <<NULL>>
+    痛经是否存在 : BOOLEAN
+    痛经VAS : TINYINT <<NULL>>
+    末次月经年月 : CHAR(7) <<NULL>>
+    绝经年龄 : TINYINT <<NULL>>
+    创建时间 : DATETIME
+    更新时间 : DATETIME
+  }
+  entity "孕产史摘要" as obstetric_history {
+    * 孕产史ID : BIGINT <<PK>>
+    --
+    患者ID : BIGINT <<FK, UK>>
+    怀孕次数 : SMALLINT
+    分娩次数 : SMALLINT
+    流产次数 : SMALLINT
+    创建时间 : DATETIME
+    更新时间 : DATETIME
+  }
   entity "既往病史项目" as patient_conditions {
     * 病史项目ID : BIGINT <<PK>>
     --
     患者ID : BIGINT <<FK>>
-    项目类别 : VARCHAR(40)
+    项目类别 : ENUM('既往疾病','男性肛肠史','女性性功能障碍','男性性功能障碍','其他')
     项目名称 : VARCHAR(100)
     详情 : TEXT
     创建时间 : DATETIME
@@ -224,9 +262,9 @@ package "患者信息采集与病史" {
     * 手术史ID : BIGINT <<PK>>
     --
     患者ID : BIGINT <<FK>>
-    手术类别 : VARCHAR(50)
+    手术类别 : ENUM('腹腔镜手术','盆底手术','前列腺手术','输精管结扎','直肠癌手术','其他')
     手术名称 : VARCHAR(255)
-    手术日期 : DATE
+    手术年月 : CHAR(7) <<NULL>>
     备注 : TEXT
     逻辑删除 : BOOLEAN
     创建时间 : DATETIME
@@ -278,25 +316,54 @@ package "临床检查与医务人员记录" {
     最后修改医生ID : BIGINT <<FK, NULL>>
     检查时间 : DATETIME
     主诉 : TEXT
-    腹部张力 : ENUM('正常','增大','降低')
+    腹部张力 : ENUM('正常','增大','降低') <<NULL>>
     诊断 : TEXT
-    药物治疗 : TEXT
+    用药情况 : ENUM('无','有')
     其他补充 : TEXT
     创建时间 : DATETIME
     更新时间 : DATETIME
   }
 
+  entity "临床用药记录" as examination_medication {
+    * 用药记录ID : BIGINT <<PK>>
+    --
+    检查ID : BIGINT <<FK>>
+    用药类别 : ENUM('阴道炎','精神科药物','甲状腺类药物','高血压药物','糖尿病药物','泌尿系统药物','抑制妊娠反应药物','神经系统药物','HRT类药物','其他')
+    药物名称或说明 : VARCHAR(255)
+    创建时间 : DATETIME
+  }
+
+  entity "辅助检查记录" as auxiliary_examination {
+    * 辅助检查ID : BIGINT <<PK>>
+    --
+    检查ID : BIGINT <<FK>>
+    检查类型 : ENUM('盆底超声','X-Ray','尿动力学检查','其他检查')
+    检查日期 : DATE <<NULL>>
+    检查结果或说明 : TEXT
+    创建时间 : DATETIME
+  }
+
+  entity "检查资料附件" as examination_attachment {
+    * 检查附件ID : BIGINT <<PK>>
+    --
+    辅助检查ID : BIGINT <<FK>>
+    上传医生ID : BIGINT <<FK>>
+    文件名称 : VARCHAR(255)
+    文件地址 : VARCHAR(1024)
+    上传时间 : DATETIME
+  }
 
   entity "腹直肌分离评估" as diastasis {
     * 评估ID : BIGINT <<PK>>
     --
     检查ID : BIGINT <<FK, UK>>
-    静息肚脐指宽 : DECIMAL(4,1)
-    静息脐上指宽 : DECIMAL(4,1)
-    静息脐下指宽 : DECIMAL(4,1)
-    收缩肚脐指宽 : DECIMAL(4,1)
-    收缩脐上指宽 : DECIMAL(4,1)
-    收缩脐下指宽 : DECIMAL(4,1)
+    是否腹直肌分离 : BOOLEAN
+    静息肚脐指宽 : DECIMAL(4,1) <<NULL>>
+    静息脐上指宽 : DECIMAL(4,1) <<NULL>>
+    静息脐下指宽 : DECIMAL(4,1) <<NULL>>
+    收缩肚脐指宽 : DECIMAL(4,1) <<NULL>>
+    收缩脐上指宽 : DECIMAL(4,1) <<NULL>>
+    收缩脐下指宽 : DECIMAL(4,1) <<NULL>>
   }
 
 
@@ -345,7 +412,7 @@ package "临床检查与医务人员记录" {
   }
 
 
-  entity "盆底视诊" as pelvic_inspection {
+  entity "女性盆底视诊" as pelvic_inspection {
     * 视诊ID : BIGINT <<PK>>
     --
     检查ID : BIGINT <<FK, UK>>
@@ -378,6 +445,9 @@ package "临床检查与医务人员记录" {
     瘀斑部位及大小 : TEXT
     肛周生殖器肤色 : VARCHAR(20)
     肛周皮疹分泌物 : TEXT
+    分泌物颜色 : VARCHAR(50)
+    分泌物质地 : VARCHAR(50)
+    分泌物气味 : VARCHAR(50)
     毛发分布 : VARCHAR(20)
     直肠脱垂长度cm : DECIMAL(5,2)
     痔疮情况 : VARCHAR(20)
@@ -725,6 +795,7 @@ package "治疗预约与通知" {
   }
 }
 
+account ||--o{ account_identity : 绑定身份
 account ||--o| account_credential : 网页密码凭证
 account ||--o{ auth_session : 创建会话
 account |o--o{ sys_login_log : 登录记录
@@ -739,12 +810,17 @@ account ||--o| patient : 患者账号
 account ||--o| doctor : 医生账号
 department ||--o{ doctor
 patient ||--o| patient_health_profile
+patient ||--o| menstrual_history
+patient ||--o| obstetric_history
 patient ||--o{ patient_conditions
 patient ||--o{ surgery_history
 patient ||--o{ pregnancy
 patient ||--o{ examination
 doctor ||--o{ examination : 录入
 doctor |o--o{ examination : 最后修改
+examination ||--o{ examination_medication : 用药
+examination ||--o{ auxiliary_examination : 辅助检查
+auxiliary_examination ||--o{ examination_attachment : 附件
 examination ||--o| diastasis : 包含
 examination ||--o| postpartum : 包含
 examination ||--o| pain_assessment : 包含
@@ -797,21 +873,24 @@ appointment ||--o{ notification
 alert ||--o{ notification
 
 legend bottom
-最终设计说明（依据 README 最终表清单；自评量表不单设维度表和维度得分表）：
+最终设计说明：
 1. 两个院区共用同一套治疗项目、预约时段、容量和开放日期规则；院区表只记录患者实际选择的就诊院区。
 2. 默认周一至周五开放、周六日关闭；排班例外为全局配置，每个日期当前只支持一个连续开放时段。若同一天需要上午、下午多个时段，应增加例外时段明细表。
 3. appointment_slot 不按院区拆分容量；并发预约需通过事务、行锁或原子更新防止超额。已有预约的时段不可直接删除或关闭而不处理已有预约。
 4. appointment 不分配负责医生；核销操作人关联 account，仅用于操作审计。二维码保存令牌哈希，不保存原始可用令牌。
-5. 患者健康档案与 patient 一对一，仅保留最新资料；既往病史项目和手术史因可有多条记录而独立保留。
-6. pregnancy 一行代表一次妊娠，孕期情况及分娩信息并入该表；分娩字段允许为空。已建立(patient_id, pregnancy_no)唯一约束。
-7. examination 仅保存临床检查主信息；diastasis、postpartum、pain_assessment、pelvic_inspection、general_inspection、special_exam、neurological_exam、anal_palpation 八个检查模块分别独立建表，通过 examination_id 关联，且每个模块对同一次检查最多一条记录。未执行的检查模块不创建记录。
-8. 临床检查记录保留最后修改医生及更新时间；不保留修改前后完整内容。
-9. clinical_note、clinical_attachment 继续独立。
-10. 排尿记录与排便记录分表存储；患者提交后不可自行修改，医生修订应保留审计信息。
-11. 量表选项字典仅作为模板；套用时复制为 questionnaire_option 题目私有选项，答卷选项关联题目私有选项。
-12. 量表计分说明及规则归入 questionnaire；总分和维度得分快照保存在 questionnaire_submission，不单设 dimension_score 表。发布后冻结题目、选项及计分规则。
-13. 所有患者使用同一套训练日程；训练打卡保存患者个人进度，完成当日安排后解锁下一训练日。
-14. 患者治疗次数由已完成预约统计得到，不单独维护重复计数。
-15. 患者和医生使用同一账号体系；网页后台、医生端小程序、患者端小程序通过客户端类型（WEB_ADMIN/MINI_DOCTOR/MINI_PATIENT）区分会话；手机号为唯一登录身份（登录名即手机号）。
+5. 患者健康档案仅保存最近一次通用自填资料；女性月经史单独保存且每位患者最多一条，既往病史条目和手术史按选择项逐条保存。电话、姓名、性别、出生年月等身份资料以 patient/account 为准，不在健康档案重复存储。
+6. 女性性功能障碍、男性性功能障碍及男性肛肠史作为带类别的患者自填病史条目；既往史、手术史的无/有状态保存在健康档案，明细按条目保存。
+7. pregnancy 一行代表一次妊娠，孕期情况及分娩信息并入该表；流产等妊娠结局以妊娠记录表示，分娩字段允许为空。已建立(患者ID, 妊娠序号)唯一约束。
+8. examination 保存每次医生检查的主诉、腹部张力、诊断和医生审计信息；腹直肌分离、产后情况、疼痛、视诊、特殊检查、神经查体和肛门触诊按独立可选模块关联。未执行的模块不创建记录。
+9. 临床用药按检查逐条记录；辅助检查按检查类型记录，检查资料附件关联辅助检查。临床补充记录及其附件继续独立。
+10. 孕产史摘要保存患者填报的怀孕、分娩及流产总次数；pregnancy 一行代表一次妊娠，保存可获得的孕期和分娩详情。
+11. 女性专属的月经史、孕产史、腹直肌分离、产后情况和盆底视诊均可为空；男性资料通过通用健康档案、病史条目及共享临床检查模块记录。
+12. 临床检查记录保留最后修改医生及更新时间；不保留修改前后完整内容。
+13. 排尿记录与排便记录分表存储；患者提交后不可自行修改，医生修订应保留审计信息。
+14. 量表选项字典仅作为模板；套用时复制为 questionnaire_option 题目私有选项，答卷选项关联题目私有选项。
+15. 量表计分说明及规则归入 questionnaire；总分和维度得分快照保存在 questionnaire_submission，不单设 dimension_score 表。发布后冻结题目、选项及计分规则。
+16. 所有患者使用同一套训练日程；训练打卡保存患者个人进度，完成当日安排后解锁下一训练日。
+17. 患者治疗次数由已完成预约统计得到，不单独维护重复计数。
+18. 患者和医生使用同一账号体系；小程序与网页后台通过客户端类型区分会话。
 endlegend
 @enduml

@@ -26,6 +26,10 @@
       <artifactId>pelvic-common-security</artifactId>
     </dependency>
     <dependency>
+      <groupId>com.pelvic</groupId>
+      <artifactId>module-auth</artifactId>
+    </dependency>
+    <dependency>
       <groupId>org.springframework.boot</groupId>
       <artifactId>spring-boot-starter-web</artifactId>
     </dependency>

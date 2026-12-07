@@ -27,8 +27,8 @@
       </div>
     </div>
 
-    <!-- ===================== 孕产情况 ===================== -->
-    <div class="prototype-card">
+    <!-- ===================== 孕产情况（仅女患者） ===================== -->
+    <div v-if="isFemale" class="prototype-card">
       <div class="h1">孕产情况</div>
       <div class="ro-grid-2">
         <span v-for="it in pregnancyInfo" :key="it.k" class="ro-item" :style="it.full ? 'grid-column:1 / -1' : ''">
@@ -64,8 +64,8 @@
           <el-input v-model="form.chief" placeholder="请输入主诉" />
         </div>
 
-        <!-- 2. 腹直肌分离 -->
-        <div class="fld">
+        <!-- 2. 腹直肌分离（女性专属） -->
+        <div v-if="isFemale" class="fld">
           <label class="section-label">腹直肌分离</label>
           <el-select v-model="form.drSeparation" placeholder="请选择" style="width: 140px">
             <el-option label="无" value="无" />
@@ -79,8 +79,8 @@
           </div>
         </div>
 
-        <!-- 3. 产后情况 -->
-        <div class="fld">
+        <!-- 3. 产后情况（女性专属） -->
+        <div v-if="isFemale" class="fld">
           <label class="section-label">产后情况</label>
           <div class="grid-2">
             <div class="fld">
@@ -162,8 +162,8 @@
           </div>
         </div>
 
-        <!-- 5. 盆底视诊 -->
-        <div class="fld">
+        <!-- 5. 盆底视诊（女性专属） -->
+        <div v-if="isFemale" class="fld">
           <label class="section-label">盆底视诊</label>
           <div class="grid-2">
             <div v-for="f in inspectionFields" :key="f.key" class="fld">
@@ -318,7 +318,6 @@ interface ReadSection {
 }
 
 type Pregnancy = PatientDetail['pregnancies'][number]
-type LatestExam = NonNullable<PatientDetail['latestExam']>
 
 /** 字符串/数字空值统一显示为 '—' */
 function dash(v: string | number | null | undefined): string {
@@ -342,6 +341,9 @@ function plusMinus(v: string | null | undefined): string {
 }
 
 const detail = ref<PatientDetail | null>(null)
+
+/** 性别判断：页面 02 按患者性别展示不同内容（男患者无产科史/月经史/女性检查模块） */
+const isFemale = computed(() => detail.value?.gender === '女')
 
 /** 最近一次分娩（deliveryDate 最大的记录） */
 const latestDelivery = computed<Pregnancy | null>(() => {
@@ -373,7 +375,7 @@ const basicInfo = computed<InfoItem[]>(() => {
   return [
     { k: '姓名', v: dash(d?.name) },
     { k: '性别', v: dash(d?.gender) },
-    { k: '出生年月', v: d?.birthDate ? d.birthDate.slice(0, 7) : '—' },
+    { k: '出生年月', v: dash(d?.birthYearMonth) },
     { k: '年龄', v: num(d?.age) },
     { k: '联系电话', v: dash(d?.phone) },
     { k: '身高', v: d?.heightCm != null ? `${num(d.heightCm)}cm` : '—' },
@@ -381,20 +383,30 @@ const basicInfo = computed<InfoItem[]>(() => {
     { k: '从事职业', v: dash(d?.job) },
     { k: '婚姻状况', v: dash(d?.marriage) },
     { k: '教育程度', v: dash(d?.education) },
-    { k: '既往运动情况', v: dash(hp?.pastExerciseLifeSupplement), full: true },
+    { k: '既往运动情况', v: dash(hp?.exerciseHistory), full: true },
     { k: '生活习惯', v: habits || '—', full: true },
   ]
 })
 
+/** 病史条目：按项目类别取患者自填条目（既往疾病/男性肛肠史/女性性功能障碍/男性性功能障碍/其他） */
+function conditionsOf(d: PatientDetail | null, category: string): string {
+  return (d?.conditions ?? [])
+    .filter((c) => c.category === category)
+    .map((c) => c.itemName)
+    .join('；')
+}
+
 const historyInfo = computed<InfoItem[]>(() => {
   const d = detail.value
   const hp = d?.healthProfile
+  const mh = d?.menstrualHistory
 
+  // 月经史：女性专属，数据来自 menstrual_history 表（男患者不查询该表）
   let menstruation = '—'
-  if (hp && hp.menopause != null) {
-    menstruation = hp.menopause
-      ? `已绝经；绝经年龄 ${num(hp.menopauseAge)}`
-      : `未绝经；末次月经：${dash(hp.lastMenstrualDate)}，持续时间 ${num(hp.menstruationDays)} 天，周期 ${num(hp.cycleDays)} 天，痛经VAS ${num(hp.dysmenorrheaVas)}`
+  if (mh && mh.menopause != null) {
+    menstruation = mh.menopause
+      ? `已绝经；绝经年龄 ${num(mh.menopauseAge)}`
+      : `未绝经；末次月经：${dash(mh.lastMenstrualYearMonth)}，持续时间 ${num(mh.menstruationDays)} 天，周期 ${num(mh.cycleDays)} 天，痛经：${mh.dysmenorrheaExists ? `有（VAS ${num(mh.dysmenorrheaVas)}）` : '无'}`
   }
 
   const sexLife =
@@ -403,36 +415,49 @@ const historyInfo = computed<InfoItem[]>(() => {
       : '—'
 
   const surgeries = (d?.surgeries ?? [])
-    .map((s) => `${s.surgeryDate ? s.surgeryDate + ' ' : ''}${s.surgeryName}`)
+    .map((s) => `${s.surgeryYearMonth ? s.surgeryYearMonth + ' ' : ''}${s.surgeryName}`)
     .join('；')
 
-  const conditions = (d?.conditions ?? []).map((c) => `${c.category}：${c.itemName}`).join('；')
+  // 既往史：既往疾病/其他 + 性别专属条目（女性性功能障碍 vs 男性肛肠史/男性性功能障碍）
+  const conditions = (d?.conditions ?? [])
+    .filter((c) => ['既往疾病', '其他'].includes(c.category))
+    .map((c) => `${c.category}：${c.itemName}`)
+    .join('；')
 
-  return [
-    { k: '月经史', v: menstruation, full: true },
-    { k: '女性性功能障碍（ICD-11分类）', v: '—' },
-    { k: '大便情况', v: dash(hp?.stool) },
-    { k: '小便情况', v: dash(hp?.urine) },
-    { k: '性生活', v: sexLife },
-    { k: '手术史', v: surgeries || '—' },
-    { k: '既往史', v: conditions || '—' },
-  ]
+  const items: InfoItem[] = []
+  if (isFemale.value) {
+    items.push({ k: '月经史', v: menstruation, full: true })
+    items.push({ k: '女性性功能障碍（ICD-11分类）', v: conditionsOf(d, '女性性功能障碍') || '—', full: true })
+  } else {
+    const maleDysfunction = conditionsOf(d, '男性性功能障碍')
+    items.push({
+      k: '男性性功能障碍',
+      v: maleDysfunction || (hp?.maleSexualDysfunctionStatus ? hp.maleSexualDysfunctionStatus : '—'),
+      full: true,
+    })
+    items.push({ k: '男性肛肠史', v: conditionsOf(d, '男性肛肠史') || '—', full: true })
+  }
+  items.push({ k: '大便情况', v: dash(hp?.stool) })
+  items.push({ k: '小便情况', v: dash(hp?.urine) })
+  items.push({ k: '性生活', v: sexLife })
+  items.push({ k: '手术史', v: surgeries || dash(hp?.surgeryStatus) })
+  items.push({ k: '既往史', v: conditions || dash(hp?.pastHistoryStatus) })
+  return items
 })
 
 const pregnancyInfo = computed<InfoItem[]>(() => {
-  const list = detail.value?.pregnancies ?? []
-  if (!list.length) {
-    return [
-      { k: '产科史', v: '—', full: true },
-      { k: '分娩方式', v: '—' },
-      { k: '孕期情况', v: '—', full: true },
-    ]
-  }
+  const d = detail.value
+  const list = d?.pregnancies ?? []
+  const summary = d?.obstetricHistory
 
-  const total = list.length
-  const delivered = list.filter((p) => !!p.deliveryDate).length
+  // 产科史：孕产史摘要（obstetric_history 表）优先，无摘要时按妊娠记录数统计
   const lastDelivery = latestDelivery.value
-  const obstetrics = `怀孕 ${total} 次，分娩 ${delivered} 次，流产 ${total - delivered} 次；最近分娩日期：${dash(lastDelivery?.deliveryDate)}`
+  const delivered = list.filter((p) => !!p.deliveryDate).length
+  const obstetrics = summary
+    ? `怀孕 ${num(summary.pregnancyCount)} 次，分娩 ${num(summary.deliveryCount)} 次，流产 ${num(summary.abortionCount)} 次；最近分娩日期：${dash(lastDelivery?.deliveryDate)}`
+    : list.length
+      ? `怀孕 ${list.length} 次，分娩 ${delivered} 次，流产 ${list.length - delivered} 次；最近分娩日期：${dash(lastDelivery?.deliveryDate)}`
+      : '—'
 
   const delivery = lastDelivery
     ? `${dash(lastDelivery.deliveryMethod)}；无痛分娩：${yesNo(lastDelivery.painlessDelivery, '是', '否')}；头位正常分娩：${yesNo(lastDelivery.cephalicDelivery, '是', '否')}；助产方式：${dash(lastDelivery.deliveryAssist)}；胎儿出生体重：${num(lastDelivery.babyBirthWeightKg)} Kg`
@@ -450,31 +475,33 @@ const pregnancyInfo = computed<InfoItem[]>(() => {
   ]
 })
 
-/** latestExam 为空时的默认只读结构：标题保持不变，值全为 '—' */
+/** latestExam 为空时的默认只读结构：标题按性别区分，值全为 '—' */
 function emptyReadSections(): ReadSection[] {
-  return [
-    { title: '主诉', value: '—' },
-    { title: '腹直肌分离', value: '—' },
-    { title: '产后情况', items: ['小便：—', '大便：—', '盆腔、会阴痛：—', '脏器脱垂：—', '瘢痕：—', '尿道不稳定性：—', '其他：—'] },
-    { title: '疼痛情况', items: ['腰背痛（左/右/中）：— / — / —', '骶髂关节痛（左/右/中）：— / — / —', '耻骨疼痛：—', '尾骨痛（左/右/中）：— / — / —', '坐骨神经痛（左/右）：— / —', '腹股沟疼痛（左/右）：— / —', '颈痛（左/右）：— / —', '上肢痛（左/右）：— / —', '下肢痛（左/右）：— / —'] },
-    { title: '盆底视诊', items: ['外阴：—', '阴道裂口：—', '尿道口：—', '阴蒂：—', '阴唇对称性：—', '分泌物情况：—', '阴毛：—', '痔疮：—', 'VALSALVA动作：—'] },
-    { title: '特殊检查', items: ['泌尿生殖测试：—', '疤痕试验：—', '4字试验-左：—', '4字试验-右：—', '骨盆分离试验：—', '骨盆挤压试验：—', '骶骨下压试验：—', '股骨冲击试验：—', '直腿抬高试验：—', '直腿抬高加强试验：—', '广泛性触诊试验：—', '其他：—'] },
-    { title: '神经损伤查体', items: ['盆底张力：—', '感觉-左：—', '感觉-右：—', '导尿管：—'] },
-    { title: '触诊', items: ['肛提肌：—', '坐尾肌：—', '髂尾肌：—', '闭孔内肌：—', '脏器偏移：—', '牛津肌力：— 级'] },
-    { title: '盆底超声（可上传照片）', value: '—' },
-    { title: 'X-Ray检查（可上传照片）', value: '—' },
-    { title: '尿动力学检查（可上传照片）', value: '—' },
-    { title: '其他检查（可上传照片）', value: '—' },
-    { title: '诊断', value: '—' },
-    { title: '药物治疗', value: '—' },
-    { title: '其它补充（可上传照片）', value: '—' },
-  ]
+  const sections: ReadSection[] = [{ title: '主诉', value: '—' }]
+  if (isFemale.value) {
+    sections.push({ title: '腹直肌分离', value: '—' })
+    sections.push({ title: '产后情况', items: ['小便：—', '大便：—', '盆腔、会阴痛：—', '脏器脱垂：—', '瘢痕：—', '尿道不稳定性：—', '其他：—'] })
+  } else {
+    sections.push({ title: '一般视诊', items: ['精神面貌：—', '步行情况：—', '畸形部位：—', '肿胀部位：—', '疤痕部位及大小：—', '瘀斑部位及大小：—', '肛周生殖器肤色：—', '毛发分布：—', '直肠脱垂长度：—', '痔疮：—'] })
+  }
+  sections.push({ title: '疼痛情况', items: ['腰背痛（左/右/中）：— / — / —', '骶髂关节痛（左/右/中）：— / — / —', '耻骨疼痛：—', '尾骨痛（左/右/中）：— / — / —', '坐骨神经痛（左/右）：— / —', '腹股沟疼痛（左/右）：— / —', '颈痛（左/右）：— / —', '上肢痛（左/右）：— / —', '下肢痛（左/右）：— / —'] })
+  if (isFemale.value) {
+    sections.push({ title: '盆底视诊', items: ['外阴：—', '阴道裂口：—', '尿道口：—', '阴蒂：—', '阴唇对称性：—', '分泌物情况：—', '阴毛：—', '痔疮：—', 'VALSALVA动作：—'] })
+  }
+  sections.push({ title: '特殊检查', items: ['泌尿生殖测试：—', '疤痕试验：—', '4字试验-左：—', '4字试验-右：—', '骨盆分离试验：—', '骨盆挤压试验：—', '骶骨下压试验：—', '股骨冲击试验：—', '直腿抬高试验：—', '直腿抬高加强试验：—', '广泛性触诊试验：—', '其他：—'] })
+  sections.push({ title: '神经损伤查体', items: ['盆底张力：—', '感觉-左：—', '感觉-右：—', '导尿管：—'] })
+  sections.push({ title: '触诊', items: ['肛提肌：—', '坐尾肌：—', '髂尾肌：—', '闭孔内肌：—', '脏器偏移：—', '牛津肌力：— 级'] })
+  for (const t of auxiliaryExamTypes) {
+    sections.push({ title: `${t}（可上传照片）`, value: '—' })
+  }
+  sections.push({ title: '诊断', value: '—' })
+  sections.push({ title: '药物治疗', value: '—' })
+  sections.push({ title: '其它补充（可上传照片）', value: '—' })
+  return sections
 }
 
-/** notes 中是否有包含关键词且标记“已上传”的记录 */
-function uploadedStatus(notes: LatestExam['notes'], keyword: string): string {
-  return notes.some((n) => n.content.includes(keyword) && n.content.includes('已上传')) ? '已上传' : '未上传'
-}
+/** 辅助检查类型（auxiliary_examination.检查类型，与补充表单上传项一致） */
+const auxiliaryExamTypes = ['盆底超声', 'X-Ray', '尿动力学检查', '其他检查']
 
 const readSections = computed<ReadSection[]>(() => {
   const exam = detail.value?.latestExam
@@ -483,21 +510,24 @@ const readSections = computed<ReadSection[]>(() => {
   const ex = exam.examination
   const dia = exam.diastasis
   const pp = exam.postpartum
+  const gi = exam.generalInspection
   const pain = exam.painAssessment
   const insp = exam.pelvicInspection
   const sp = exam.specialExam
   const neuro = exam.neurologicalExam
   const palp = exam.analPalpation
 
-  return [
-    { title: '主诉', value: dash(ex?.chief) },
-    {
+  const sections: ReadSection[] = [{ title: '主诉', value: dash(ex?.chief) }]
+
+  if (isFemale.value) {
+    // 女性专属检查模块（腹直肌分离/产后情况/盆底视诊；男患者展示一般视诊）
+    sections.push({
       title: '腹直肌分离',
       value: dia
         ? `有：静息（肚脐 ${num(dia.restingUmbilicus)} / 脐上 ${num(dia.restingAbove)} / 脐下 ${num(dia.restingBelow)}），收缩（肚脐 ${num(dia.contractionUmbilicus)} / 脐上 ${num(dia.contractionAbove)} / 脐下 ${num(dia.contractionBelow)}）`
         : '无',
-    },
-    {
+    })
+    sections.push({
       title: '产后情况',
       items: [
         `小便：${dash(pp?.urine)}`,
@@ -512,22 +542,42 @@ const readSections = computed<ReadSection[]>(() => {
         `尿道不稳定性：${yesNo(pp?.urethralInstability)}`,
         `其他：${dash(pp?.other)}`,
       ],
-    },
-    {
-      title: '疼痛情况',
+    })
+  } else {
+    sections.push({
+      title: '一般视诊',
       items: [
-        `腰背痛（左/右/中）：${num(pain?.backPainLeftVas ?? 0)} / ${num(pain?.backPainRightVas ?? 0)} / ${num(pain?.backPainCenterVas ?? 0)}`,
-        `骶髂关节痛（左/右/中）：${num(pain?.siJointPainLeftVas ?? 0)} / ${num(pain?.siJointPainRightVas ?? 0)} / ${num(pain?.siJointPainCenterVas ?? 0)}`,
-        `耻骨疼痛：${num(pain?.pubicPainVas ?? 0)}`,
-        `尾骨痛（左/右/中）：${num(pain?.coccyxPainLeftVas ?? 0)} / ${num(pain?.coccyxPainRightVas ?? 0)} / ${num(pain?.coccyxPainCenterVas ?? 0)}`,
-        `坐骨神经痛（左/右）：${num(pain?.sciaticPainLeftVas ?? 0)} / ${num(pain?.sciaticPainRightVas ?? 0)}`,
-        `腹股沟疼痛（左/右）：${num(pain?.groinPainLeftVas ?? 0)} / ${num(pain?.groinPainRightVas ?? 0)}`,
-        `颈痛（左/右）：${num(pain?.neckPainLeftVas ?? 0)} / ${num(pain?.neckPainRightVas ?? 0)}`,
-        `上肢痛（左/右）：${num(pain?.armPainLeftVas ?? 0)} / ${num(pain?.armPainRightVas ?? 0)}`,
-        `下肢痛（左/右）：${num(pain?.legPainLeftVas ?? 0)} / ${num(pain?.legPainRightVas ?? 0)}`,
+        `精神面貌：${dash(gi?.mentalState)}`,
+        `步行情况：${dash(gi?.gait)}${gi?.gaitAbnormalDesc ? `（${gi.gaitAbnormalDesc}）` : ''}`,
+        `畸形部位：${dash(gi?.deformitySite)}`,
+        `肿胀部位：${dash(gi?.swellingSite)}`,
+        `疤痕部位及大小：${dash(gi?.scarSiteSize)}`,
+        `瘀斑部位及大小：${dash(gi?.ecchymosisSiteSize)}`,
+        `肛周生殖器肤色：${dash(gi?.perianalGenitalSkinColor)}`,
+        `毛发分布：${dash(gi?.hairDistribution)}`,
+        `直肠脱垂长度：${gi?.rectalProlapseLengthCm != null ? `${num(gi.rectalProlapseLengthCm)} cm` : '—'}`,
+        `痔疮：${dash(gi?.hemorrhoids)}`,
       ],
-    },
-    {
+    })
+  }
+
+  sections.push({
+    title: '疼痛情况',
+    items: [
+      `腰背痛（左/右/中）：${num(pain?.backPainLeftVas ?? 0)} / ${num(pain?.backPainRightVas ?? 0)} / ${num(pain?.backPainCenterVas ?? 0)}`,
+      `骶髂关节痛（左/右/中）：${num(pain?.siJointPainLeftVas ?? 0)} / ${num(pain?.siJointPainRightVas ?? 0)} / ${num(pain?.siJointPainCenterVas ?? 0)}`,
+      `耻骨疼痛：${num(pain?.pubicPainVas ?? 0)}`,
+      `尾骨痛（左/右/中）：${num(pain?.coccyxPainLeftVas ?? 0)} / ${num(pain?.coccyxPainRightVas ?? 0)} / ${num(pain?.coccyxPainCenterVas ?? 0)}`,
+      `坐骨神经痛（左/右）：${num(pain?.sciaticPainLeftVas ?? 0)} / ${num(pain?.sciaticPainRightVas ?? 0)}`,
+      `腹股沟疼痛（左/右）：${num(pain?.groinPainLeftVas ?? 0)} / ${num(pain?.groinPainRightVas ?? 0)}`,
+      `颈痛（左/右）：${num(pain?.neckPainLeftVas ?? 0)} / ${num(pain?.neckPainRightVas ?? 0)}`,
+      `上肢痛（左/右）：${num(pain?.armPainLeftVas ?? 0)} / ${num(pain?.armPainRightVas ?? 0)}`,
+      `下肢痛（左/右）：${num(pain?.legPainLeftVas ?? 0)} / ${num(pain?.legPainRightVas ?? 0)}`,
+    ],
+  })
+
+  if (isFemale.value) {
+    sections.push({
       title: '盆底视诊',
       items: [
         `外阴：${dash(insp?.vulva)}`,
@@ -544,52 +594,64 @@ const readSections = computed<ReadSection[]>(() => {
         `痔疮：${dash(insp?.hemorrhoids)}`,
         `VALSALVA动作：${dash(insp?.valsalva)}`,
       ],
-    },
-    {
-      title: '特殊检查',
-      items: [
-        `泌尿生殖测试：${plusMinus(sp?.urogenitalTest)}`,
-        `疤痕试验：${plusMinus(sp?.scarTest)}`,
-        `4字试验-左：${plusMinus(sp?.faberLeft)}`,
-        `4字试验-右：${plusMinus(sp?.faberRight)}`,
-        `骨盆分离试验：${plusMinus(sp?.pelvicSeparation)}`,
-        `骨盆挤压试验：${plusMinus(sp?.pelvicCompression)}`,
-        `骶骨下压试验：${plusMinus(sp?.sacralCompression)}`,
-        `股骨冲击试验：${plusMinus(sp?.femoralImpaction)}`,
-        `直腿抬高试验：${plusMinus(sp?.straightLegRaise)}`,
-        `直腿抬高加强试验：${plusMinus(sp?.straightLegRaiseReinforced)}`,
-        `广泛性触诊试验：${plusMinus(sp?.palpationTest)}`,
-        `其他：${dash(sp?.other)}`,
-      ],
-    },
-    {
-      title: '神经损伤查体',
-      items: [
-        `盆底张力：${dash(neuro?.pelvicFloorTone)}`,
-        `感觉-左：${dash(neuro?.leftSensation)}`,
-        `感觉-右：${dash(neuro?.rightSensation)}`,
-        `导尿管：${yesNo(neuro?.catheter)}`,
-      ],
-    },
-    {
-      title: '触诊',
-      items: [
-        `肛提肌：${dash(palp?.levatorAni)}`,
-        `坐尾肌：${dash(palp?.coccygeus)}`,
-        `髂尾肌：${dash(palp?.iliococcygeus)}`,
-        `闭孔内肌：${dash(palp?.obturatorInternus)}`,
-        `脏器偏移：${dash(palp?.organShift)}`,
-        `牛津肌力：${palp?.oxfordGrade != null ? `${num(palp.oxfordGrade)} 级` : '— 级'}`,
-      ],
-    },
-    { title: '盆底超声（可上传照片）', value: uploadedStatus(exam.notes, '盆底超声') },
-    { title: 'X-Ray检查（可上传照片）', value: uploadedStatus(exam.notes, 'X-Ray') },
-    { title: '尿动力学检查（可上传照片）', value: uploadedStatus(exam.notes, '尿动力学') },
-    { title: '其他检查（可上传照片）', value: uploadedStatus(exam.notes, '其他检查') },
-    { title: '诊断', value: dash(ex?.diagnosis) },
-    { title: '药物治疗', value: dash(ex?.medication) },
-    { title: '其它补充（可上传照片）', value: dash(ex?.otherSupplement) },
-  ]
+    })
+  }
+
+  sections.push({
+    title: '特殊检查',
+    items: [
+      `泌尿生殖测试：${plusMinus(sp?.urogenitalTest)}`,
+      `疤痕试验：${plusMinus(sp?.scarTest)}`,
+      `4字试验-左：${plusMinus(sp?.faberLeft)}`,
+      `4字试验-右：${plusMinus(sp?.faberRight)}`,
+      `骨盆分离试验：${plusMinus(sp?.pelvicSeparation)}`,
+      `骨盆挤压试验：${plusMinus(sp?.pelvicCompression)}`,
+      `骶骨下压试验：${plusMinus(sp?.sacralCompression)}`,
+      `股骨冲击试验：${plusMinus(sp?.femoralImpaction)}`,
+      `直腿抬高试验：${plusMinus(sp?.straightLegRaise)}`,
+      `直腿抬高加强试验：${plusMinus(sp?.straightLegRaiseReinforced)}`,
+      `广泛性触诊试验：${plusMinus(sp?.palpationTest)}`,
+      `其他：${dash(sp?.other)}`,
+    ],
+  })
+  sections.push({
+    title: '神经损伤查体',
+    items: [
+      `盆底张力：${dash(neuro?.pelvicFloorTone)}`,
+      `感觉-左：${dash(neuro?.leftSensation)}`,
+      `感觉-右：${dash(neuro?.rightSensation)}`,
+      `导尿管：${yesNo(neuro?.catheter)}`,
+    ],
+  })
+  sections.push({
+    title: '触诊',
+    items: [
+      `肛提肌：${dash(palp?.levatorAni)}`,
+      `坐尾肌：${dash(palp?.coccygeus)}`,
+      `髂尾肌：${dash(palp?.iliococcygeus)}`,
+      `闭孔内肌：${dash(palp?.obturatorInternus)}`,
+      `脏器偏移：${dash(palp?.organShift)}`,
+      `牛津肌力：${palp?.oxfordGrade != null ? `${num(palp.oxfordGrade)} 级` : '— 级'}`,
+    ],
+  })
+
+  // 辅助检查（auxiliary_examination 表）
+  for (const t of auxiliaryExamTypes) {
+    const found = (exam.auxiliaryExams ?? []).find((e) => e.examType === t)
+    sections.push({
+      title: `${t}（可上传照片）`,
+      value: found ? (found.result ? `${found.examDate ? found.examDate + ' ' : ''}${found.result}` : '已上传') : '未上传',
+    })
+  }
+
+  sections.push({ title: '诊断', value: dash(ex?.diagnosis) })
+  // 药物治疗：用药明细来自 examination_medication（主记录用药情况=有/无）
+  const meds = (exam.medications ?? [])
+    .map((m) => (m.nameOrDescription ? `${m.category}：${m.nameOrDescription}` : m.category))
+    .join('、')
+  sections.push({ title: '药物治疗', value: meds || (ex?.medicationStatus === '有' ? '有' : '—') })
+  sections.push({ title: '其它补充（可上传照片）', value: dash(ex?.otherSupplement) })
+  return sections
 })
 
 onMounted(async () => {

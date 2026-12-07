@@ -1,6 +1,4 @@
-# 数据库设计说明README
-
-# 康复管理系统数据库说明文档（READM\.md）
+# 康复管理系统数据库说明文档（README.md）
 
 
 
@@ -20,32 +18,34 @@
 > 
 > 
 
-## 1\. 模块索引
+## 1. 模块索引
 
 |模块|模块名称|主要表|
 |---|---|---|
-|模块一|账号与人员模块（账号基础模块）|account、account\_credential、auth\_sms\_code、auth\_session、department、patient、doctor|
-|模块二|角色权限与访问审计模块|sys\_role、sys\_permission、sys\_user\_role、sys\_role\_permission、sys\_operate\_log、sys\_login\_log|
-|模块三|患者信息采集与病史模块|patient\_health\_profile、patient\_conditions、surgery\_history、pregnancy|
-|模块四|临床检查与医务人员记录模块|examination、diastasis、postpartum、pain\_assessment、pelvic\_inspection、general\_inspection、special\_exam、neurological\_exam、anal\_palpation、clinical\_note、clinical\_attachment|
-|模块五|患者日记与远程监测模块|urination\_record、defecatio\_record、alert\_rule、alert|
-|模块六|自评量表模块|questionnaire、questionnaire\_question、scale\_optio\_dict、scale\_option\_dict\_item、questionnaire\_option、questionnaire\_submission、questionnaire\_answer、answer\_option|
-|模块七|康复训练与打卡模块|training\_category、training\_content、training\_day、training\_day\_content、training\_checkin|
-|模块八|治疗预约与通知模块|clinic\_location、treatment\_item、schedule\_exception、appointment\_slot、appointment、notification|
+|模块一|账号与人员模块（账号基础模块）|account、account_identity、account_credential、auth_sms_code、auth_session、department、patient、doctor|
+|模块二|角色权限与访问审计模块|sys_role、sys_permission、sys_user_role、sys_role_permission、sys_operate_log、sys_login_log|
+|模块三|患者信息采集与病史模块|patient_health_profile、menstrual_history、obstetric_history、patient_conditions、surgery_history、pregnancy|
+|模块四|临床检查与医务人员记录模块|examination、examination_medication、auxiliary_examination、examination_attachment、diastasis、postpartum、pain_assessment、pelvic_inspection、general_inspection、special_exam、neurological_exam、anal_palpation、clinical_note、clinical_attachment|
+|模块五|患者日记与远程监测模块|urination_record、defecatio_record、alert_rule、alert|
+|模块六|自评量表模块|questionnaire、questionnaire_question、scale_optio_dict、scale_option_dict_item、questionnaire_option、questionnaire_submission、questionnaire_answer、answer_option|
+|模块七|康复训练与打卡模块|training_category、training_content、training_day、training_day_content、training_checkin|
+|模块八|治疗预约与通知模块|clinic_location、treatment_item、schedule_exception、appointment_slot、appointment、notification|
 
 ---
 
-## 2\. 模块一：账号与人员模块（账号基础模块）
+## 2. 模块一：账号与人员模块（账号基础模块）
 
 ### 表关系
 
-- `account` 1:0\.\.1 `account_credential`：账号可有网页密码凭证，用于网页后台登录。
+- `account` 1:N `account_identity`：账号可绑定多个登录身份（手机号 / 微信 OpenID / 微信 UnionID），小程序登录身份与网页登录身份分表维护。
 
-- `account` 1:N `auth_session`：账号可创建多个登录会话，按客户端类型区分小程序/网页。
+- `account` 1:0..1 `account_credential`：账号可有网页密码凭证，用于网页后台登录。
 
-- `account` 1:0\.\.1 `patient`：账号可对应一个患者档案。
+- `account` 1:N `auth_session`：账号可创建多个登录会话，按客户端类型（小程序/网页）+ 平台（WEB_ADMIN / MINI_DOCTOR / MINI_PATIENT）区分。
 
-- `account` 1:0\.\.1 `doctor`：账号可对应一个医生档案。
+- `account` 1:0..1 `patient`：账号可对应一个患者档案。
+
+- `account` 1:0..1 `doctor`：账号可对应一个医生档案。
 
 - `department` 1:N `doctor`：科室下可有多个医生。
 
@@ -57,17 +57,17 @@
 
 1. 患者和医生使用同一账号体系，通过 `patient`、`doctor` 档案区分业务身份。
 
-2. 小程序与网页后台通过 `auth_session.客户端类型` 区分会话。
+2. 小程序与网页后台通过 `auth_session.客户端类型`（MINI_PROGRAM / WEB）区分会话，平台字段进一步区分 WEB_ADMIN / MINI_DOCTOR / MINI_PATIENT。
 
-3. 网页密码凭证仅用于网页登录，一个账号最多一条网页密码凭证。
+3. 网页密码凭证仅用于网页登录，一个账号最多一条网页密码凭证；网页登录名即手机号。
 
-4. 手机号作为唯一登录身份，统一保存在 `account`（手机号密文、手机号HMAC）；网页登录名即手机号，不单设登录身份绑定表。
+4. 手机号作为唯一登录身份，密文与 HMAC 统一保存在 `account`；微信等第三方登录身份通过 `account_identity` 绑定（身份值密文存储、哈希查询）。
 
-5. 短信验证码按使用场景区分注册、登录、绑定手机、重置密码，并记录过期、使用和验证失败次数（验证通过即消费，只保留使用时间）。
+5. 短信验证码按使用场景区分注册、登录、绑定手机、重置密码，并记录过期、验证、使用和验证失败次数（验证通过即消费，只保留使用时间）。
 
 6. 医生档案保留审核状态、审核通过时间、审核人账号与原因。
 
-7. 患者档案支持逻辑删除；患者编号、住院号等按业务需要保留唯一或查询约束
+7. 患者档案支持逻辑删除；出生年月为 YYYY-MM 格式（CHAR(7)），患者编号、住院号等按业务需要保留唯一或查询约束。
 
 
 
@@ -76,11 +76,12 @@
 |表名|中文名|主键/唯一约束|关键字段|说明|
 |---|---|---|---|---|
 |account|统一账号主体|PK：账号ID；UK：账号编号|手机号密文、手机号HMAC、账号状态、注册来源、最后登录时间|患者、医生、后台账号的统一主体；手机号登录身份直接存于本表|
-|account\_credential<br>|网页密码凭证|PK：凭证ID；UK：账号ID|密码哈希、密码更新时间、连续失败次数、锁定截止时间|网页登录密码凭证（登录名即手机号，存于 account）|
-|auth\_sms\_code<br>|短信验证码<br>|PK：验证码ID<br>|手机号密文、手机号HMAC、使用场景、验证码哈希、过期时间、使用时间、验证失败次数、发送IP|短信验证码审计与校验<br>|
-|auth\_session<br>|登录会话|PK：会话ID|账号ID、客户端类型、AccessToken哈希、RefreshToken哈希、过期时间、撤销时间、最后活跃时间|登录态管理；客户端类型区分网页后台/医生端小程序/患者端小程序|
+|account_identity<br>|账号登录身份绑定|PK：身份绑定ID|账号ID、身份类型（PHONE/WECHAT_OPENID/WECHAT_UNIONID）、身份提供方、小程序AppID、身份值密文或标识、身份查询哈希、验证时间、绑定状态|第三方/多端登录身份绑定（密文+哈希）|
+|account_credential<br>|网页密码凭证|PK：凭证ID；UK：账号ID、网页登录名|网页登录名、密码哈希、密码更新时间、连续失败次数、锁定截止时间|网页登录密码凭证（登录名即手机号）|
+|auth_sms_code<br>|短信验证码<br>|PK：验证码ID<br>|手机号密文、手机号HMAC、使用场景、验证码哈希、过期时间、验证时间、使用时间、验证失败次数、发送IP|短信验证码审计与校验<br>|
+|auth_session<br>|登录会话|PK：会话ID|账号ID、客户端类型（MINI_PROGRAM/WEB）、平台、AccessToken哈希、RefreshToken哈希、过期时间、撤销时间、最后活跃时间|登录态管理；客户端类型+平台区分网页后台/医生端小程序/患者端小程序|
 |department|科室|PK：科室ID；UK：科室名称|科室说明|医生所属科室|
-|patient|患者档案|PK：患者ID；UK：账号ID、患者编号|住院号、姓名、性别、出生年月、身高cm、体重kg、婚姻状况、教育程度、从事职业、是否删除|患者基础档案|
+|patient|患者档案|PK：患者ID；UK：账号ID、患者编号|住院号、姓名、性别、出生年月（YYYY-MM）、身高cm、体重kg、婚姻状况、教育程度、从事职业、是否删除|患者基础档案|
 |doctor|医生档案|PK：医生ID；UK：账号ID、编号|科室ID、姓名、性别、职称、审核状态、审核通过时间、审核人账号ID、通过或拒绝原因|医生基础档案及审核信息|
 
 ### 举例
@@ -98,7 +99,7 @@ VALUES (10001, 'P20260001', '张三', '女', '1995-05-01', 0);
 
 ---
 
-## 3\. 模块二：角色权限与访问审计模块
+## 3. 模块二：角色权限与访问审计模块
 
 ### 表关系
 
@@ -130,7 +131,7 @@ VALUES (10001, 'P20260001', '张三', '女', '1995-05-01', 0);
 
 5. 操作审计日志记录业务模块、资源类型、资源ID、操作类型、操作结果、操作原因、请求信息、耗时、IP、UserAgent 等。
 
-6. 登录审计日志记录登录方式、客户端类型、登录结果、失败原因、IP、UserAgent。
+6. 登录审计日志记录登录方式（SMS_CODE / PASSWORD / WECHAT）、客户端类型（MINI_PROGRAM / WEB）、登录结果、失败原因、IP、UserAgent。
 
 7. 授权人、操作账号、登录账号均应可追溯。
 
@@ -140,12 +141,12 @@ VALUES (10001, 'P20260001', '张三', '女', '1995-05-01', 0);
 
 |表名|中文名|主键/唯一约束|关键字段|说明|
 |---|---|---|---|---|
-|sys\_role|系统角色|PK：角色ID；UK：角色编码|角色名称、数据范围、角色状态（启用/停用）|角色定义|
-|sys\_permission\<br\>|功能权限|PK：权限ID；UK：权限编码|权限名称、权限类型、父级权限ID、所属模块、操作类型、前端路由地址、同级排序号|菜单/按钮/API 权限树|
-|sys\_user\_role|账号角色关联|PK：账号角色关联ID；UNIQUE$账号ID, 角色ID$|账号ID、角色ID、授权人账号ID、授权时间|账号授权|
-|sys\_role\_permission|角色权限关联|PK：角色权限关联ID；UNIQUE$角色ID, 权限ID$|角色ID、权限ID|角色权限配置|
-|sys\_operate\_log<br>|操作审计日志|PK：日志ID|操作账号ID、关联患者ID、业务模块、资源类型、资源ID、操作类型、操作结果、操作原因、请求方法、请求地址、请求参数、耗时毫秒、IP地址、userAgent、操作时间|业务操作审计|
-|sys\_login\_log|登录审计日志|PK：登录日志ID|账号ID、登录方式、客户端类型、登录结果、失败原因、IP地址、UserAgent、登录时间|登录审计|
+|sys_role|系统角色|PK：角色ID；UK：角色编码|角色名称、数据范围、角色状态（启用/停用）|角色定义|
+|sys_permission<br>|功能权限|PK：权限ID；UK：权限编码|权限名称、权限类型、父级权限ID、所属模块、操作类型、前端路由地址、同级排序号|菜单/按钮/API 权限树|
+|sys_user_role|账号角色关联|PK：账号角色关联ID；UNIQUE$账号ID, 角色ID$|账号ID、角色ID、授权人账号ID、授权时间|账号授权|
+|sys_role_permission|角色权限关联|PK：角色权限关联ID；UNIQUE$角色ID, 权限ID$|角色ID、权限ID|角色权限配置|
+|sys_operate_log<br>|操作审计日志|PK：日志ID|操作账号ID、关联患者ID、业务模块、资源类型、资源ID、操作类型、操作结果、操作原因、请求方法、请求地址、请求参数、耗时毫秒、IP地址、userAgent、操作时间|业务操作审计|
+|sys_login_log|登录审计日志|PK：登录日志ID|账号ID、登录方式（SMS_CODE/PASSWORD/WECHAT）、客户端类型（MINI_PROGRAM/WEB）、登录结果、失败原因、IP地址、UserAgent、登录时间|登录审计|
 
 ### 举例
 
@@ -163,17 +164,21 @@ ORDER BY 操作时间 DESC;
 
 ---
 
-## 4\. 模块三：患者信息采集与病史模块
+## 4. 模块三：患者信息采集与病史模块
 
 ### 表关系
 
-- `patient` 1:0\.\.1 `patient_health_profile`：患者健康档案与患者一对一，仅保留最新资料。
+- `patient` 1:0..1 `patient_health_profile`：患者健康档案与患者一对一，仅保留最新通用自填资料。
 
-- `patient` 1:N `patient_conditions`：患者可有多个既往病史项目。
+- `patient` 1:0..1 `menstrual_history`：月经史为女性专属，每位女患者最多一条。
+
+- `patient` 1:0..1 `obstetric_history`：孕产史摘要为女性专属，每位女患者最多一条。
+
+- `patient` 1:N `patient_conditions`：患者可有多个既往病史项目（按类别区分男女专属条目）。
 
 - `patient` 1:N `surgery_history`：患者可有多次手术史。
 
-- `patient` 1:N `pregnancy`：患者可有多条妊娠记录，一行代表一次妊娠。
+- `patient` 1:N `pregnancy`：女患者可有多条妊娠记录，一行代表一次妊娠。
 
 - `pregnancy` 已建立 `UNIQUE(患者ID, 妊娠序号)` 唯一约束。  
 
@@ -181,17 +186,21 @@ ORDER BY 操作时间 DESC;
 
 ### 设计规则
 
-1. 患者健康档案与 `patient` 一对一，仅保留最新资料。
+1. 患者健康档案与 `patient` 一对一，仅保存最近一次通用自填资料；电话、姓名、性别、出生年月等身份资料以 `patient`/`account` 为准，不在健康档案重复存储。
 
-2. 既往病史项目、手术史因可有多条记录而独立保留。
+2. 女性专属的月经史（`menstrual_history`）、孕产史摘要（`obstetric_history`）单独保存，每位女患者最多一条；男患者不写这两张表，查询详情时后端按性别分支（男患者不 join 这些表）。
 
-3. `pregnancy` 一行代表一次妊娠，孕期情况及分娩信息并入该表；分娩字段允许为空。
+3. 既往史、手术史的“无/有”状态保存在健康档案（既往史状态、手术史状态），明细按条目保存；女性性功能障碍、男性性功能障碍及男性肛肠史作为带类别的病史条目（`patient_conditions.项目类别`）。
 
-4. 已建立 `UNIQUE(患者ID, 妊娠序号)` 唯一约束。
+4. 既往病史项目、手术史因可有多条记录而独立保留。
 
-5. 健康档案、手术史、妊娠记录保留逻辑删除字段；病史项目按记录增删改维护。
+5. `pregnancy` 一行代表一次妊娠，孕期情况及分娩信息并入该表；流产等妊娠结局以妊娠记录表示，分娩字段允许为空。
 
-6. 健康档案包含主诉、大小便、性生活、冶游史、月经、绝经、吸烟饮酒、久坐久站等生活方式信息。
+6. 已建立 `UNIQUE(患者ID, 妊娠序号)` 唯一约束。
+
+7. 健康档案、手术史、妊娠记录保留逻辑删除字段；病史项目按记录增删改维护。
+
+8. 健康档案包含既往运动情况、大小便、性生活、冶游史、吸烟饮酒、久坐久站等生活方式信息；`患者性别=男` 时额外使用 男性性功能障碍状态。
 
     
 
@@ -199,18 +208,26 @@ ORDER BY 操作时间 DESC;
 
 |表名|中文名|主键/唯一约束|关键字段|说明|
 |---|---|---|---|---|
-|patient\_health\_profile|患者健康档案|PK/FK：健康档案ID；UK：患者ID|主诉、大便情况、小便情况、性生活频率、冶游史、月经信息、绝经信息、吸烟饮酒、久坐久站、其他习惯、逻辑删除|患者最新健康档案|
-|patient\_conditions|既往病史项目|PK：病史项目ID|患者ID、项目类别、项目名称、详情|多条既往病史|
-|surgery\_history|手术史|PK：手术史ID|患者ID、手术类别、手术名称、手术日期、备注、逻辑删除|多次手术记录|
+|patient_health_profile|患者健康档案|PK/FK：健康档案ID；UK：患者ID|既往运动情况、大便情况、小便情况、性生活频率、冶游史、既往史状态、手术史状态、男性性功能障碍状态、吸烟饮酒、久坐久站、其他习惯、逻辑删除|患者最新通用健康档案（男女共用）|
+|menstrual_history|月经史|PK：月经史ID；UK：患者ID|是否绝经、月经持续天数、月经周期天数、痛经是否存在、痛经VAS、末次月经年月、绝经年龄|女性专属，每位患者最多一条|
+|obstetric_history|孕产史摘要|PK：孕产史ID；UK：患者ID|怀孕次数、分娩次数、流产次数|女性专属，怀孕/分娩/流产总次数|
+|patient_conditions|既往病史项目|PK：病史项目ID|患者ID、项目类别（既往疾病/男性肛肠史/女性性功能障碍/男性性功能障碍/其他）、项目名称、详情|多条既往病史，按类别区分男女专属条目|
+|surgery_history|手术史|PK：手术史ID|患者ID、手术类别（腹腔镜手术/盆底手术/前列腺手术/输精管结扎/直肠癌手术/其他）、手术名称、手术年月、备注、逻辑删除|多次手术记录|
 |pregnancy|妊娠记录|PK：妊娠记录ID；UNIQUE$患者ID, 妊娠序号$|妊娠序号、妊娠结局、孕前/产前体重、孕期增重、睡觉体位、尿失禁、大便情况、血压、血糖、甲状腺功能、疼痛VAS、分娩日期、分娩方式、会阴情况、助产方式、胎儿出生体重、逻辑删除|一次妊娠一行，含孕期与分娩信息|
 
 ### 举例
 
-为患者新增健康档案与一次妊娠记录：
+为女患者新增通用健康档案、月经史与一次妊娠记录：
 
 ```SQL
-INSERT INTO patient_health_profile (健康档案ID, 患者ID, 主诉, 大便情况, 小便情况, 是否绝经)
-VALUES (30001, 20001, '产后腰背痛', '正常', '压力性尿失禁', 0);
+INSERT INTO patient_health_profile (健康档案ID, 患者ID, 既往运动情况, 大便情况, 小便情况, 既往史状态, 手术史状态)
+VALUES (30001, 20001, '每周瑜伽 3 次', '正常', '正常', '无', '无');
+
+INSERT INTO menstrual_history (患者ID, 是否绝经, 月经持续天数, 月经周期天数, 末次月经年月)
+VALUES (20001, 0, 5, 28, '2025-11');
+
+INSERT INTO obstetric_history (患者ID, 怀孕次数, 分娩次数, 流产次数)
+VALUES (20001, 1, 1, 0);
 
 INSERT INTO pregnancy (患者ID, 妊娠序号, 妊娠结局, 分娩日期, 分娩方式, 会阴情况, 逻辑删除)
 VALUES (20001, 1, '活产', '2025-12-01', '顺产', '会阴侧切', 0);
@@ -218,7 +235,7 @@ VALUES (20001, 1, '活产', '2025-12-01', '顺产', '会阴侧切', 0);
 
 ---
 
-## 5\. 模块四：临床检查与医务人员记录模块
+## 5. 模块四：临床检查与医务人员记录模块
 
 ### 表关系
 
@@ -226,21 +243,25 @@ VALUES (20001, 1, '活产', '2025-12-01', '顺产', '会阴侧切', 0);
 
 - `doctor` 1:N `examination`：医生录入检查；`最后修改医生ID` 记录最后修改医生。
 
-- `examination` 1:0\.\.1 `diastasis`：腹直肌分离评估。
+- `examination` 1:N `examination_medication`：临床用药按检查逐条记录。
 
-- `examination` 1:0\.\.1 `postpartum`：产后情况评估。
+- `examination` 1:N `auxiliary_examination`：辅助检查（盆底超声 / X-Ray / 尿动力学检查 / 其他检查）按检查类型逐条记录；`auxiliary_examination` 1:N `examination_attachment` 挂检查资料附件。
 
-- `examination` 1:0\.\.1 `pain_assessment`：疼痛评估。
+- `examination` 1:0..1 `diastasis`：腹直肌分离评估（女性专属）。
 
-- `examination` 1:0\.\.1 `pelvic_inspection`：盆底视诊。
+- `examination` 1:0..1 `postpartum`：产后情况评估（女性专属）。
 
-- `examination` 1:0\.\.1 `general_inspection`：一般视诊。
+- `examination` 1:0..1 `pain_assessment`：疼痛评估（男女通用）。
 
-- `examination` 1:0\.\.1 `special_exam`：特殊检查。
+- `examination` 1:0..1 `pelvic_inspection`：女性盆底视诊（女性专属）。
 
-- `examination` 1:0\.\.1 `neurological_exam`：神经损伤查体。
+- `examination` 1:0..1 `general_inspection`：一般视诊（男女通用）。
 
-- `examination` 1:0\.\.1 `anal_palpation`：肛门触诊。
+- `examination` 1:0..1 `special_exam`：特殊检查（男女通用）。
+
+- `examination` 1:0..1 `neurological_exam`：神经损伤查体（男女通用）。
+
+- `examination` 1:0..1 `anal_palpation`：肛门触诊（男女通用）。
 
 - `patient` 1:N `clinical_note`；`doctor` 1:N `clinical_note`；`examination` 0:N `clinical_note`。
 
@@ -250,41 +271,56 @@ VALUES (20001, 1, '活产', '2025-12-01', '顺产', '会阴侧切', 0);
 
 ### 设计规则
 
-1. `examination` 仅保存临床检查主信息；八个检查模块分别独立建表，通过 `检查ID` 关联。
+1. `examination` 仅保存临床检查主信息；检查模块分别独立建表，通过 `检查ID` 关联。
 
 2. 每个检查模块对同一次检查最多一条记录；未执行的检查模块不创建记录。
 
-3. 临床检查记录保留最后修改医生及更新时间；不保留修改前后完整内容。
+3. 女性专属模块（腹直肌分离、产后情况、女性盆底视诊）仅女患者执行；男患者使用一般视诊等共享模块。
 
-4. `clinical_note`、`clinical_attachment` 独立保存临床补充记录与附件。
+4. 用药情况（无/有）保存在 `examination`，用药明细按类别逐条保存在 `examination_medication`（“其他”类别可填写具体药名）。
 
-5. 临床补充记录可见范围当前为“医务人员”。
+5. 辅助检查按检查类型逐条记录，检查资料附件关联辅助检查记录。
 
-6. 附件记录上传医生、文件类别、文件名称、文件地址与上传时间。
+6. 临床检查记录保留最后修改医生及更新时间；不保留修改前后完整内容。
+
+7. `clinical_note`、`clinical_attachment` 独立保存临床补充记录与附件。
+
+8. 临床补充记录可见范围当前为“医务人员”。
+
+9. 附件记录上传医生、文件类别、文件名称、文件地址与上传时间。
 
 ### 表说明
 
 |表名|中文名|主键/唯一约束|关键字段|说明|
 |---|---|---|---|---|
-|examination|临床检查|PK：检查ID|患者ID、录入医生ID、最后修改医生ID、检查时间、主诉、腹部张力、诊断、药物治疗、其他补充|检查主信息|
-|diastasis|腹直肌分离评估|PK：评估ID；UK：检查ID|静息/收缩肚脐、脐上、脐下指宽|每检查最多一条|
-|postpartum|产后情况评估|PK：评估ID；UK：检查ID|小便情况、大便情况、盆腔会阴痛VAS、脏器脱垂、瘢痕情况、瘢痕质地/颜色/时间/长度、尿道不稳定性、其他|每检查最多一条|
-|pain\_assessment|疼痛评估|PK：疼痛评估ID；UK：检查ID|腰背痛、骶髂关节痛、耻骨痛、尾骨痛、坐骨神经痛、腹股沟痛、颈痛、上肢痛、下肢痛等左右/中VAS|每检查最多一条|
-|pelvic\_inspection|盆底视诊|PK：视诊ID；UK：检查ID|外阴、阴道裂口、尿道口、阴蒂、阴唇对称、分泌物、阴毛、痔疮、Valsalva表现|每检查最多一条|
-|general\_inspection|一般视诊|PK：视诊ID；UK：检查ID|精神面貌、步行情况、畸形、肿胀、疤痕、瘀斑、肛周生殖器肤色、直肠脱垂长度、痔疮|每检查最多一条|
-|special\_exam|特殊检查|PK：特殊检查ID；UK：检查ID|泌尿生殖测试、疤痕试验、4字试验、骨盆分离/挤压试验、骶骨下压、股骨冲击、直腿抬高及加强、广泛性触诊、其他|每检查最多一条|
-|neurological\_exam|神经损伤查体|PK：查体ID；UK：检查ID|盆底张力、左右侧感觉、导尿管|每检查最多一条|
-|anal\_palpation|肛门触诊|PK：触诊ID；UK：检查ID|肛提肌、坐尾肌、髂尾肌、闭孔内肌、脏器偏移、牛津肌力、尾骨嵌顿、肛周温度/湿度、会阴及肛周肌肉张力|每检查最多一条|
-|clinical\_note|临床补充记录|PK：临床记录ID|患者ID、检查ID、医生ID、记录类型、记录内容、可见范围|外院资料、阶段评估等|
-|clinical\_attachment|临床资料附件|PK：附件ID|临床记录ID、上传医生ID、文件类别、文件名称、文件地址、上传时间|临床记录附件|
+|examination|临床检查|PK：检查ID|患者ID、录入医生ID、最后修改医生ID、检查时间、主诉、腹部张力、诊断、用药情况（无/有）、其他补充|检查主信息|
+|examination_medication|临床用药记录|PK：用药记录ID|检查ID、用药类别、药物名称或说明|按检查逐条记录用药类别|
+|auxiliary_examination|辅助检查记录|PK：辅助检查ID|检查ID、检查类型（盆底超声/X-Ray/尿动力学检查/其他检查）、检查日期、检查结果或说明|按检查类型逐条记录|
+|examination_attachment|检查资料附件|PK：检查附件ID|辅助检查ID、上传医生ID、文件名称、文件地址、上传时间|辅助检查资料附件|
+|diastasis|腹直肌分离评估|PK：评估ID；UK：检查ID|是否腹直肌分离、静息/收缩肚脐、脐上、脐下指宽|女性专属，每检查最多一条|
+|postpartum|产后情况评估|PK：评估ID；UK：检查ID|小便情况、大便情况、盆腔会阴痛VAS、脏器脱垂、瘢痕情况、瘢痕质地/颜色/时间/长度、尿道不稳定性、其他|女性专属，每检查最多一条|
+|pain_assessment|疼痛评估|PK：疼痛评估ID；UK：检查ID|腰背痛、骶髂关节痛、耻骨痛、尾骨痛、坐骨神经痛、腹股沟痛、颈痛、上肢痛、下肢痛等左右/中VAS|每检查最多一条|
+|pelvic_inspection|女性盆底视诊|PK：视诊ID；UK：检查ID|外阴、阴道裂口、尿道口、阴蒂、阴唇对称、分泌物、阴毛、痔疮、Valsalva表现|女性专属，每检查最多一条|
+|general_inspection|一般视诊|PK：视诊ID；UK：检查ID|精神面貌、步行情况、畸形、肿胀、疤痕、瘀斑、肛周生殖器肤色、分泌物颜色/质地/气味、毛发分布、直肠脱垂长度、痔疮|每检查最多一条|
+|special_exam|特殊检查|PK：特殊检查ID；UK：检查ID|泌尿生殖测试、疤痕试验、4字试验、骨盆分离/挤压试验、骶骨下压、股骨冲击、直腿抬高及加强、广泛性触诊、其他|每检查最多一条|
+|neurological_exam|神经损伤查体|PK：查体ID；UK：检查ID|盆底张力、左右侧感觉、导尿管|每检查最多一条|
+|anal_palpation|肛门触诊|PK：触诊ID；UK：检查ID|肛提肌、坐尾肌、髂尾肌、闭孔内肌、脏器偏移、牛津肌力、尾骨嵌顿、肛周温度/湿度、会阴及肛周肌肉张力|每检查最多一条|
+|clinical_note|临床补充记录|PK：临床记录ID|患者ID、检查ID、医生ID、记录类型、记录内容、可见范围|外院资料、阶段评估等|
+|clinical_attachment|临床资料附件|PK：附件ID|临床记录ID、上传医生ID、文件类别、文件名称、文件地址、上传时间|临床记录附件|
 
 ### 举例
 
-创建一次临床检查，并只录入实际执行的疼痛评估：
+创建一次临床检查，录入用药明细、辅助检查与疼痛评估：
 
 ```SQL
-INSERT INTO examination (检查ID, 患者ID, 录入医生ID, 检查时间, 主诉, 诊断)
-VALUES (40001, 20001, 50001, NOW(), '产后盆底评估', '产后盆底功能障碍');
+INSERT INTO examination (检查ID, 患者ID, 录入医生ID, 检查时间, 主诉, 诊断, 用药情况)
+VALUES (40001, 20001, 50001, NOW(), '产后盆底评估', '产后盆底功能障碍', '有');
+
+INSERT INTO examination_medication (检查ID, 用药类别, 药物名称或说明)
+VALUES (40001, '泌尿系统药物', ''), (40001, '其他', '某中成药');
+
+INSERT INTO auxiliary_examination (检查ID, 检查类型, 检查日期, 检查结果或说明)
+VALUES (40001, '盆底超声', '2025-12-01', '膀胱颈活动度增大');
 
 INSERT INTO pain_assessment (疼痛评估ID, 检查ID, 腰背痛中VAS, 耻骨痛VAS, 下肢痛左VAS, 下肢痛右VAS)
 VALUES (41001, 40001, 4, 2, 1, 1);
@@ -295,7 +331,7 @@ VALUES (42001, 20001, 40001, 50001, '阶段评估', '建议进行盆底训练', 
 
 ---
 
-## 6\. 模块五：患者日记与远程监测模块
+## 6. 模块五：患者日记与远程监测模块
 
 ### 表关系
 
@@ -337,9 +373,9 @@ VALUES (42001, 20001, 40001, 50001, '阶段评估', '建议进行盆底训练', 
 
 |表名|中文名|主键/唯一约束|关键字段|说明|
 |---|---|---|---|---|
-|urination\_record|排尿记录|PK：排尿记录ID|患者ID、记录类型、发生时间、饮水量、自主排尿量、漏尿量、导尿量、残余尿量、最后修改医生ID、删除时间|饮水、自主排尿、漏尿、间歇导尿|
-|defecation\_record|排便记录|PK：排便记录ID|患者ID、发生时间、大便性状、排便速度、排便量、最后修改医生ID、删除时间|排便日记|
-|alert\_rule|预警规则|PK：预警规则ID|规则名称、指标类型、比较条件、阈值、统计窗口分钟、预警级别、是否启用|预警阈值配置|
+|urination_record|排尿记录|PK：排尿记录ID|患者ID、记录类型、发生时间、饮水量、自主排尿量、漏尿量、导尿量、残余尿量、最后修改医生ID、删除时间|饮水、自主排尿、漏尿、间歇导尿|
+|defecation_record|排便记录|PK：排便记录ID|患者ID、发生时间、大便性状、排便速度、排便量、最后修改医生ID、删除时间|排便日记|
+|alert_rule|预警规则|PK：预警规则ID|规则名称、指标类型、比较条件、阈值、统计窗口分钟、预警级别、是否启用|预警阈值配置|
 |alert|异常预警|PK：预警ID|患者ID、预警规则ID、触发排尿记录ID、触发排便记录ID、预警时间、预警内容、处理状态、处理医生ID、处理时间、处理备注|预警实例与处理|
 
 ### 举例
@@ -356,7 +392,7 @@ VALUES (61001, 20001, 1, 60001, NOW(), '漏尿量超过阈值', '待处理');
 
 ---
 
-## 7\. 模块六：自评量表模块
+## 7. 模块六：自评量表模块
 
 ### 表关系
 
@@ -403,13 +439,13 @@ VALUES (61001, 20001, 1, 60001, NOW(), '漏尿量超过阈值', '待处理');
 |表名|中文名|主键/唯一约束|关键字段|说明|
 |---|---|---|---|---|
 |questionnaire|量表|PK：量表ID；UNIQUE$量表编码$|量表编码、量表名称、量表说明、计分说明、状态、发布时间、创建人账号ID、逻辑删除|量表主表|
-|questionnaire\_question|量表题目|PK：题目ID|量表ID、题号、题目内容、题型、是否必答、是否反向计分、排序号、逻辑删除|量表题目表|
-|scale\_option\_dict|量表选项字典组合|PK：组合ID|组合名称、排序号、状态（草稿/启用/停用）|选项模板组合|
-|scale\_option\_dict\_item|量表选项字典项|PK：字典项ID；UNIQUE$字典组合ID, item\_code$（联合 UK）|字典组合ID、item\_code、item\_label、score、排序号、是否启用|字典模板项|
-|questionnaire\_option|量表题目私有选项|PK：选项ID|题目ID、选项文字、选项分值、排序号、字典组合ID、逻辑删除|套用字典后复制为私有选项|
-|questionnaire\_submission|量表填写记录|PK：填写记录ID|患者ID、量表ID、填写时间、填写状态、总分、维度得分快照、评估结果、提交时间、医生点评、点评医生ID、点评时间|患者答卷主记录|
-|questionnaire\_answer|量表答案|PK：答案ID|填写记录ID、题目ID、文本或数值答案、得分|单题答案|
-|answer\_option|答案选项|PK：答案ID、选项ID|创建时间|多选题选中选项关联|
+|questionnaire_question|量表题目|PK：题目ID|量表ID、题号、题目内容、题型、是否必答、是否反向计分、排序号、逻辑删除|量表题目表|
+|scale_option_dict|量表选项字典组合|PK：组合ID|组合名称、排序号、状态（草稿/启用/停用）|选项模板组合|
+|scale_option_dict_item|量表选项字典项|PK：字典项ID；UNIQUE$字典组合ID, item_code$（联合 UK）|字典组合ID、item_code、item_label、score、排序号、是否启用|字典模板项|
+|questionnaire_option|量表题目私有选项|PK：选项ID|题目ID、选项文字、选项分值、排序号、字典组合ID、逻辑删除|套用字典后复制为私有选项|
+|questionnaire_submission|量表填写记录|PK：填写记录ID|患者ID、量表ID、填写时间、填写状态、总分、维度得分快照、评估结果、提交时间、医生点评、点评医生ID、点评时间|患者答卷主记录|
+|questionnaire_answer|量表答案|PK：答案ID|填写记录ID、题目ID、文本或数值答案、得分|单题答案|
+|answer_option|答案选项|PK：答案ID、选项ID|创建时间|多选题选中选项关联|
 
 ### 举例
 
@@ -428,7 +464,7 @@ VALUES (71001, 9001, NOW());
 
 ---
 
-## 8\. 模块七：康复训练与打卡模块
+## 8. 模块七：康复训练与打卡模块
 
 ### 表关系
 
@@ -464,11 +500,11 @@ VALUES (71001, 9001, NOW());
 
 |表名|中文名|主键/唯一约束|关键字段|说明|
 |---|---|---|---|---|
-|training\_category|训练分类|PK：分类ID|父分类ID、分类名称、训练模块、排序号|训练分类树|
-|training\_content|训练内容|PK：内容ID|分类ID、内容名称、内容形式、内容说明、内容地址、时长秒、排序号、是否发布、创建医生ID|训练内容库|
-|training\_day|训练日程|PK：训练日程ID；UK：训练日序号|日程名称、是否启用|全局训练日程|
-|training\_day\_content|日程训练内容|PK：训练日程ID、内容ID|排序号|日程与内容多对多|
-|training\_checkin|训练打卡|PK：打卡ID|患者ID、内容ID、训练日程ID、开始播放时间、完成时间、播放进度百分比、打卡状态|患者个人训练进度|
+|training_category|训练分类|PK：分类ID|父分类ID、分类名称、训练模块、排序号|训练分类树|
+|training_content|训练内容|PK：内容ID|分类ID、内容名称、内容形式、内容说明、内容地址、时长秒、排序号、是否发布、创建医生ID|训练内容库|
+|training_day|训练日程|PK：训练日程ID；UK：训练日序号|日程名称、是否启用|全局训练日程|
+|training_day_content|日程训练内容|PK：训练日程ID、内容ID|排序号|日程与内容多对多|
+|training_checkin|训练打卡|PK：打卡ID|患者ID、内容ID、训练日程ID、开始播放时间、完成时间、播放进度百分比、打卡状态|患者个人训练进度|
 
 ### 举例
 
@@ -481,7 +517,7 @@ VALUES (80001, 20001, 3001, 1, NOW() - INTERVAL 10 MINUTE, NOW(), 100.00, '已�
 
 ---
 
-## 9\. 模块八：治疗预约与通知模块
+## 9. 模块八：治疗预约与通知模块
 
 ### 表关系
 
@@ -529,10 +565,10 @@ VALUES (80001, 20001, 3001, 1, NOW() - INTERVAL 10 MINUTE, NOW(), 100.00, '已�
 
 |表名|中文名|主键/唯一约束|关键字段|说明|
 |---|---|---|---|---|
-|clinic\_location|院区|PK：院区ID；UK：院区名称|地址、是否启用|患者实际就诊院区|
-|treatment\_item|治疗项目|PK：项目ID|项目名称、项目分类、项目说明及适应症、治疗时长分钟、预约方式、同时预约人数上限、是否启用|治疗项目定义|
-|schedule\_exception|排班例外|PK：排班例外ID；UK：例外日期|是否开放预约、开始时间、结束时间、例外说明、操作账号ID|全局排班例外|
-|appointment\_slot|可预约时段|PK：时段ID|项目ID、开始时间、结束时间、可预约人数、已预约人数、时段状态|项目时段与容量|
+|clinic_location|院区|PK：院区ID；UK：院区名称|地址、是否启用|患者实际就诊院区|
+|treatment_item|治疗项目|PK：项目ID|项目名称、项目分类、项目说明及适应症、治疗时长分钟、预约方式、同时预约人数上限、是否启用|治疗项目定义|
+|schedule_exception|排班例外|PK：排班例外ID；UK：例外日期|是否开放预约、开始时间、结束时间、例外说明、操作账号ID|全局排班例外|
+|appointment_slot|可预约时段|PK：时段ID|项目ID、开始时间、结束时间、可预约人数、已预约人数、时段状态|项目时段与容量|
 |appointment|预约记录|PK：预约ID；UK：预约二维码令牌哈希|患者ID、时段ID、院区ID、预约状态、预约时间、核销操作人账号ID、核销时间|患者预约与核销|
 |notification|系统通知|PK：通知ID|接收账号ID、预约ID、预警ID、通知渠道、通知内容、发送状态、计划发送时间、实际发送时间|预约/预警通知|
 
@@ -550,17 +586,57 @@ VALUES (91001, 10001, 90001, '小程序', '预约成功，请按时就诊', '待
 
 ---
 
-## 10\. 跨模块关键关系汇总
+## 10. 跨模块关键关系汇总
 
 |关系|说明|
 |---|---|
 |account → patient / doctor|患者、医生共用账号体系，分别一对一关联业务档案|
-|patient → examination → 八个检查模块|一次临床检查主记录可挂接多个独立检查模块，每模块最多一条|
-|patient → urination\_record / defecation\_record → alert|患者日记数据可触发异常预警|
-|questionnaire → questionnaire\_submission → questionnaire\_answer|量表发布、患者填写、答案与得分快照分离|
-|training\_day → training\_day\_content → training\_content|全局训练日程与训练内容多对多|
-|appointment\_slot → appointment|时段容量与预约并发控制需在事务中保证不超额|
+|account → account_identity|第三方/多端登录身份绑定（密文+哈希）；手机号登录身份直接存于 account|
+|patient → patient_health_profile|通用健康档案一对一，仅保留最新资料|
+|patient（女）→ menstrual_history / obstetric_history / pregnancy|女性专属：月经史、孕产史摘要各最多一条，妊娠记录可多条|
+|patient → patient_conditions / surgery_history|病史条目与手术史按条目/记录逐条保存，类别区分男女专属|
+|patient → examination → 检查模块|一次临床检查主记录可挂接多个独立检查模块，每模块最多一条；腹直肌分离/产后情况/女性盆底视诊为女性专属，一般视诊等为共享模块|
+|examination → examination_medication|用药情况（无/有）在主记录，用药明细按类别逐条记录|
+|examination → auxiliary_examination → examination_attachment|辅助检查按类型逐条记录，资料附件关联辅助检查|
+|patient → urination_record / defecation_record → alert|患者日记数据可触发异常预警|
+|questionnaire → questionnaire_submission → questionnaire_answer|量表发布、患者填写、答案与得分快照分离|
+|training_day → training_day_content → training_content|全局训练日程与训练内容多对多|
+|appointment_slot → appointment|时段容量与预约并发控制需在事务中保证不超额|
 |account → notification|系统通知按接收账号发送，可关联预约或预警|
+
+---
+
+## 11. 数据库脚本与初始化
+
+### 脚本清单（按执行顺序）
+
+|顺序|脚本|内容|
+|---|---|---|
+|1|`数据库建表语句.sql`|依据 ER 图生成的 57 张表（CREATE DATABASE + USE 已内置）|
+|2|`数据库种子数据.sql`|科室、角色（ADMIN/DOCTOR/PATIENT）、权限树、角色权限、量表选项字典等基础数据|
+|3|`数据库管理员账号.sql`|管理员初始账号 13900000000 / 123456（账号+医生档案 D001+ADMIN 角色）|
+|4（可选）|`数据库测试账号.sql`|普通医生测试账号 13800138000 / 123456（账号+医生档案 D002+DOCTOR 角色）|
+
+辅助工具：`docs/tools/解密手机号.bat`（本地开发排查用）——双击列出库内全部账号的手机号明文，或命令行传入密文解密单个；AES 密钥与数据库密码自动读取后端 `application.yml` / `application-local.yml`，与后端保持一致。库中手机号均为 AES 密文存储，明文只在展示层按需解密，请勿将工具用于生产环境。
+
+### 开发环境初始账号
+
+|账号|角色|用途|
+|---|---|---|
+|13900000000 / 123456|ADMIN|系统管理员（用户管理、添加/移除医生、重置密码、报表导出）|
+|13800138000 / 123456|DOCTOR|普通医生（患者列表/详情、临床检查补充、报表查看）|
+
+> 账号脚本中的手机号密文/HMAC 由后端加密组件同款密钥生成（`pelvic.encrypt.aes-key` / `hmac-key`，application.yml 开发默认值）。若改了密钥，请用后端加密组件重新生成后再入库。
+
+### 升级已有数据库（重要）
+
+建表脚本全部使用 `CREATE TABLE IF NOT EXISTS`，**重跑不会给已存在的表增删列**；ER 变更后必须重建：
+
+1. 备份：`mysqldump --databases pelvic_rehab > backup.sql`；
+2. `DROP DATABASE pelvic_rehab;`
+3. 按上表顺序重跑 3~4 个脚本。
+
+> 运行中的后端无需重启即可继续使用（连接按库名解析）；代码按最新 ER 实现而库停留在旧版时，典型症状为接口报 `Unknown column 'xxx' in 'field list'` 或 ENUM 值错误。
 
 > 
 > 

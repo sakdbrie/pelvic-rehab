@@ -8,6 +8,7 @@ public class UserRowResp {
 
     private String id;
     private String name;
+    private String gender;
     private String role;
     private String phone;
 }

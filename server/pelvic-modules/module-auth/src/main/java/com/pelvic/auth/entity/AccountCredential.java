@@ -20,6 +20,10 @@ public class AccountCredential {
     @TableField("账号ID")
     private Long accountId;
 
+    /** 网页登录名（登录名即手机号） */
+    @TableField("网页登录名")
+    private String loginName;
+
     @TableField("密码哈希")
     private String passwordHash;
 

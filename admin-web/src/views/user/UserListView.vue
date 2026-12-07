@@ -21,12 +21,25 @@
       </div>
 
       <el-button v-if="isAdmin" type="primary" size="small" @click="addDialog = true">+ 添加医生</el-button>
+      <el-button v-if="isAdmin" type="warning" size="small" plain @click="enterResetMode">重置密码</el-button>
+    </div>
+
+    <!-- 重置密码模式工具条（功能文档 01-06：仅管理员） -->
+    <div v-if="resetMode" class="prototype-card reset-bar">
+      <span class="cap">已选 {{ selectedIds.length }} 个账号，重置后密码恢复为默认密码 123456</span>
+      <div class="reset-actions">
+        <el-button type="warning" size="small" :disabled="selectedIds.length === 0" @click="onConfirmReset">确认重置</el-button>
+        <el-button size="small" @click="exitResetMode">取 消</el-button>
+      </div>
     </div>
 
     <div class="prototype-card" style="padding: 0">
-      <el-table v-loading="loading" :data="rows" class="prototype-table" height="calc(100vh - 190px)">
+      <el-table ref="tableRef" v-loading="loading" :data="rows" class="prototype-table" height="calc(100vh - 190px)" @selection-change="onSelectionChange">
+        <!-- 重置密码模式：表格左侧出现复选框（单选/多选/全选） -->
+        <el-table-column v-if="resetMode" type="selection" width="45" />
         <el-table-column prop="id" label="编号" width="120" />
         <el-table-column prop="name" label="姓名" width="140" />
+        <el-table-column prop="gender" label="性别" width="80" />
         <el-table-column label="角色" width="100">
           <template #default="{ row }">
             <el-tag :class="row.role === 'patient' ? 'tag-ok' : ''" size="small">{{ row.role === 'patient' ? '患者' : '医生' }}</el-tag>
@@ -79,11 +92,11 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, reactive, ref } from 'vue'
+import { computed, nextTick, onMounted, reactive, ref } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElMessage, ElMessageBox } from 'element-plus'
 import { useUserStore } from '@/stores/user'
-import { addDoctor, getUserList } from '@/api/system'
+import { addDoctor, getUserList, resetPassword } from '@/api/system'
 import type { UserListRow } from '@/api/system'
 
 const router = useRouter()
@@ -97,6 +110,53 @@ const rows = ref<UserListRow[]>([])
 const total = ref(0)
 const loading = ref(false)
 const currentPage = ref(1)
+
+const tableRef = ref<{ clearSelection: () => void } | null>(null)
+
+// ==================== 重置密码（功能文档 01-06，仅管理员） ====================
+const resetMode = ref(false)
+const selectedIds = ref<string[]>([])
+
+function enterResetMode() {
+  resetMode.value = true
+  selectedIds.value = []
+  nextTick(() => tableRef.value?.clearSelection())
+}
+
+function exitResetMode() {
+  resetMode.value = false
+  selectedIds.value = []
+  tableRef.value?.clearSelection()
+}
+
+function onSelectionChange(selection: UserListRow[]) {
+  selectedIds.value = selection.map((r) => r.id)
+}
+
+async function onConfirmReset() {
+  if (selectedIds.value.length === 0) {
+    ElMessage.warning('请先勾选要重置密码的账号')
+    return
+  }
+  try {
+    // 功能文档：弹出弹窗“是否确认重置密码”，点“确认”重置，点“否”关闭弹窗
+    await ElMessageBox.confirm('是否确认重置密码？重置后所选账号的密码将恢复为默认密码 123456。', '重置密码', {
+      confirmButtonText: '确 认',
+      cancelButtonText: '否',
+      type: 'warning',
+    })
+  } catch {
+    return // 点“否”/关闭弹窗：不重置
+  }
+  try {
+    await resetPassword(selectedIds.value)
+    ElMessage.success(`已重置 ${selectedIds.value.length} 个账号的密码`)
+    exitResetMode()
+    fetchUsers()
+  } catch {
+    /* 拦截器已提示 */
+  }
+}
 
 async function fetchUsers() {
   loading.value = true
@@ -208,5 +268,17 @@ onMounted(fetchUsers)
 .info {
   font-size: 12px;
   color: #6b7280;
+}
+.reset-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 16px;
+  border-style: dashed;
+}
+.reset-actions {
+  display: flex;
+  gap: 8px;
 }
 </style>

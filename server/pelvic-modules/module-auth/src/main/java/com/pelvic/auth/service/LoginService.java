@@ -150,7 +150,8 @@ public class LoginService {
         long ttl = securityProperties.getTokenTtlSeconds();
         AuthSession session = new AuthSession();
         session.setAccountId(account.getId());
-        session.setClientType("WEB_ADMIN");
+        session.setClientType("WEB");
+        session.setPlatform("WEB_ADMIN");
         session.setAccessTokenHash(TokenUtil.hash(accessToken));
         session.setRefreshTokenHash(TokenUtil.hash(refreshToken));
         session.setExpireTime(LocalDateTime.now().plusSeconds(ttl));
@@ -195,7 +196,7 @@ public class LoginService {
         SysLoginLog log = new SysLoginLog();
         log.setAccountId(accountId);
         log.setLoginType(loginType);
-        log.setClientType("WEB_ADMIN");
+        log.setClientType("WEB");
         log.setResult(success ? "SUCCESS" : "FAILED");
         log.setFailReason(failReason);
         log.setIp(ip);

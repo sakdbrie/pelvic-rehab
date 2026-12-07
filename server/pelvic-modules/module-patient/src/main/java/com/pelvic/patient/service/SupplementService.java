@@ -8,6 +8,7 @@ import com.pelvic.patient.entity.AnalPalpation;
 import com.pelvic.patient.entity.ClinicalNote;
 import com.pelvic.patient.entity.Diastasis;
 import com.pelvic.patient.entity.Examination;
+import com.pelvic.patient.entity.ExaminationMedication;
 import com.pelvic.patient.entity.NeurologicalExam;
 import com.pelvic.patient.entity.PainAssessment;
 import com.pelvic.patient.entity.Patient;
@@ -17,6 +18,7 @@ import com.pelvic.patient.entity.SpecialExam;
 import com.pelvic.patient.mapper.AnalPalpationMapper;
 import com.pelvic.patient.mapper.ClinicalNoteMapper;
 import com.pelvic.patient.mapper.DiastasisMapper;
+import com.pelvic.patient.mapper.ExaminationMedicationMapper;
 import com.pelvic.patient.mapper.ExaminationMapper;
 import com.pelvic.patient.mapper.NeurologicalExamMapper;
 import com.pelvic.patient.mapper.PainAssessmentMapper;
@@ -36,8 +38,10 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * 医生“补充”临床检查（后端实现逻辑.md 第 10.5 节）：
+ * 医生"补充"临床检查（后端实现逻辑.md 第 10.5 节）：
  * 新建 examination 主记录，并按表单内容落各检查子表；所有解析失败均按列默认值处理，不抛异常。
+ * 按患者性别分流：腹直肌分离/产后情况/女性盆底视诊为女性专属模块，男患者不创建；
+ * 用药按类别逐条落 examination_medication，主记录仅保存用药情况（无/有）。
  */
 @Service
 public class SupplementService {
@@ -66,6 +70,8 @@ public class SupplementService {
     @Autowired
     private AnalPalpationMapper analPalpationMapper;
     @Autowired
+    private ExaminationMedicationMapper examinationMedicationMapper;
+    @Autowired
     private ClinicalNoteMapper clinicalNoteMapper;
 
     /**
@@ -87,8 +93,10 @@ public class SupplementService {
         if (doctorId == null) {
             throw new BizException("当前账号无医生档案，无法补充检查");
         }
+        boolean female = "女".equals(patient.getGender());
 
-        // 1. 检查主记录
+        // 1. 检查主记录（用药情况=有/无，明细单独落 examination_medication）
+        List<String> medicationItems = buildMedicationItems(req);
         Examination examination = new Examination();
         examination.setPatientId(patient.getId());
         examination.setDoctorId(doctorId);
@@ -96,45 +104,60 @@ public class SupplementService {
         examination.setExamTime(LocalDateTime.now());
         examination.setChief(blankToNull(req.getChief()));
         examination.setDiagnosis(blankToNull(req.getDiagnosis()));
-        examination.setMedication(buildMedication(req));
+        examination.setMedicationStatus(medicationItems.isEmpty() ? "无" : "有");
         examination.setOtherSupplement(blankToNull(req.getSupplement()));
         // 表单无腹部张力字段
         examination.setAbdominalTension(null);
         examinationMapper.insert(examination);
         Long examinationId = examination.getId();
 
-        // 2. 腹直肌分离：仅“有”时创建
-        if ("有".equals(trim(req.getDrSeparation()))) {
-            Diastasis diastasis = new Diastasis();
-            diastasis.setExaminationId(examinationId);
-            diastasis.setRestingUmbilicus(decimalOrZero(req.getDrValues(), "静息·肚脐"));
-            diastasis.setRestingAbove(decimalOrZero(req.getDrValues(), "静息·脐上"));
-            diastasis.setRestingBelow(decimalOrZero(req.getDrValues(), "静息·脐下"));
-            diastasis.setContractionUmbilicus(decimalOrZero(req.getDrValues(), "收缩·肚脐"));
-            diastasis.setContractionAbove(decimalOrZero(req.getDrValues(), "收缩·脐上"));
-            diastasis.setContractionBelow(decimalOrZero(req.getDrValues(), "收缩·脐下"));
-            diastasisMapper.insert(diastasis);
+        // 2. 用药明细：按类别逐条记录（"其他"类别的自定义药名写入 药物名称或说明）
+        for (String item : medicationItems) {
+            ExaminationMedication medication = new ExaminationMedication();
+            medication.setExaminationId(examinationId);
+            if (item.startsWith(OTHER_MEDICATION_PREFIX)) {
+                medication.setCategory("其他");
+                medication.setNameOrDescription(item.substring(OTHER_MEDICATION_PREFIX.length()));
+            } else {
+                medication.setCategory(item);
+                medication.setNameOrDescription("");
+            }
+            examinationMedicationMapper.insert(medication);
         }
 
-        // 3. 产后情况（始终创建）
-        savePostpartum(examinationId, req.getPostpartum());
+        if (female) {
+            // 3. 腹直肌分离：女性专属，仅"有"时创建（未分离不创建记录）
+            if ("有".equals(trim(req.getDrSeparation()))) {
+                Diastasis diastasis = new Diastasis();
+                diastasis.setExaminationId(examinationId);
+                diastasis.setSeparated(true);
+                diastasis.setRestingUmbilicus(decimalOrZero(req.getDrValues(), "静息·肚脐"));
+                diastasis.setRestingAbove(decimalOrZero(req.getDrValues(), "静息·脐上"));
+                diastasis.setRestingBelow(decimalOrZero(req.getDrValues(), "静息·脐下"));
+                diastasis.setContractionUmbilicus(decimalOrZero(req.getDrValues(), "收缩·肚脐"));
+                diastasis.setContractionAbove(decimalOrZero(req.getDrValues(), "收缩·脐上"));
+                diastasis.setContractionBelow(decimalOrZero(req.getDrValues(), "收缩·脐下"));
+                diastasisMapper.insert(diastasis);
+            }
+            // 4. 产后情况：女性专属（始终创建）
+            savePostpartum(examinationId, req.getPostpartum());
+            // 5. 女性盆底视诊：女性专属（始终创建）
+            savePelvicInspection(examinationId, req.getInspection());
+        }
 
-        // 4. 疼痛评估（始终创建，20 个 VAS）
+        // 6. 疼痛评估（男女共享，始终创建，20 个 VAS）
         savePainAssessment(examinationId, req.getVas());
 
-        // 5. 盆底视诊（始终创建）
-        savePelvicInspection(examinationId, req.getInspection());
-
-        // 6. 特殊检查（始终创建，11 项 +/-）
+        // 7. 特殊检查（始终创建，11 项 +/-）
         saveSpecialExam(examinationId, req.getSpecialTest());
 
-        // 7. 神经损伤查体（始终创建）
+        // 8. 神经损伤查体（始终创建）
         saveNeurologicalExam(examinationId, req.getNerve());
 
-        // 8. 肛门触诊（始终创建）
+        // 9. 肛门触诊（始终创建）
         saveAnalPalpation(examinationId, req.getPalpation());
 
-        // 9. 其它补充 → 临床记录
+        // 10. 其它补充 → 临床记录
         if (hasText(req.getSupplement())) {
             ClinicalNote note = new ClinicalNote();
             note.setPatientId(patient.getId());
@@ -254,28 +277,23 @@ public class SupplementService {
         analPalpationMapper.insert(anal);
     }
 
-    /** 药物治疗：多选拼接“、”，勾选其他且填写时追加 */
-    private String buildMedication(SupplementRequest req) {
-        StringBuilder sb = new StringBuilder();
+    /** 用药类别列表：多选类别逐个返回；勾选"其他"且填写时以 "其他::具体药名" 形式追加 */
+    private static final String OTHER_MEDICATION_PREFIX = "其他::";
+
+    private List<String> buildMedicationItems(SupplementRequest req) {
+        List<String> items = new java.util.ArrayList<>();
         List<String> medication = req.getMedication();
         if (medication != null) {
             for (String item : medication) {
-                if (!hasText(item)) {
-                    continue;
+                if (hasText(item)) {
+                    items.add(item.trim());
                 }
-                if (sb.length() > 0) {
-                    sb.append("、");
-                }
-                sb.append(item.trim());
             }
         }
         if (Boolean.TRUE.equals(req.getMedOtherChecked()) && hasText(req.getMedOther())) {
-            if (sb.length() > 0) {
-                sb.append("、");
-            }
-            sb.append(req.getMedOther().trim());
+            items.add(OTHER_MEDICATION_PREFIX + req.getMedOther().trim());
         }
-        return sb.length() == 0 ? null : sb.toString();
+        return items;
     }
 
     /** 前端枚举值归一：压力/急迫/充溢/混合 → 数据库 ENUM 值 */

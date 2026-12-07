@@ -7,6 +7,8 @@ import type { PageResult } from './types'
 export interface UserListRow {
   id: string
   name: string
+  /** 男 / 女（功能文档：姓名列右侧新增性别列，页面 02 按性别展示不同内容） */
+  gender: string
   role: 'patient' | 'doctor'
   phone: string
 }
@@ -26,6 +28,11 @@ export interface DoctorDetail {
 
 export function getUserList(params: { keyword?: string; role?: string; page: number; size: number }) {
   return request.get('/admin/v1/system/users', { params }) as unknown as Promise<PageResult<UserListRow>>
+}
+
+/** 用户管理页"重置密码"（功能文档 01-06：管理员选中账号批量重置为默认密码 123456） */
+export function resetPassword(userIds: string[]) {
+  return request.post('/admin/v1/system/users/reset-password', { userIds }) as unknown as Promise<void>
 }
 
 /**
@@ -55,12 +62,14 @@ export function addDoctor(data: { name: string; gender: string; deptId: number; 
   return request.post('/admin/v1/doctor', data) as unknown as Promise<DoctorDetail>
 }
 
-/** 患者详情响应（后端 PatientDetailResponse 的 TS 映射） */
+/** 患者详情响应（后端 PatientDetailResponse 的 TS 映射；女患者含月经史/孕产史/妊娠记录，男患者不含） */
 export interface PatientDetail {
   patientId: string
   name: string
+  /** 男 / 女（页面按此字段决定展示内容） */
   gender: string
-  birthDate: string | null
+  /** 出生年月（YYYY-MM） */
+  birthYearMonth: string | null
   age: number | null
   phone: string
   heightCm: number | null
@@ -72,30 +81,47 @@ export interface PatientDetail {
   healthProfile: HealthProfile | null
   conditions: PatientCondition[]
   surgeries: SurgeryHistory[]
+  /** 女患者：月经史 */
+  menstrualHistory: MenstrualHistory | null
+  /** 女患者：孕产史摘要 */
+  obstetricHistory: ObstetricHistory | null
+  /** 女患者：妊娠记录（男患者为空列表） */
   pregnancies: Pregnancy[]
   latestExam: LatestExam | null
 }
 
 export interface HealthProfile {
-  chief: string | null
+  exerciseHistory: string | null
   stool: string | null
   urine: string | null
   sexFrequencyWeekly: number | null
   sexFrequencyMonthly: number | null
   promiscuityHistory: boolean | null
-  pastExerciseLifeSupplement: string | null
-  menopause: boolean | null
-  menstruationDays: number | null
-  cycleDays: number | null
-  dysmenorrheaVas: number | null
-  lastMenstrualDate: string | null
-  menopauseAge: number | null
+  pastHistoryStatus: string | null
+  surgeryStatus: string | null
+  maleSexualDysfunctionStatus: string | null
   smokingPerDay: number | null
   alcoholMlPerDay: number | null
   teaCoffeeMlPerDay: number | null
   sedentaryHoursPerDay: number | null
   standingHoursPerDay: number | null
   otherHabits: string | null
+}
+
+export interface MenstrualHistory {
+  menopause: boolean | null
+  menstruationDays: number | null
+  cycleDays: number | null
+  dysmenorrheaExists: boolean | null
+  dysmenorrheaVas: number | null
+  lastMenstrualYearMonth: string | null
+  menopauseAge: number | null
+}
+
+export interface ObstetricHistory {
+  pregnancyCount: number | null
+  deliveryCount: number | null
+  abortionCount: number | null
 }
 
 export interface PatientCondition {
@@ -111,7 +137,7 @@ export interface SurgeryHistory {
   patientId: number
   surgeryCategory: string
   surgeryName: string
-  surgeryDate: string | null
+  surgeryYearMonth: string | null
   remark: string | null
 }
 
@@ -153,10 +179,13 @@ export interface LatestExam {
     chief: string | null
     abdominalTension: string | null
     diagnosis: string | null
-    medication: string | null
+    /** 无 / 有（有则明细见 medications） */
+    medicationStatus: string | null
     otherSupplement: string | null
   } | null
+  /** 女性专属：腹直肌分离（未执行无记录） */
   diastasis: {
+    separated: boolean | null
     restingUmbilicus: number | null
     restingAbove: number | null
     restingBelow: number | null
@@ -164,6 +193,7 @@ export interface LatestExam {
     contractionAbove: number | null
     contractionBelow: number | null
   } | null
+  /** 女性专属：产后情况 */
   postpartum: {
     urine: string | null
     stool: string | null
@@ -177,6 +207,35 @@ export interface LatestExam {
     urethralInstability: boolean | null
     other: string | null
   } | null
+  /** 男女通用：一般视诊 */
+  generalInspection: {
+    mentalState: string | null
+    gait: string | null
+    gaitAbnormalDesc: string | null
+    deformitySite: string | null
+    swellingSite: string | null
+    scarSiteSize: string | null
+    ecchymosisSiteSize: string | null
+    perianalGenitalSkinColor: string | null
+    perianalRashDischarge: string | null
+    dischargeColor: string | null
+    dischargeTexture: string | null
+    dischargeSmell: string | null
+    hairDistribution: string | null
+    rectalProlapseLengthCm: number | null
+    hemorrhoids: string | null
+  } | null
+  /** 用药明细（examination_medication） */
+  medications: {
+    category: string | null
+    nameOrDescription: string | null
+  }[]
+  /** 辅助检查（盆底超声 / X-Ray / 尿动力学检查 / 其他检查） */
+  auxiliaryExams: {
+    examType: string | null
+    examDate: string | null
+    result: string | null
+  }[]
   painAssessment: {
     backPainLeftVas: number | null
     backPainRightVas: number | null

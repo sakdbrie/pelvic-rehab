@@ -19,6 +19,10 @@ public class Diastasis {
     @TableField("检查ID")
     private Long examinationId;
 
+    /** 是否腹直肌分离（1=是） */
+    @TableField("是否腹直肌分离")
+    private Boolean separated;
+
     @TableField("静息肚脐指宽")
     private BigDecimal restingUmbilicus;
 
