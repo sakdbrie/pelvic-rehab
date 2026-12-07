@@ -25,7 +25,13 @@
         <div class="info-item"><span class="k">姓名</span><span class="v">{{ me?.name ?? '—' }}</span></div>
         <div class="info-item"><span class="k">医生 ID</span><span class="v">{{ me?.userId ?? '—' }}</span></div>
         <div class="info-item"><span class="k">科室</span><span class="v">{{ me?.deptName ?? '—' }}</span></div>
-        <div class="info-item"><span class="k">电话号</span><span class="v">{{ me?.phone ?? '—' }}</span></div>
+        <div class="info-item">
+          <span class="k">电话号</span>
+          <span class="v">{{ showPhone ? (me?.phoneFull ?? me?.phone) : (me?.phone ?? '—') }}</span>
+          <el-link v-if="me?.phoneFull" type="primary" :underline="false" class="show-toggle" @click="showPhone = !showPhone">
+            {{ showPhone ? '隐藏' : '展示' }}
+          </el-link>
+        </div>
         <div class="info-item"><span class="k">密码</span><span class="v pwd">********</span></div>
       </div>
     </div>
@@ -73,6 +79,9 @@ const router = useRouter()
 const userStore = useUserStore()
 
 const me = ref<MeInfo | null>(null)
+
+// 电话号隐藏/展示开关：默认隐藏（脱敏 138****8000），点“展示”切换为完整号码
+const showPhone = ref(false)
 
 onMounted(async () => {
   try {
@@ -191,6 +200,9 @@ async function onLogout() {
 }
 .info-item .v {
   font-size: 13px;
+}
+.show-toggle {
+  font-size: 12px;
 }
 .info-item .v.pwd {
   letter-spacing: 2px;

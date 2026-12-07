@@ -55,7 +55,10 @@ public class AccountSecurityService {
         UserInfo.RoleInfo primaryRole = resolvePrimaryRole(userInfo.getRoles());
         resp.setRoleCode(primaryRole != null ? primaryRole.getCode() : null);
         resp.setRoleName(primaryRole != null ? primaryRole.getName() : null);
-        resp.setPhone(mask(account.getPhoneCipher()));
+        // 手机号：默认返回脱敏；完整号码随 phoneFull 返回，供个人主页“展示手机号”开关使用
+        String fullPhone = decryptPhone(account.getPhoneCipher());
+        resp.setPhoneFull(fullPhone);
+        resp.setPhone(fullPhone != null ? maskPhone(fullPhone) : "****");
         resp.setDeptName(accountMapper.selectDeptName(account.getId()));
         resp.setTitle(accountMapper.selectDoctorTitle(account.getId()));
         resp.setPermissions(userInfo.getPerms());
@@ -69,16 +72,22 @@ public class AccountSecurityService {
         return roles.stream().filter(r -> "ADMIN".equals(r.getCode())).findFirst().orElse(roles.get(0));
     }
 
-    private String mask(String cipher) {
+    /** AES 解密手机号；解密失败或非 11 位返回 null */
+    private String decryptPhone(String cipher) {
         try {
             String phone = aesEncryptor.decrypt(cipher);
             if (phone != null && phone.length() == 11) {
-                return phone.substring(0, 3) + "****" + phone.substring(7);
+                return phone;
             }
         } catch (Exception e) {
             log.warn("手机号解密失败（请检查 pelvic.encrypt.aes-key）");
         }
-        return "****";
+        return null;
+    }
+
+    /** 脱敏：前3 + **** + 后4 */
+    private String maskPhone(String phone) {
+        return phone.substring(0, 3) + "****" + phone.substring(7);
     }
 
     @Transactional(rollbackFor = Exception.class)

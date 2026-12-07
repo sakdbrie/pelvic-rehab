@@ -35,6 +35,8 @@ export interface MeInfo {
   roleCode: string | null
   roleName: string | null
   phone: string
+  /** 完整手机号（个人主页“展示手机号”开关；后端解密失败为 null，此时前端不显示开关） */
+  phoneFull: string | null
   deptName: string | null
   title: string | null
   permissions: string[]

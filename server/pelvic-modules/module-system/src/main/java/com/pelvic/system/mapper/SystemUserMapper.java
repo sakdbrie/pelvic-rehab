@@ -15,7 +15,8 @@ public interface SystemUserMapper {
             + "FROM patient p JOIN account a ON a.账号ID = p.账号ID WHERE p.是否删除 = 0 "
             + "UNION ALL "
             + "SELECT CONCAT('D', LPAD(d.编号, 3, '0')) AS id, d.姓名 AS name, d.性别 AS gender, 'doctor' AS role, a.手机号密文 AS phoneCipher "
-            + "FROM doctor d JOIN account a ON a.账号ID = d.账号ID";
+            + "FROM doctor d JOIN account a ON a.账号ID = d.账号ID "
+            + "WHERE d.审核状态 = '审核通过' AND a.账号状态 = 'NORMAL'";
 
     @Select("<script>"
             + "SELECT t.id, t.name, t.gender, t.role, t.phoneCipher FROM (" + UNION + ") t "
