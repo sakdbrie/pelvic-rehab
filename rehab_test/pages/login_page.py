@@ -73,7 +73,6 @@ class LoginPage:
             submit_button.click()
 
             print("登录按钮文本：", submit_button.text)
-            submit_button.click()
 
             # 等待路由变化
             self.wait.until(
