@@ -43,3 +43,5 @@ Desktop.ini
 admin-web/src/**/*.js
 **/export/
 application-local.yml
+
+rehab_test/reports/
