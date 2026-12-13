@@ -936,17 +936,31 @@ CREATE TABLE IF NOT EXISTS `clinic_location` (
   UNIQUE KEY `uk_clinic_name` (`院区名称`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='院区';
 
+CREATE TABLE IF NOT EXISTS `treatment_item_category` (
+  `分类ID`   BIGINT       NOT NULL AUTO_INCREMENT COMMENT '分类ID（PK）',
+  `分类名称` VARCHAR(100) NOT NULL COMMENT '分类名称（UK）',
+  `排序号`   SMALLINT     NOT NULL DEFAULT 0 COMMENT '排序号',
+  `是否启用` TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '是否启用（1=启用）',
+  `创建时间` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `更新时间` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`分类ID`),
+  UNIQUE KEY `uk_item_category_name` (`分类名称`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='治疗项目分类';
+
 CREATE TABLE IF NOT EXISTS `treatment_item` (
   `项目ID`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '项目ID（PK）',
+  `分类ID`          BIGINT       DEFAULT NULL COMMENT '分类ID（FK，treatment_item_category；可空兼容旧数据）',
   `项目名称`        VARCHAR(150) NOT NULL COMMENT '项目名称',
-  `项目分类`        VARCHAR(50)  DEFAULT NULL COMMENT '项目分类',
+  `项目分类`        VARCHAR(50)  DEFAULT NULL COMMENT '项目分类（冗余展示列，随分类ID维护）',
   `项目说明及适应症` TEXT         DEFAULT NULL COMMENT '项目说明及适应症',
   `治疗时长分钟`    SMALLINT     NOT NULL COMMENT '治疗时长分钟',
   `预约方式`        ENUM('单独预约','可并行') NOT NULL DEFAULT '单独预约' COMMENT '预约方式',
   `同时预约人数上限` SMALLINT     NOT NULL DEFAULT 1 COMMENT '同时预约人数上限',
   `是否启用`        TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '是否启用（1=启用）',
   `更新时间`        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (`项目ID`)
+  PRIMARY KEY (`项目ID`),
+  KEY `idx_item_category` (`分类ID`),
+  CONSTRAINT `fk_item_category` FOREIGN KEY (`分类ID`) REFERENCES `treatment_item_category` (`分类ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='治疗项目';
 
 CREATE TABLE IF NOT EXISTS `schedule_exception` (

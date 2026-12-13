@@ -736,9 +736,20 @@ package "治疗预约与通知" {
     地址 : VARCHAR(255)
     是否启用 : BOOLEAN
   }
+  entity "治疗项目分类" as treatment_item_category {
+    * 分类ID : BIGINT <<PK>>
+    --
+    分类名称 : VARCHAR(100)
+    排序号 : SMALLINT
+    是否启用 : BOOLEAN
+    创建时间 : DATETIME
+    更新时间 : DATETIME
+  }
+
   entity "治疗项目" as treatment_item {
     * 项目ID : BIGINT <<PK>>
     --
+    分类ID : BIGINT <<FK, NULL>>
     项目名称 : VARCHAR(150)
     项目分类 : VARCHAR(50)
     项目说明及适应症 : TEXT
@@ -862,6 +873,7 @@ training_content ||--o{ training_day_content
 patient ||--o{ training_checkin
 training_content ||--o{ training_checkin
 training_day ||--o{ training_checkin
+treatment_item_category ||--o{ treatment_item
 treatment_item ||--o{ appointment_slot
 patient ||--o{ appointment
 appointment_slot ||--o{ appointment

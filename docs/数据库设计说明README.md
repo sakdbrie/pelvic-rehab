@@ -29,7 +29,7 @@
 |模块五|患者日记与远程监测模块|urination_record、defecatio_record、alert_rule、alert|
 |模块六|自评量表模块|questionnaire、questionnaire_question、scale_optio_dict、scale_option_dict_item、questionnaire_option、questionnaire_submission、questionnaire_answer、answer_option|
 |模块七|康复训练与打卡模块|training_category、training_content、training_day、training_day_content、training_checkin|
-|模块八|治疗预约与通知模块|clinic_location、treatment_item、schedule_exception、appointment_slot、appointment、notification|
+|模块八|治疗预约与通知模块|clinic_location、treatment_item_category、treatment_item、schedule_exception、appointment_slot、appointment、notification|
 
 ---
 
@@ -521,6 +521,7 @@ VALUES (80001, 20001, 3001, 1, NOW() - INTERVAL 10 MINUTE, NOW(), 100.00, '已�
 
 ### 表关系
 
+- `treatment_item_category` 1:N `treatment_item`：治疗项目按分类管理（医生端 30/31 页）。
 - `treatment_item` 1:N `appointment_slot`：治疗项目产生可预约时段。
 
 - `patient` 1:N `appointment`：患者多条预约记录。
@@ -566,7 +567,8 @@ VALUES (80001, 20001, 3001, 1, NOW() - INTERVAL 10 MINUTE, NOW(), 100.00, '已�
 |表名|中文名|主键/唯一约束|关键字段|说明|
 |---|---|---|---|---|
 |clinic_location|院区|PK：院区ID；UK：院区名称|地址、是否启用|患者实际就诊院区|
-|treatment_item|治疗项目|PK：项目ID|项目名称、项目分类、项目说明及适应症、治疗时长分钟、预约方式、同时预约人数上限、是否启用|治疗项目定义|
+|treatment_item_category|治疗项目分类|PK：分类ID；UK：分类名称|分类名称、排序号、是否启用|治疗项目分类（医生端 30 页"新增分类"）|
+|treatment_item|治疗项目|PK：项目ID|分类ID、项目名称、项目分类、项目说明及适应症、治疗时长分钟、预约方式、同时预约人数上限、是否启用|治疗项目定义|
 |schedule_exception|排班例外|PK：排班例外ID；UK：例外日期|是否开放预约、开始时间、结束时间、例外说明、操作账号ID|全局排班例外|
 |appointment_slot|可预约时段|PK：时段ID|项目ID、开始时间、结束时间、可预约人数、已预约人数、时段状态|项目时段与容量|
 |appointment|预约记录|PK：预约ID；UK：预约二维码令牌哈希|患者ID、时段ID、院区ID、预约状态、预约时间、核销操作人账号ID、核销时间|患者预约与核销|
