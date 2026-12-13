@@ -1,0 +1,35 @@
+{
+  "pages": [
+    "pages/role-select/role-select",
+    "pages/login/login",
+    "pages/personal-info/personal-info",
+    "pages/home/home",
+    "pages/urination-diary/urination-diary",
+    "pages/defecation-diary/defecation-diary",
+    "pages/history-list/history-list",
+    "pages/history-detail/history-detail",
+    "pages/assessment-list/assessment-list",
+    "pages/assessment-fill/assessment-fill",
+    "pages/assessment-view/assessment-view",
+    "pages/training-checkin/training-checkin",
+    "pages/training-content/training-content",
+    "pages/appointment/appointment",
+    "pages/appointment-detail/appointment-detail",
+    "pages/qr-verify/qr-verify",
+    "pages/messages/messages",
+    "pages/mine/mine",
+    "pages/basic-info/basic-info",
+    "pages/medical-history/medical-history",
+    "pages/pregnancy/pregnancy",
+    "pages/draft-box/draft-box"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "盆底康复",
+    "navigationBarBackgroundColor": "#ffffff",
+    "backgroundColor": "#F7F8FA"
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents"
+}

@@ -1,0 +1,6 @@
+/* 原型图：27 患者管理页面（医生端） */
+.pm-search-card { padding: 15rpx 22rpx; }
+.pm-search-row { display: flex; align-items: center; gap: 15rpx; }
+.pm-search-icon { font-size: 30rpx; color: #9CA3AF; }
+.pm-search-input { flex: 1; min-width: 0; border: none; outline: none; font-size: 24rpx; color: #374151; background: transparent; }
+.pm-row-avatar { font-size: 37rpx; color: #1E9E8F; }

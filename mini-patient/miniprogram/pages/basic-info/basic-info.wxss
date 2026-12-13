@@ -1,0 +1,48 @@
+/* 原型图：17 基本信息（患者端） */
+.col-gap { display: flex; flex-direction: column; gap: 19rpx; }
+.mode-row { display: flex; align-items: center; justify-content: space-between; }
+.mode-text { font-size: 24rpx; color: #111827; }
+.switch {
+  width: 78rpx;
+  height: 45rpx;
+  border-radius: 22rpx;
+  background: #D1D5DB;
+  position: relative;
+  flex-shrink: 0;
+  transition: background 0.2s;
+}
+.switch-dot {
+  position: absolute;
+  top: 6rpx;
+  left: 6rpx;
+  width: 34rpx;
+  height: 34rpx;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.25);
+  transition: left 0.2s;
+}
+.switch.on { background: #1E9E8F; }
+.switch.on .switch-dot { left: 39rpx; }
+.dt-row { display: flex; gap: 11rpx; }
+.dt-row .dd { flex: 1; min-width: 0; }
+.dt-row .dd:first-child { flex: 1.4; }
+/* 生活习惯横向卡片 */
+.life-row { display: flex; flex-wrap: wrap; gap: 15rpx; }
+.life-item {
+  display: inline-flex;
+  align-items: center;
+  padding: 13rpx 19rpx;
+  background: #F9FAFB;
+  border: 1rpx solid #EEF1F4;
+  border-radius: 19rpx;
+  white-space: nowrap;
+}
+.life-name { font-size: 22rpx; color: #6B7280; margin-right: 4rpx; }
+.life-inp { width: 60rpx; text-align: right; font-size: 24rpx; font-weight: 600; color: #111827; background: transparent; border: none; }
+.life-unit { font-size: 20rpx; color: #9CA3AF; margin-left: 2rpx; }
+/* 只读态 */
+.rv-fld { display: flex; flex-wrap: wrap; font-size: 23rpx; color: #374151; line-height: 1.5; }
+.rv-label { flex-shrink: 0; }
+.rv-label::after { content: '：'; }
+.rv-val { min-width: 0; }

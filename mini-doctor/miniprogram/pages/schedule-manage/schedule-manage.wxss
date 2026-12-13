@@ -1,0 +1,13 @@
+/* 原型图：29 排班管理页面（医生端） */
+.sm-scan { display: flex; align-items: center; justify-content: center; gap: 15rpx; }
+.sm-cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15rpx; }
+.sm-cal-title { font-weight: 600; font-size: 24rpx; }
+.sm-cal-nav { color: #6B7280; }
+.sm-cal-nav text { padding: 0 11rpx; }
+.sm-day-cap { padding: 19rpx 0 11rpx; }
+.sm-empty { text-align: center; padding: 22rpx 0; }
+.sm-verify-btn { display: flex; align-items: center; justify-content: center; padding: 9rpx 22rpx; font-size: 22rpx; font-weight: 600; line-height: 1.2; color: #fff; background: #1E9E8F; border-radius: 15rpx; flex-shrink: 0; white-space: nowrap; }
+.sm-verify-btn.done { background: #E5E7EB; color: #6B7280; }
+.sm-modal-desc { font-size: 23rpx; color: #6B7280; text-align: center; line-height: 1.6; margin-top: -8rpx; }
+.sm-modal-btns { display: flex; gap: 19rpx; width: 100%; }
+.sm-modal-btns .btn, .sm-modal-btns .btn2 { flex: 1; }

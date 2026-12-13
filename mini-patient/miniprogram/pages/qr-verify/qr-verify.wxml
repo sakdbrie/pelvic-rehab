@@ -1,0 +1,30 @@
+<!-- 原型图：14 二维码核销页面（患者端） -->
+<view class="page">
+  <view class="hd">
+    <view class="back" bindtap="onBack">‹</view>
+    <view class="t">核销二维码</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct qr-ct">
+
+    <view class="card qr-card">
+      <!-- 二维码（TODO: 用 wx.createOffscreenCanvas 或后端返回的二维码图片渲染真实令牌） -->
+      <view class="qr-box">
+        <view class="qr-mock">
+          <view class="qr-px" wx:for="{{[1,2,3,4,5,6,7,8,9]}}" wx:key="*this"></view>
+        </view>
+      </view>
+      <view class="qr-t">请向医生出示此二维码</view>
+
+      <view class="qr-info">
+        <view class="qr-name">{{patientName}}</view>
+        <view class="qr-line">{{apptInfo}}</view>
+        <view class="qr-sub">{{apptSub}}</view>
+      </view>
+    </view>
+
+    <view class="tip" style="text-align:center">二维码 5 分钟内有效，过期请重新生成</view>
+
+  </view>
+  <tab-bar active="appointment" />
+</view>

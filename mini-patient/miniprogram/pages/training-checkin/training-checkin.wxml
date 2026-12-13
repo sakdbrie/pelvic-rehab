@@ -1,0 +1,102 @@
+<!-- 原型图：10 训练打卡（患者端） -->
+<view class="page">
+  <view class="hd"><view class="ph"></view><view class="t">训练打卡</view><view class="ph"></view></view>
+
+  <view class="ct">
+    <view class="tabs">
+      <view class="tab {{tab === 'plan' ? 'on' : ''}}" data-tab="plan" bindtap="switchTab">训练计划</view>
+      <view class="tab {{tab === 'log' ? 'on' : ''}}" data-tab="log" bindtap="switchTab">打卡记录</view>
+    </view>
+
+    <!-- 面板一：训练计划 -->
+    <view class="panel-col" wx:if="{{tab === 'plan'}}">
+      <view class="plan-row">
+        <!-- 左侧分类导航 -->
+        <view class="plan-cats">
+          <view
+            class="cat {{item.key === activeCat ? 'on' : ''}}"
+            wx:for="{{cats}}"
+            wx:key="key"
+            data-key="{{item.key}}"
+            bindtap="switchCat"
+          >{{item.name}}</view>
+        </view>
+        <!-- 右侧训练列表 -->
+        <view class="plan-list">
+          <view class="tgrp" wx:for="{{currentCat.groups}}" wx:for-item="g" wx:for-index="gi" wx:key="t">
+            <view class="tgrp-hd" data-idx="{{gi}}" bindtap="toggleGroup">
+              <view class="tgrp-tx">
+                <view class="tgrp-t">{{g.t}}</view>
+                <view class="tgrp-s">{{g.s}}</view>
+              </view>
+              <text class="tgrp-ar">{{g.open ? '⌄' : '›'}}</text>
+            </view>
+            <view class="tgrp-bd" wx:if="{{g.open}}">
+              <view class="ti" wx:for="{{g.items}}" wx:for-item="it" wx:key="n" data-n="{{it.n}}" data-d="{{it.d}}" bindtap="onItemTap">
+                <view class="tx">
+                  <view class="n">{{it.n}}</view>
+                  <view class="d">{{it.d}}</view>
+                </view>
+                <text class="b">{{it.b}}</text>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="todo">【待确认】① 各训练项目的单次时长、组数、频次；② 感知训练的图文内容是否需要独立页面；③ 慢肌训练是否按 3s / 5s / 10s 拆分独立入口。</view>
+    </view>
+
+    <!-- 面板二：打卡记录 -->
+    <view class="panel-col" wx:else>
+      <!-- 月度统计 -->
+      <view class="stats">
+        <view class="stat"><view class="v">{{statDays}}</view><view class="k">本月打卡天数</view></view>
+        <view class="stat"><view class="v">{{statCount}}</view><view class="k">本月训练次数</view></view>
+        <view class="stat"><view class="v">{{statStreak}}</view><view class="k">连续打卡天数</view></view>
+      </view>
+
+      <!-- 日历 -->
+      <view class="card">
+        <view class="cal-head">
+          <text class="cal-title">{{calTitle}}</text>
+          <view class="cal-nav">
+            <text data-dir="-1" bindtap="calNav">‹</text>
+            <text data-dir="1" bindtap="calNav">›</text>
+          </view>
+        </view>
+        <view class="calwk"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></view>
+        <view class="cal">
+          <view
+            class="d {{item.day === 0 ? 'off' : ''}} {{item.on ? 'on' : ''}}"
+            wx:for="{{calDays}}"
+            wx:key="key"
+            data-key="{{item.key}}"
+            bindtap="onPickDay"
+          >
+            <text wx:if="{{item.day > 0}}">{{item.day}}</text>
+            <view class="dot" wx:if="{{item.checked}}"></view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 当日记录 -->
+      <view class="cap">{{dayTitle}}</view>
+      <view class="rows">
+        <view class="row" wx:for="{{dayRows}}" wx:key="n">
+          <!-- TODO: 替换为图标资源 -->
+          <text class="row-ic">✅</text>
+          <view class="grow">
+            <view class="row-t">{{item.n}}</view>
+            <view class="s">{{item.s}}</view>
+          </view>
+        </view>
+      </view>
+      <view wx:if="{{dayEmpty}}" class="day-empty">
+        <text>当日暂无打卡记录</text>
+        <text class="day-empty-s">去「训练计划」开始今天的训练吧</text>
+      </view>
+    </view>
+  </view>
+  <tab-bar active="training" />
+</view>

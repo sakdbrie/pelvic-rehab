@@ -1,0 +1,37 @@
+<!-- 原型图：16 个人中心页面（患者端） -->
+<view class="page">
+  <view class="hd"><view class="ph"></view><view class="t">个人中心</view><view class="ph"></view></view>
+  <view class="ct">
+    <view class="card profile-card">
+      <view class="avatar"><!-- TODO: 替换为图标资源 -->👤</view>
+      <view class="grow">
+        <view class="p-name">{{name}}</view>
+        <view class="p-phone">{{phoneMask}}</view>
+      </view>
+    </view>
+    <view class="rows">
+      <view class="row" bindtap="goBasicInfo">
+        <!-- TODO: 替换为图标资源 -->
+        <text class="row-ic">👤</text>
+        <view class="grow">基本信息</view>
+        <text class="row-arw">›</text>
+      </view>
+      <view class="row" bindtap="goMedicalHistory">
+        <text class="row-ic">📄</text>
+        <view class="grow">病史</view>
+        <text class="row-arw">›</text>
+      </view>
+      <view class="row" wx:if="{{gender === '女'}}" bindtap="goPregnancy">
+        <text class="row-ic">❤️</text>
+        <view class="grow">孕产情况</view>
+        <text class="row-arw">›</text>
+      </view>
+      <view class="row" bindtap="goDraftBox">
+        <text class="row-ic">📝</text>
+        <view class="grow">草稿箱</view>
+        <text class="row-arw">›</text>
+      </view>
+    </view>
+  </view>
+  <tab-bar active="mine" />
+</view>

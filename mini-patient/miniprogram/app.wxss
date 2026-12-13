@@ -1,0 +1,122 @@
+/* 全局样式（对应原型 tmp/mini-style.css 公共类，主色 #1E9E8F）
+   尺寸换算：原型画板宽 402px → 小程序 750rpx，1px ≈ 1.87rpx（已按常用值取整） */
+page {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+  background: #F7F8FA;
+  color: #111827;
+  font-size: 26rpx;
+  font-family: system-ui, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+}
+view, text, input, textarea, button, scroll-view { box-sizing: border-box; }
+
+/* ---------- 页面框架 ---------- */
+.page { height: 100vh; display: flex; flex-direction: column; background: #F7F8FA; overflow: hidden; }
+.hd { height: 90rpx; background: #fff; display: flex; align-items: center; padding: 0 22rpx; gap: 15rpx; border-bottom: 1rpx solid #EDEFF2; flex-shrink: 0; }
+.hd .back { width: 56rpx; height: 56rpx; display: flex; align-items: center; justify-content: center; color: #111827; border-radius: 15rpx; font-size: 40rpx; line-height: 1; }
+.hd .t { font-size: 30rpx; font-weight: 600; flex: 1; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.hd .ph { width: 56rpx; }
+.ct { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; display: flex; flex-direction: column; padding: 22rpx; gap: 22rpx; }
+.card { background: #fff; border: 1rpx solid #E5E7EB; border-radius: 22rpx; padding: 22rpx; }
+.cap { font-size: 22rpx; color: #6B7280; font-weight: 600; padding: 0 4rpx; }
+.hello { font-size: 37rpx; font-weight: 700; padding: 15rpx 4rpx 0; }
+.sub { font-size: 22rpx; color: #6B7280; padding: 0 4rpx; }
+.tip { font-size: 20rpx; color: #9CA3AF; line-height: 1.6; }
+.todo { font-size: 20rpx; color: #B45309; background: #FFF7ED; border: 1rpx dashed #FCD34D; border-radius: 15rpx; padding: 11rpx 15rpx; line-height: 1.6; }
+.tipbox { border: 1rpx dashed #F87171; background: #FDECEC; color: #DC2626; font-size: 22rpx; line-height: 1.6; padding: 15rpx 19rpx; border-radius: 15rpx; }
+
+/* ---------- 按钮 ---------- */
+.btn { background: #1E9E8F; color: #fff; border: none; border-radius: 15rpx; padding: 20rpx 0; font-size: 26rpx; font-weight: 600; text-align: center; width: 100%; line-height: 1.4; }
+.btn::after { border: none; }
+.btn2 { background: #fff; border: 1rpx solid #1E9E8F; color: #1E9E8F; border-radius: 15rpx; padding: 19rpx 0; font-size: 26rpx; text-align: center; width: 100%; line-height: 1.4; }
+.btn2::after { border: none; }
+.btn.sm { padding: 11rpx 22rpx; width: auto; font-size: 22rpx; border-radius: 11rpx; display: inline-block; }
+.btn.dis { background: #E5E7EB; color: #9CA3AF; }
+.btn2.dis { background: #F3F4F6; border-color: #E5E7EB; color: #9CA3AF; }
+
+/* ---------- 选项卡 / chips ---------- */
+.tabs { display: flex; background: #fff; border: 1rpx solid #E5E7EB; border-radius: 19rpx; padding: 6rpx; gap: 6rpx; }
+.tab { flex: 1; text-align: center; padding: 15rpx 0; font-size: 26rpx; border-radius: 15rpx; color: #6B7280; }
+.tab.on { background: #1E9E8F; color: #fff; font-weight: 600; }
+.chips { display: flex; flex-wrap: wrap; gap: 11rpx; }
+.chip { font-size: 22rpx; padding: 9rpx 19rpx; border: 1rpx solid #E5E7EB; border-radius: 999rpx; background: #fff; color: #374151; }
+.chip.on { background: #1E9E8F; border-color: #1E9E8F; color: #fff; font-weight: 600; }
+.chip.dis { background: #F3F4F6; color: #C0C4CC; text-decoration: line-through; }
+
+/* ---------- 标签 ---------- */
+.tag { font-size: 19rpx; padding: 4rpx 11rpx; border-radius: 8rpx; background: #EAF6F4; color: #1E9E8F; white-space: nowrap; }
+.tag.red { background: #FDECEC; color: #DC2626; }
+.tag.gray { background: #F3F4F6; color: #6B7280; }
+.tag.amber { background: #FFF7ED; color: #B45309; }
+
+/* ---------- 列表行 ---------- */
+.rows { display: flex; flex-direction: column; gap: 15rpx; }
+.row { display: flex; align-items: center; gap: 19rpx; padding: 19rpx 22rpx; background: #fff; border: 1rpx solid #E5E7EB; border-radius: 19rpx; font-size: 24rpx; }
+.row .grow { flex: 1; display: flex; flex-direction: column; gap: 4rpx; min-width: 0; }
+.row .grow .s { font-size: 20rpx; color: #9CA3AF; }
+
+/* ---------- 功能入口 ---------- */
+.grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 11rpx; }
+.entry { display: flex; flex-direction: column; align-items: center; gap: 9rpx; padding: 22rpx 4rpx; background: #fff; border: 1rpx solid #E5E7EB; border-radius: 22rpx; font-size: 20rpx; color: #374151; }
+.entry .ic { font-size: 44rpx; color: #1E9E8F; }
+.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 19rpx; }
+.entry2 { display: flex; flex-direction: column; align-items: flex-start; gap: 11rpx; padding: 26rpx 22rpx; background: #fff; border: 1rpx solid #E5E7EB; border-radius: 22rpx; }
+.entry2 .ic { font-size: 41rpx; color: #1E9E8F; }
+.entry2 .n { font-size: 24rpx; font-weight: 600; }
+.entry2 .d { font-size: 20rpx; color: #9CA3AF; }
+
+/* ---------- 表单 ---------- */
+.fld { display: flex; flex-direction: column; gap: 8rpx; }
+.fld label { font-size: 22rpx; color: #6B7280; }
+.inp { border: 1rpx solid #E5E7EB; border-radius: 15rpx; padding: 17rpx 19rpx; font-size: 24rpx; background: #fff; color: #111827; display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 45rpx; }
+.inp.ph { color: #9CA3AF; }
+.inp .arw { color: #9CA3AF; }
+.txt { border: 1rpx solid #E5E7EB; border-radius: 15rpx; padding: 17rpx 19rpx; font-size: 24rpx; background: #fff; color: #111827; min-height: 105rpx; line-height: 1.6; width: 100%; }
+.ph-color { color: #9CA3AF; }
+.input-ph { color: #9CA3AF; }
+textarea.ph-color { color: #9CA3AF; }
+
+/* ---------- 弹窗 ---------- */
+.modal-bg { position: fixed; inset: 0; background: rgba(17, 24, 39, 0.45); display: flex; align-items: center; justify-content: center; padding: 45rpx; z-index: 10; }
+.modal { background: #fff; border-radius: 22rpx; padding: 37rpx 30rpx 30rpx; width: 100%; display: flex; flex-direction: column; align-items: center; gap: 22rpx; }
+.modal .mt { font-size: 26rpx; font-weight: 600; text-align: center; line-height: 1.6; }
+
+/* ---------- 进度条 / 图片占位 / 二维码 / 视频 ---------- */
+.bar { height: 15rpx; background: #E5E7EB; border-radius: 8rpx; overflow: hidden; }
+.bar i { display: block; height: 15rpx; background: #1E9E8F; border-radius: 8rpx; }
+.imgph { background: #E5E7EB; border-radius: 15rpx; display: flex; align-items: center; justify-content: center; color: #9CA3AF; font-size: 20rpx; }
+.qr { width: 120rpx; height: 120rpx; background: #E5E7EB; border-radius: 15rpx; display: flex; align-items: center; justify-content: center; color: #9CA3AF; font-size: 19rpx; flex-shrink: 0; }
+.player { aspect-ratio: 16/9; background: #1F2937; border-radius: 22rpx; display: flex; align-items: center; justify-content: center; }
+.player .pc { width: 97rpx; height: 97rpx; border-radius: 50%; background: rgba(255, 255, 255, 0.9); display: flex; align-items: center; justify-content: center; color: #1F2937; font-size: 41rpx; }
+
+/* ---------- 日历 ---------- */
+.calwk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8rpx; margin-bottom: 4rpx; }
+.calwk span { text-align: center; font-size: 19rpx; color: #9CA3AF; }
+.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8rpx; }
+.cal .d { aspect-ratio: 1; background: #fff; border: 1rpx solid #EDEFF2; border-radius: 11rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 20rpx; color: #6B7280; position: relative; }
+.cal .d.on { background: #EAF6F4; border-color: #1E9E8F; color: #1E9E8F; font-weight: 600; }
+.cal .d.off { background: #F3F4F6; color: #C0C4CC; }
+.cal .d .dot { width: 9rpx; height: 9rpx; border-radius: 50%; background: #1E9E8F; margin-top: 4rpx; }
+
+/* ---------- 下拉选择（对应原型 .dd 组件） ---------- */
+.dd { position: relative; }
+.dd-menu { position: absolute; top: calc(100% + 8rpx); left: 0; width: 100%; background: #fff; border: 1rpx solid #E5E7EB; border-radius: 15rpx; max-height: 300rpx; overflow-y: auto; z-index: 9; }
+.dd-opt { padding: 17rpx 19rpx; font-size: 24rpx; color: #374151; border-bottom: 1rpx solid #F3F4F6; }
+.dd-opt:last-child { border-bottom: none; }
+.dd-opt.on { color: #1E9E8F; font-weight: 600; background: #EAF6F4; }
+
+/* ---------- 分页器 ---------- */
+.pgn { display: flex; align-items: center; gap: 11rpx; font-size: 23rpx; color: #6B7280; justify-content: center; }
+.pgn b { width: 52rpx; height: 52rpx; display: flex; align-items: center; justify-content: center; border: 1rpx solid #E5E7EB; border-radius: 11rpx; background: #fff; color: #374151; font-weight: 400; }
+.pgn b.on { background: #1E9E8F; border-color: #1E9E8F; color: #fff; font-weight: 600; }
+
+/* ---------- 底部导航（患者端 6 项，见功能文档"全局组件"行；tab-bar 组件使用） ---------- */
+.nav { height: 108rpx; background: #fff; border-top: 1rpx solid #E5E7EB; display: flex; flex-shrink: 0; padding-bottom: env(safe-area-inset-bottom); }
+.nv { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4rpx; font-size: 19rpx; color: #9CA3AF; }
+.nv .ic { font-size: 41rpx; line-height: 1; }
+.nv.on { color: #1E9E8F; }
+
+/* ---------- 可滑动删除行（预约"右滑取消"） ---------- */
+.swipe-row { position: relative; overflow: hidden; }
+.swipe-row .del { position: absolute; right: 0; top: 0; bottom: 0; width: 150rpx; background: #DC2626; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24rpx; }

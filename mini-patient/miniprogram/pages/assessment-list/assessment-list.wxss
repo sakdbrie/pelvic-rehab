@@ -1,0 +1,9 @@
+/* 原型图：07 自评表页面（患者端） */
+.panel-col { display: flex; flex-direction: column; gap: 19rpx; }
+.filter-row { display: flex; gap: 15rpx; }
+.filter-col { flex: 1; min-width: 0; }
+.filter-col label { display: block; font-size: 22rpx; color: #6B7280; margin-bottom: 9rpx; }
+.row-t { font-weight: 600; }
+.row-ic { font-size: 37rpx; flex-shrink: 0; }
+.score { font-size: 30rpx; font-weight: 700; color: #1E9E8F; }
+.empty-tip { text-align: center; font-size: 24rpx; color: #9CA3AF; padding: 56rpx 0; }

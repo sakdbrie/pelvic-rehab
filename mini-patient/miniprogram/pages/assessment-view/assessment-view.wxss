@@ -1,0 +1,6 @@
+/* 原型图：09 量表查看页面（患者端） */
+.v-line { display: flex; flex-direction: column; gap: 15rpx; font-size: 23rpx; color: #374151; line-height: 1.5; }
+.v-score { font-weight: 600; color: #1E9E8F; font-size: 23rpx; margin-top: 8rpx; }
+.btn-danger { border-color: #DC2626; color: #DC2626; }
+.modal-btns { display: flex; gap: 15rpx; width: 100%; }
+.modal-btns .btn2, .modal-btns .btn { flex: 1; }

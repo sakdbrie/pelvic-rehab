@@ -1,0 +1,18 @@
+<!-- 原型图：15 消息提醒页面（患者端） -->
+<view class="page">
+  <view class="hd"><view class="ph"></view><view class="t">消息</view><view class="ph"></view></view>
+  <view class="ct">
+    <view class="rows">
+      <view class="row" wx:for="{{messages}}" wx:key="id" data-title="{{item.title}}" bindtap="onRowTap">
+        <!-- TODO: 替换为图标资源 -->
+        <text class="row-ic">{{item.title === '预约提醒' ? '📅' : (item.title === '训练提醒' ? '🔔' : '⚠️')}}</text>
+        <view class="grow">
+          <view class="row-t">{{item.title}}</view>
+          <view class="s msg-content">{{item.content}}</view>
+        </view>
+        <text class="tag {{item.tagType}}">{{item.tag}}</text>
+      </view>
+    </view>
+  </view>
+  <tab-bar active="messages" />
+</view>

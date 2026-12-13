@@ -1,0 +1,3 @@
+/* 原型图：32 消息提醒页面（医生端） */
+.msg-icon { font-size: 37rpx; color: #1E9E8F; }
+.msg-title { font-weight: 600; }

@@ -1,0 +1,58 @@
+<!-- 原型图：05 历史记录页面（患者端） -->
+<view class="page">
+  <view class="hd">
+    <view class="back" bindtap="onBack">‹</view>
+    <view class="t">历史记录</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct">
+
+    <!-- 筛选：时间 + 类型 -->
+    <view class="card">
+      <view class="cap" style="padding:0 0 15rpx">筛选</view>
+      <view class="filter-row">
+        <view class="filter-col">
+          <label>筛选时间</label>
+          <view class="dd">
+            <view class="inp" data-key="dateFilterOpen" bindtap="toggleDropdown">
+              <text>{{dateFilter}}</text>
+              <text class="arw">▾</text>
+            </view>
+            <view class="dd-menu" wx:if="{{dateFilterOpen}}">
+              <view class="dd-opt {{item === dateFilter ? 'on' : ''}}" wx:for="{{dateOptions}}" wx:key="*this" data-key="dateFilter" data-val="{{item}}" bindtap="pickFilter">{{item}}</view>
+            </view>
+          </view>
+        </view>
+        <view class="filter-col">
+          <label>筛选类型</label>
+          <view class="dd">
+            <view class="inp" data-key="typeFilterOpen" bindtap="toggleDropdown">
+              <text>{{typeFilter}}</text>
+              <text class="arw">▾</text>
+            </view>
+            <view class="dd-menu" wx:if="{{typeFilterOpen}}">
+              <view class="dd-opt {{item === typeFilter ? 'on' : ''}}" wx:for="{{typeOptions}}" wx:key="*this" data-key="typeFilter" data-val="{{item}}" bindtap="pickFilter">{{item}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 记录列表 -->
+    <view class="rows">
+      <view class="row" wx:for="{{filtered}}" wx:key="id" data-id="{{item.id}}" bindtap="onRowTap">
+        <!-- TODO: 替换为图标资源 -->
+        <text class="row-ic">{{item.type === 'urine' ? '💧' : '🚽'}}</text>
+        <view class="grow">
+          <view>{{item.title}}</view>
+          <view class="s">{{item.sub}}</view>
+        </view>
+        <text class="tag {{item.abnormal ? 'red' : ''}}">{{item.tag}}</text>
+      </view>
+    </view>
+
+    <view wx:if="{{empty}}" class="empty-tip">当前筛选条件下暂无记录</view>
+
+  </view>
+  <tab-bar active="home" />
+</view>

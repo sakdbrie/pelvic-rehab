@@ -1,0 +1,195 @@
+<!-- 原型图：18 病史（患者端） -->
+<view class="page">
+  <view class="hd">
+    <view class="back" bindtap="onBack">‹</view>
+    <view class="t">病史</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct">
+
+    <view class="card col-gap">
+      <view class="cap" style="padding:0">病史</view>
+
+      <view class="fld">
+        <label>是否绝经</label>
+        <view class="dd">
+          <view class="inp" data-key="menopauseOpen" bindtap="toggleDropdown">
+            <text>{{menopause}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{menopauseOpen}}">
+            <view class="dd-opt {{item === menopause ? 'on' : ''}}" wx:for="{{menopauseOptions}}" wx:key="*this" data-key="menopause" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>月经周期</label>
+        <input class="inp" type="number" value="{{cycle}}" placeholder="0" placeholder-class="input-ph" data-key="cycle" bindinput="onInput" />
+      </view>
+
+      <view class="fld">
+        <label>持续时间</label>
+        <input class="inp" type="number" value="{{duration}}" placeholder="0" placeholder-class="input-ph" data-key="duration" bindinput="onInput" />
+      </view>
+
+      <view class="fld">
+        <label>痛经</label>
+        <view class="dd">
+          <view class="inp" data-key="dysmenorrheaOpen" bindtap="toggleDropdown">
+            <text>{{dysmenorrhea}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{dysmenorrheaOpen}}">
+            <view class="dd-opt {{item === dysmenorrhea ? 'on' : ''}}" wx:for="{{dysmenorrheaOptions}}" wx:key="*this" data-key="dysmenorrhea" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>绝经年龄</label>
+        <input class="inp" type="text" value="{{menopauseAge}}" placeholder="选填" placeholder-class="input-ph" data-key="menopauseAge" bindinput="onInput" />
+      </view>
+
+      <view class="fld">
+        <label>末次月经</label>
+        <input class="inp" type="text" value="{{lastPeriod}}" placeholder="选填" placeholder-class="input-ph" data-key="lastPeriod" bindinput="onInput" />
+      </view>
+
+      <view class="fld">
+        <label>女性性功能障碍（ICD-11分类）</label>
+        <input class="inp" type="text" value="{{icd11}}" placeholder="选填" placeholder-class="input-ph" data-key="icd11" bindinput="onInput" />
+      </view>
+
+      <view class="fld">
+        <label>大便情况</label>
+        <view class="dd">
+          <view class="inp" data-key="stoolOpen" bindtap="toggleDropdown">
+            <text>{{stool}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{stoolOpen}}">
+            <view class="dd-opt {{item === stool ? 'on' : ''}}" wx:for="{{stoolOptions}}" wx:key="*this" data-key="stool" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>小便情况</label>
+        <view class="dd">
+          <view class="inp" data-key="urineOpen" bindtap="toggleDropdown">
+            <text>{{urine}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{urineOpen}}">
+            <view class="dd-opt {{item === urine ? 'on' : ''}}" wx:for="{{urineOptions}}" wx:key="*this" data-key="urine" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>性生活频率</label>
+        <view class="freq-row">
+          <input class="inp" type="number" value="{{sexFreq}}" placeholder="0" placeholder-class="input-ph" data-key="sexFreq" bindinput="onInput" />
+          <view class="dd freq-dd">
+            <view class="inp" data-key="sexFreqUnitOpen" bindtap="toggleDropdown">
+              <text>{{sexFreqUnit}}</text>
+              <text class="arw">▾</text>
+            </view>
+            <view class="dd-menu" wx:if="{{sexFreqUnitOpen}}">
+              <view class="dd-opt {{item === sexFreqUnit ? 'on' : ''}}" wx:for="{{sexFreqUnitOptions}}" wx:key="*this" data-key="sexFreqUnit" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>冶游史</label>
+        <view class="dd">
+          <view class="inp" data-key="yeyouOpen" bindtap="toggleDropdown">
+            <text>{{yeyou}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{yeyouOpen}}">
+            <view class="dd-opt {{item === yeyou ? 'on' : ''}}" wx:for="{{yeyouOptions}}" wx:key="*this" data-key="yeyou" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>手术史</label>
+        <view class="dd">
+          <view class="inp" data-key="surgeryOpen" bindtap="toggleDropdown">
+            <text>{{surgery}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{surgeryOpen}}">
+            <view class="dd-opt {{item === surgery ? 'on' : ''}}" wx:for="{{surgeryOptions}}" wx:key="*this" data-key="surgery" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld" wx:if="{{surgery === '有'}}">
+        <label>腔镜手术</label>
+        <view class="dd">
+          <view class="inp" data-key="lapSurgeryOpen" bindtap="toggleDropdown">
+            <text>{{lapSurgery}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{lapSurgeryOpen}}">
+            <view class="dd-opt {{item === lapSurgery ? 'on' : ''}}" wx:for="{{lapSurgeryOptions}}" wx:key="*this" data-key="lapSurgery" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld" wx:if="{{surgery === '有'}}">
+        <label>盆底手术</label>
+        <view class="dd">
+          <view class="inp" data-key="pfdSurgeryOpen" bindtap="toggleDropdown">
+            <text>{{pfdSurgery}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{pfdSurgeryOpen}}">
+            <view class="dd-opt {{item === pfdSurgery ? 'on' : ''}}" wx:for="{{pfdSurgeryOptions}}" wx:key="*this" data-key="pfdSurgery" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld" wx:if="{{surgery === '有'}}">
+        <label>其他手术</label>
+        <view class="dd">
+          <view class="inp" data-key="otherSurgeryOpen" bindtap="toggleDropdown">
+            <text>{{otherSurgery}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{otherSurgeryOpen}}">
+            <view class="dd-opt {{item === otherSurgery ? 'on' : ''}}" wx:for="{{otherSurgeryOptions}}" wx:key="*this" data-key="otherSurgery" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>既往史</label>
+        <view class="dd">
+          <view class="inp" data-key="historyOpen" bindtap="toggleDropdown">
+            <text>{{history}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{historyOpen}}">
+            <view class="dd-opt {{item === history ? 'on' : ''}}" wx:for="{{historyOptions}}" wx:key="*this" data-key="history" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- VAS 评分参考（原型为参考图，TODO: 待补充图片资源） -->
+      <view class="fld">
+        <label>VAS 评分参考</label>
+        <view class="imgph vas">VAS 疼痛评分参考图（待补充）</view>
+      </view>
+
+    </view>
+
+    <view class="btn" bindtap="onSave">保 存</view>
+
+  </view>
+</view>

@@ -1,0 +1,70 @@
+// 原型图：04-2 数据日记页面（患者端，title=2 排便日记）
+// 行为依据：功能文档 04 title=2（提交→新增记录→跳转 06 历史记录详情；返回→03 首页）
+const YEARS: string[] = []
+for (let y = 2026; y >= 1926; y--) YEARS.push(String(y))
+const MONTHS: string[] = []
+for (let m = 1; m <= 12; m++) MONTHS.push(m < 10 ? '0' + m : String(m))
+const HOURS: string[] = []
+for (let h = 0; h < 24; h++) HOURS.push(h < 10 ? '0' + h : String(h))
+const MINUTES: string[] = []
+for (let m = 0; m < 60; m++) MINUTES.push(m < 10 ? '0' + m : String(m))
+
+Page({
+  data: {
+    // 排便时间（年/月/日/时/分 五个下拉）
+    year: '2026', yearOpen: false, years: YEARS,
+    month: '10', monthOpen: false, months: MONTHS,
+    day: '01', dayOpen: false, days: [] as string[],
+    hour: '08', hourOpen: false, hours: HOURS,
+    minute: '30', minuteOpen: false, minutes: MINUTES,
+    // 单选组（大便类型 / 排便速度 / 排便量）
+    stoolType: '成型',
+    stoolTypeOptions: ['成型', '稀便', '水样便'],
+    speed: '正常',
+    speedOptions: ['慢', '正常', '快'],
+    amount: '正常',
+    amountOptions: ['少', '正常', '多'],
+    remark: '', // 其他描述
+  },
+  onLoad() {
+    this.rebuildDays()
+  },
+  rebuildDays() {
+    const max = new Date(Number(this.data.year), Number(this.data.month), 0).getDate()
+    const days: string[] = []
+    for (let d = 1; d <= max; d++) days.push(d < 10 ? '0' + d : String(d))
+    let day = this.data.day
+    if (Number(day) > max) day = days[days.length - 1]
+    this.setData({ days, day })
+  },
+  toggleDropdown(e: any) {
+    const key = e.currentTarget.dataset.key as string
+    this.setData({ [`${key}Open`]: !(this.data as any)[`${key}Open`] } as any)
+  },
+  pickOption(e: any) {
+    const { key, val } = e.currentTarget.dataset
+    this.setData({ [key as string]: val, [`${key}Open`]: false } as any)
+    if (key === 'year' || key === 'month') this.rebuildDays()
+  },
+  pickOpt(e: any) {
+    const { group, val } = e.currentTarget.dataset
+    this.setData({ [group as string]: val } as any)
+  },
+  onInput(e: any) {
+    const key = e.currentTarget.dataset.key as string
+    this.setData({ [key]: e.detail.value } as any)
+  },
+  onSubmit() {
+    const { year, month, day, hour, minute, stoolType, speed, amount, remark } = this.data
+    // TODO: 联调后端接口 utils/api.ts submitDefecationRecord（新增排便记录；异常数据按 alert_rule 预警）
+    const record = {
+      time: `${year}-${month}-${day} ${hour}:${minute}`,
+      stoolType, speed, amount, remark,
+    }
+    console.log('submit defecation record', record)
+    wx.navigateTo({ url: `/pages/history-detail/history-detail?type=stool&data=${encodeURIComponent(JSON.stringify(record))}` })
+  },
+  onBack() {
+    wx.redirectTo({ url: '/pages/home/home' })
+  },
+})

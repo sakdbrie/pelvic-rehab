@@ -1,0 +1,42 @@
+<!-- 原型图：08 量表填写页面（患者端，示例：GAD-7） -->
+<view class="page">
+  <view class="hd">
+    <view class="back" bindtap="onBack">‹</view>
+    <view class="t">{{scaleName}}</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct">
+
+    <view class="card">
+      <view class="q-head">根据过去两周的困扰频率选择</view>
+      <view class="q-list">
+        <view class="q-item" wx:for="{{questions}}" wx:key="id">
+          <view class="q-text">{{item.text}}</view>
+          <view class="dd">
+            <view class="inp" data-id="{{item.id}}" bindtap="toggleQuestion">
+              <text>{{item.answer}}</text>
+              <text class="arw">▾</text>
+            </view>
+            <view class="dd-menu" wx:if="{{item.open}}">
+              <view
+                class="dd-opt {{opt === item.answer ? 'on' : ''}}"
+                wx:for="{{options}}"
+                wx:for-item="opt"
+                wx:key="*this"
+                data-id="{{item.id}}"
+                data-val="{{opt}}"
+                bindtap="pickAnswer"
+              >{{opt}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <view class="btn-row">
+      <view class="btn2" bindtap="onSave">保 存</view>
+      <view class="btn" bindtap="onSubmit">提 交</view>
+    </view>
+  </view>
+  <tab-bar active="assessment" />
+</view>

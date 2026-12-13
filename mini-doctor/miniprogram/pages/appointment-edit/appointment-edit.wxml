@@ -1,0 +1,68 @@
+<view class="page">
+  <view class="hd">
+    <view class="back" bindtap="onBack">‹</view>
+    <view class="t">预约管理详情</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct ape-ct">
+
+    <!-- 编辑 / 只读 切换 -->
+    <view class="card ape-mode-row">
+      <text class="ape-mode-text">{{editable ? '编辑模式' : '只读模式'}}</text>
+      <view class="ape-switch {{editable ? 'on' : ''}}" bindtap="toggleEditable"><view class="ape-switch-dot"></view></view>
+    </view>
+
+    <!-- 编辑态 -->
+    <block wx:if="{{editable}}">
+      <view class="card ape-fields">
+        <view class="cap">项目信息</view>
+        <view class="fld">
+          <label>项目分类</label>
+          <input class="inp" placeholder="请输入项目分类" value="{{item.category}}" bindinput="onInput" data-key="category" />
+        </view>
+        <view class="fld">
+          <label>项目名称</label>
+          <input class="inp" placeholder="请输入项目名称" value="{{item.name}}" bindinput="onInput" data-key="name" />
+        </view>
+        <view class="fld">
+          <label>治疗时长（分钟）</label>
+          <input class="inp" type="number" placeholder="请输入整数分钟" value="{{item.duration}}" bindinput="onInput" data-key="duration" />
+        </view>
+        <view class="fld">
+          <label>项目说明/适应症</label>
+          <textarea class="txt ape-textarea" placeholder="请输入项目说明/适应症" value="{{item.desc}}" bindinput="onInput" data-key="desc"></textarea>
+        </view>
+      </view>
+      <view class="ape-btn-row">
+        <view class="btn2 ape-danger" bindtap="openDelModal">删除</view>
+        <view class="btn" bindtap="saveItem">保 存</view>
+      </view>
+    </block>
+
+    <!-- 只读态 -->
+    <block wx:else>
+      <view class="card ape-fields">
+        <view class="cap">项目信息</view>
+        <view class="rv-fld"><text class="rv-label">项目分类</text><text class="rv-val">{{item.category || '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">项目名称</text><text class="rv-val">{{item.name || '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">治疗时长（分钟）</text><text class="rv-val">{{item.duration || '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">项目说明/适应症</text><text class="rv-val ape-wrap">{{item.desc || '—'}}</text></view>
+      </view>
+      <view class="ape-btn-row">
+        <view class="btn" bindtap="toggleEditable">编 辑</view>
+      </view>
+    </block>
+
+    <!-- 删除确认弹窗 -->
+    <view class="modal-bg" wx:if="{{delModalVisible}}" bindtap="closeDelModal">
+      <view class="modal" catchtap="noop">
+        <view class="mt">删除项目</view>
+        <view class="ape-modal-desc">确认要删除「{{item.name}}」吗？删除后不可恢复。</view>
+        <view class="ape-modal-btns">
+          <view class="btn2" bindtap="closeDelModal">取 消</view>
+          <view class="btn btn-danger" bindtap="confirmDelModal">删 除</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

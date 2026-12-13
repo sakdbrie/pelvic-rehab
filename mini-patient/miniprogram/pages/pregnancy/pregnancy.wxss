@@ -1,0 +1,8 @@
+/* 原型图：19 孕产情况（患者端） */
+.col-gap { display: flex; flex-direction: column; gap: 19rpx; }
+.dt-row { display: flex; gap: 11rpx; }
+.dt-row .dd { flex: 1; min-width: 0; }
+.dt-row .dd:first-child { flex: 1.4; }
+.freq-row { display: flex; gap: 15rpx; }
+.freq-dd { width: 220rpx; flex-shrink: 0; }
+.vas { height: 150rpx; }

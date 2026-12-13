@@ -1,0 +1,6 @@
+/* 原型图：02 个人信息页（患者端） */
+.col-gap { display: flex; flex-direction: column; gap: 19rpx; }
+.flex-row { display: flex; gap: 15rpx; align-items: flex-start; }
+.fld-flex { flex: 1; }
+.dd-wide { flex: 1.4; }
+.flex-row .dd { flex: 1; min-width: 0; }

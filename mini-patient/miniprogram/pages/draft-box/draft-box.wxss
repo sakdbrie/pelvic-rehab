@@ -1,0 +1,3 @@
+/* 原型图：20 草稿箱（患者端） */
+.row-t { font-weight: 600; }
+.row-ic { font-size: 37rpx; flex-shrink: 0; }

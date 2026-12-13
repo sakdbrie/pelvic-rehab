@@ -1,0 +1,63 @@
+<view class="page">
+  <view class="hd">
+    <view class="back" bindtap="onBack">‹</view>
+    <view class="t">排班管理</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct">
+    <view class="btn sm-scan" bindtap="scanVerify">▣ 扫描患者二维码核销</view>
+
+    <!-- 日历 -->
+    <view class="card">
+      <view class="sm-cal-head">
+        <text class="sm-cal-title">{{calYear}}年{{calMonth}}月</text>
+        <text class="sm-cal-nav">
+          <text bindtap="calNav" data-delta="-1">‹</text>
+          <text bindtap="calNav" data-delta="1">›</text>
+        </text>
+      </view>
+      <view class="calwk"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></view>
+      <view class="cal">
+        <view
+          wx:for="{{calDays}}"
+          wx:key="index"
+          class="d {{item.off ? 'off' : ''}} {{item.date === selDate ? 'on' : ''}}"
+          bindtap="pickDay"
+          data-date="{{item.date}}"
+          data-off="{{item.off}}"
+        >
+          {{item.day}}
+          <view class="dot" wx:if="{{item.hasAppt}}"></view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 当日安排 -->
+    <view class="card">
+      <view class="cap sm-day-cap">{{dayTitle}}</view>
+      <view class="rows">
+        <view class="row" wx:for="{{dayAppts}}" wx:key="index">
+          <view class="grow">
+            <view>{{item.name}} · {{item.item}}</view>
+            <view class="s">{{item.time}} · {{item.loc}}</view>
+          </view>
+          <view class="sm-verify-btn {{item.done ? 'done' : ''}}" bindtap="verifyRow" data-index="{{index}}">{{item.done ? '已核销' : '核销'}}</view>
+        </view>
+      </view>
+      <view class="tip sm-empty" wx:if="{{dayAppts.length === 0}}">{{isRest ? '今日无安排' : '今日暂无预约'}}</view>
+      <view class="btn2" wx:if="{{isRest}}" bindtap="openOpenModal">手动开放预约权限</view>
+    </view>
+
+    <!-- 手动开放预约权限确认弹窗 -->
+    <view class="modal-bg" wx:if="{{openModalVisible}}" bindtap="closeOpenModal">
+      <view class="modal" catchtap="noop">
+        <view class="mt">手动开放预约权限</view>
+        <view class="sm-modal-desc">是否确认开放「{{selDate}}」的预约权限？开放后患者可以预约当日项目。</view>
+        <view class="sm-modal-btns">
+          <view class="btn2" bindtap="closeOpenModal">否</view>
+          <view class="btn" bindtap="confirmOpenModal">是</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,51 @@
+<view class="page">
+  <view class="hd">
+    <view class="ph"></view>
+    <view class="t">工作台</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct">
+    <view class="hello wb-hello">你好，刘医生</view>
+    <view class="sub">康复医学科 · 东津院区</view>
+    <view class="grid2">
+      <view class="entry2" bindtap="goTrainingManage">
+        <text class="ic">🎬</text>
+        <text class="n">训练内容管理</text>
+        <text class="d">上传视频/音频、分类管理</text>
+      </view>
+      <view class="entry2" bindtap="goAssessmentManage">
+        <text class="ic">📝</text>
+        <text class="n">量表管理</text>
+        <text class="d">量表题目维护、新增量表</text>
+      </view>
+      <view class="entry2" bindtap="goPatientManage">
+        <text class="ic">👥</text>
+        <text class="n">患者管理</text>
+        <text class="d">患者档案、信息与分组管理</text>
+      </view>
+      <view class="entry2" bindtap="goScheduleManage">
+        <text class="ic">🗓️</text>
+        <text class="n">排班管理</text>
+        <text class="d">自定义工作时间、开放预约、扫码核销</text>
+      </view>
+      <view class="entry2" bindtap="goAppointmentManage">
+        <text class="ic">📅</text>
+        <text class="n">预约管理</text>
+        <text class="d">查看与管理预约项目</text>
+      </view>
+      <view class="entry2 wb-msg" bindtap="goMessages">
+        <text class="ic">🔔</text>
+        <view class="wb-msg-name">
+          <text class="n">消息提醒</text>
+          <text class="tag red" wx:if="{{unread > 0}}">{{unread}}</text>
+        </view>
+        <text class="d">查看系统通知与待办提醒</text>
+      </view>
+      <view class="entry2" bindtap="goInventory">
+        <text class="ic">📦</text>
+        <text class="n">物品交接</text>
+        <text class="d">物品记录、到期提醒</text>
+      </view>
+    </view>
+  </view>
+</view>

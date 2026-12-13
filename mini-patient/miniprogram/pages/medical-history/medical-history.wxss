@@ -1,0 +1,6 @@
+/* 原型图：18 病史（患者端） */
+.col-gap { display: flex; flex-direction: column; gap: 19rpx; }
+.freq-row { display: flex; gap: 15rpx; }
+.freq-row .inp { flex: 1; }
+.freq-dd { width: 150rpx; flex-shrink: 0; }
+.vas { height: 150rpx; }

@@ -1,0 +1,5 @@
+/* 原型图：06 历史记录详情页面（患者端） */
+.line { display: flex; flex-direction: column; gap: 15rpx; font-size: 23rpx; color: #374151; line-height: 1.5; }
+.btn-danger { border-color: #DC2626; color: #DC2626; }
+.modal-btns { display: flex; gap: 15rpx; width: 100%; }
+.modal-btns .btn2, .modal-btns .btn { flex: 1; }

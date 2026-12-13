@@ -1,0 +1,7 @@
+/* 原型图：08 量表填写页面（患者端，示例：GAD-7） */
+.q-head { font-size: 24rpx; font-weight: 600; margin-bottom: 8rpx; }
+.q-list { display: flex; flex-direction: column; gap: 22rpx; }
+.q-item { display: flex; flex-direction: column; gap: 11rpx; }
+.q-text { font-size: 23rpx; }
+.btn-row { display: flex; gap: 15rpx; }
+.btn-row .btn2, .btn-row .btn { flex: 1; }

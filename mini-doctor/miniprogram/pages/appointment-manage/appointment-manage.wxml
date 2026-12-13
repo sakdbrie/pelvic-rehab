@@ -1,0 +1,69 @@
+<view class="page">
+  <view class="hd">
+    <view class="back" bindtap="onBack">‹</view>
+    <view class="t">预约管理</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct apm-ct">
+    <view class="apm-cols">
+      <view class="apm-cats">
+        <view
+          wx:for="{{cats}}"
+          wx:key="id"
+          class="apm-cat {{sel === item.id ? 'on' : ''}}"
+          bindtap="switchCat"
+          data-id="{{item.id}}"
+        >{{item.name}}</view>
+        <view class="apm-cat add" bindtap="switchCat" data-id="__new__">+ 新增</view>
+      </view>
+
+      <view class="apm-panel">
+        <!-- 新增分类占位 -->
+        <view class="apm-empty" wx:if="{{sel === '__new__'}}">点击“+ 新增”创建新的分类模块</view>
+
+        <!-- 分类项目列表 -->
+        <block wx:else>
+          <view class="row" wx:for="{{cur.items}}" wx:key="name" bindtap="goEdit" data-name="{{item.name}}">
+            <view class="grow">
+              <view class="apm-item-name">{{item.name}}</view>
+              <view class="s">{{item.duration}}分钟 · {{cur.name}}</view>
+            </view>
+            <view class="btn sm" catchtap="goEdit" data-name="{{item.name}}">编辑</view>
+            <text class="arw">›</text>
+          </view>
+        </block>
+
+        <!-- 底部操作行：删除 + 上传 -->
+        <view class="apm-actions" wx:if="{{sel !== '__new__'}}">
+          <view class="btn2" bindtap="openDelModal">删 除</view>
+          <view class="btn" bindtap="goNew">上 传</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 新增分类弹窗 -->
+    <view class="modal-bg" wx:if="{{addModalVisible}}" bindtap="closeAddModal">
+      <view class="modal" catchtap="noop">
+        <view class="mt">新增分类</view>
+        <view class="apm-modal-desc">请输入新分类的名称</view>
+        <input class="inp" placeholder="请输入分类名称" maxlength="20" value="{{newCatName}}" bindinput="onNewCatInput" />
+        <view class="apm-modal-btns">
+          <view class="btn2" bindtap="closeAddModal">取 消</view>
+          <view class="btn" bindtap="confirmAddModal">确 定</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 删除分类确认弹窗 -->
+    <view class="modal-bg" wx:if="{{delModalVisible}}" bindtap="closeDelModal">
+      <view class="modal" catchtap="noop">
+        <view class="mt">删除分类</view>
+        <view class="apm-modal-desc">确认要删除分类「{{cur.name}}」吗？删除后该分类下的内容也会一并移除。</view>
+        <view class="apm-modal-btns">
+          <view class="btn2" bindtap="closeDelModal">取 消</view>
+          <view class="btn btn-danger" bindtap="confirmDelModal">删 除</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

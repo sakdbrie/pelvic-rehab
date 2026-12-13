@@ -1,0 +1,26 @@
+{
+  "pages": [
+    "pages/login/login",
+    "pages/workbench/workbench",
+    "pages/training-manage/training-manage",
+    "pages/training-edit/training-edit",
+    "pages/assessment-manage/assessment-manage",
+    "pages/assessment-edit/assessment-edit",
+    "pages/patient-manage/patient-manage",
+    "pages/patient-detail/patient-detail",
+    "pages/schedule-manage/schedule-manage",
+    "pages/appointment-manage/appointment-manage",
+    "pages/appointment-edit/appointment-edit",
+    "pages/messages/messages",
+    "pages/inventory-handover/inventory-handover"
+  ],
+  "window": {
+    "navigationStyle": "custom",
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "盆底康复 · 医生端",
+    "navigationBarBackgroundColor": "#ffffff",
+    "backgroundColor": "#F7F8FA"
+  },
+  "style": "v2",
+  "lazyCodeLoading": "requiredComponents"
+}

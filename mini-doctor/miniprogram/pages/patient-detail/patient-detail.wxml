@@ -1,0 +1,241 @@
+<view class="page">
+  <view class="hd">
+    <view class="back" bindtap="onBack">‹</view>
+    <view class="t">患者管理</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct pd-ct">
+
+    <!-- 患者基本信息（固定） -->
+    <view class="pd-header">
+      <view class="pd-avatar">👤</view>
+      <view class="pd-header-info">
+        <view class="pd-name">{{patient.name}}</view>
+        <view class="pd-phone">{{patient.phone}}</view>
+      </view>
+    </view>
+
+    <!-- tabs（固定） -->
+    <view class="tabs">
+      <view class="tab {{tab === 'info' ? 'on' : ''}}" bindtap="switchTab" data-key="info">基本信息</view>
+      <view class="tab {{tab === 'record' ? 'on' : ''}}" bindtap="switchTab" data-key="record">打卡记录</view>
+      <view class="tab {{tab === 'bladder' ? 'on' : ''}}" bindtap="switchTab" data-key="bladder">膀胱监测</view>
+      <view class="tab {{tab === 'appointment' ? 'on' : ''}}" bindtap="switchTab" data-key="appointment">预约记录</view>
+    </view>
+
+    <scroll-view class="pd-body" scroll-y>
+
+      <!-- ============ 基本信息 ============ -->
+      <view class="pd-panel" wx:if="{{tab === 'info'}}">
+        <view class="card">
+          <view class="cap pd-cap">基本信息</view>
+          <view class="pd-info-row" wx:for="{{infoRows.basic}}" wx:key="k">
+            <text class="pd-k">{{item.k}}</text>
+            <text class="pd-v">{{item.v}}</text>
+          </view>
+          <view class="pd-info-row pd-info-multi">
+            <text class="pd-k">生活习惯</text>
+            <text class="pd-v">抽烟 0 支/天\n喝酒 0 ml/天\n茶/咖啡 0 ml/天\n久坐 6 h/天\n久站 2 h/天</text>
+          </view>
+        </view>
+        <view class="card">
+          <view class="cap pd-cap">病史</view>
+          <view class="pd-info-row" wx:for="{{infoRows.history}}" wx:key="k">
+            <text class="pd-k">{{item.k}}</text>
+            <text class="pd-v">{{item.v}}</text>
+          </view>
+          <view class="pd-info-row pd-info-multi">
+            <text class="pd-k">手术详情</text>
+            <text class="pd-v">腔镜手术：2020-06\n盆底手术：无\n其他手术：无</text>
+          </view>
+          <view class="pd-info-row pd-info-multi">
+            <text class="pd-k">既往史</text>
+            <text class="pd-v">高血压\n腰椎疾病</text>
+          </view>
+        </view>
+        <view class="card">
+          <view class="cap pd-cap">孕产情况</view>
+          <view class="pd-info-row" wx:for="{{infoRows.pregnancy}}" wx:key="k">
+            <text class="pd-k">{{item.k}}</text>
+            <text class="pd-v">{{item.v}}</text>
+          </view>
+          <view class="pd-info-row pd-info-multi">
+            <text class="pd-k">分娩详情</text>
+            <text class="pd-v">无痛分娩：否\n头位正常分娩：否\n胎儿出生体重：3.2 Kg\n助产方式：无</text>
+          </view>
+          <view class="pd-info-row pd-info-multi">
+            <text class="pd-k">孕期情况</text>
+            <text class="pd-v">睡觉体位：左侧\n尿失禁：无\n大便：便秘\n血压：正常\n血糖：正常\n甲状腺功能：—\n腰背痛：无\n耻骨疼痛：无\n下肢疼痛：无\n妊娠反应：轻微\n会阴瘙痒：无\n饮食情况：正常\n性生活：无</text>
+          </view>
+        </view>
+      </view>
+
+      <!-- ============ 打卡记录 ============ -->
+      <view class="pd-panel" wx:if="{{tab === 'record'}}">
+        <view class="pd-stats">
+          <view class="pd-stat"><view class="pd-stat-v">{{stats.days}}</view><view class="pd-stat-k">本月打卡天数</view></view>
+          <view class="pd-stat"><view class="pd-stat-v">{{stats.count}}</view><view class="pd-stat-k">本月训练次数</view></view>
+          <view class="pd-stat"><view class="pd-stat-v">{{stats.streak}}</view><view class="pd-stat-k">连续打卡天数</view></view>
+        </view>
+        <view class="card">
+          <view class="pd-cal-head">
+            <text class="pd-cal-title">{{calYear}}年{{calMonth}}月</text>
+            <text class="pd-cal-nav">
+              <text bindtap="calNav" data-delta="-1">‹</text>
+              <text bindtap="calNav" data-delta="1">›</text>
+            </text>
+          </view>
+          <view class="calwk"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></view>
+          <view class="cal">
+            <view
+              wx:for="{{calDays}}"
+              wx:key="index"
+              class="d {{item.off ? 'off' : ''}} {{item.date === selDate ? 'on' : ''}}"
+              bindtap="pickDay"
+              data-date="{{item.date}}"
+              data-off="{{item.off}}"
+            >
+              {{item.day}}
+              <view class="dot" wx:if="{{item.hasRecord}}"></view>
+            </view>
+          </view>
+        </view>
+        <view class="cap">{{selDate}} 打卡记录</view>
+        <view class="pd-rec-list">
+          <view class="pd-rec" wx:for="{{dayRecords}}" wx:key="time">
+            <view class="pd-rec-bar"></view>
+            <view class="grow">
+              <view class="pd-rec-t1">{{item.time}} · {{item.title}}</view>
+              <view class="pd-rec-t2">{{item.form}}</view>
+            </view>
+            <text class="tag">{{item.tag}}</text>
+          </view>
+        </view>
+        <view class="pd-empty" wx:if="{{dayRecords.length === 0}}">当日暂无打卡记录</view>
+      </view>
+
+      <!-- ============ 膀胱监测 ============ -->
+      <view class="pd-panel" wx:if="{{tab === 'bladder'}}">
+        <view class="card">
+          <view class="cap pd-cap">近 7 日概览</view>
+          <view class="pd-stat-grid">
+            <view class="pd-stat"><view class="pd-stat-t">日均排尿次数</view><view class="pd-stat-n">7<text class="pd-stat-u">次</text></view></view>
+            <view class="pd-stat"><view class="pd-stat-t">日均排便次数</view><view class="pd-stat-n">1<text class="pd-stat-u">次</text></view></view>
+            <view class="pd-stat"><view class="pd-stat-t">日均单次尿量</view><view class="pd-stat-n">268<text class="pd-stat-u">ml</text></view></view>
+            <view class="pd-stat"><view class="pd-stat-t">日均饮水量</view><view class="pd-stat-n">1520<text class="pd-stat-u">ml</text></view></view>
+          </view>
+        </view>
+        <view class="card">
+          <view class="cap pd-cap">筛选</view>
+          <view class="pd-filter-grid">
+            <view class="pd-filter-item">
+              <text class="pd-filter-label">筛选时间</text>
+              <view class="dd" bindtap="toggleDateDd">
+                <view class="inp">
+                  <text class="dd-val">{{filter.date}}</text>
+                  <text class="arw">▾</text>
+                </view>
+                <view class="dd-menu" wx:if="{{dateDdOpen}}">
+                  <view class="dd-opt {{filter.date === item ? 'on' : ''}}" wx:for="{{dateOptions}}" wx:key="*this" bindtap="pickDate" data-val="{{item}}">{{item}}</view>
+                </view>
+              </view>
+            </view>
+            <view class="pd-filter-item">
+              <text class="pd-filter-label">筛选类型</text>
+              <view class="dd" bindtap="toggleTypeDd">
+                <view class="inp">
+                  <text class="dd-val">{{filter.type}}</text>
+                  <text class="arw">▾</text>
+                </view>
+                <view class="dd-menu" wx:if="{{typeDdOpen}}">
+                  <view class="dd-opt {{filter.type === item ? 'on' : ''}}" wx:for="{{typeOptions}}" wx:key="*this" bindtap="pickType" data-val="{{item}}">{{item}}</view>
+                </view>
+              </view>
+            </view>
+            <view class="pd-filter-item pd-filter-full">
+              <text class="pd-filter-label">筛选状态</text>
+              <view class="dd" bindtap="toggleStatusDd">
+                <view class="inp">
+                  <text class="dd-val">{{filter.status}}</text>
+                  <text class="arw">▾</text>
+                </view>
+                <view class="dd-menu" wx:if="{{statusDdOpen}}">
+                  <view class="dd-opt {{filter.status === item ? 'on' : ''}}" wx:for="{{statusOptions}}" wx:key="*this" bindtap="pickStatus" data-val="{{item}}">{{item}}</view>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+        <view class="rows">
+          <view class="row" wx:for="{{filteredBladderLogs}}" wx:key="index">
+            <text class="pd-row-icon">{{item.type === 'stool' ? '💩' : '💧'}}</text>
+            <view class="grow">
+              <view>{{item.title}}</view>
+              <view class="s">{{item.sub}}</view>
+            </view>
+            <text class="tag {{item.status === 'abnormal' ? 'amber' : ''}}">{{item.tag}}</text>
+          </view>
+        </view>
+        <view class="pd-empty" wx:if="{{filteredBladderLogs.length === 0}}">当前筛选条件下暂无记录</view>
+      </view>
+
+      <!-- ============ 预约记录 ============ -->
+      <view class="pd-panel" wx:if="{{tab === 'appointment'}}">
+        <view class="card">
+          <view class="cap pd-cap">筛选</view>
+          <view class="pd-filter-grid">
+            <view class="pd-filter-item">
+              <text class="pd-filter-label">筛选时间</text>
+              <view class="dd" bindtap="toggleApptDateDd">
+                <view class="inp">
+                  <text class="dd-val">{{apptFilter.date}}</text>
+                  <text class="arw">▾</text>
+                </view>
+                <view class="dd-menu" wx:if="{{apptDateDdOpen}}">
+                  <view class="dd-opt {{apptFilter.date === item ? 'on' : ''}}" wx:for="{{apptDateOptions}}" wx:key="*this" bindtap="pickApptDate" data-val="{{item}}">{{item}}</view>
+                </view>
+              </view>
+            </view>
+            <view class="pd-filter-item">
+              <text class="pd-filter-label">筛选类型</text>
+              <view class="dd" bindtap="toggleApptTypeDd">
+                <view class="inp">
+                  <text class="dd-val">{{apptFilter.type}}</text>
+                  <text class="arw">▾</text>
+                </view>
+                <view class="dd-menu" wx:if="{{apptTypeDdOpen}}">
+                  <view class="dd-opt {{apptFilter.type === item ? 'on' : ''}}" wx:for="{{apptTypeOptions}}" wx:key="*this" bindtap="pickApptType" data-val="{{item}}">{{item}}</view>
+                </view>
+              </view>
+            </view>
+            <view class="pd-filter-item pd-filter-full">
+              <text class="pd-filter-label">筛选院区</text>
+              <view class="dd" bindtap="toggleApptAreaDd">
+                <view class="inp">
+                  <text class="dd-val">{{apptFilter.area}}</text>
+                  <text class="arw">▾</text>
+                </view>
+                <view class="dd-menu" wx:if="{{apptAreaDdOpen}}">
+                  <view class="dd-opt {{apptFilter.area === item ? 'on' : ''}}" wx:for="{{apptAreaOptions}}" wx:key="*this" bindtap="pickApptArea" data-val="{{item}}">{{item}}</view>
+                </view>
+              </view>
+            </view>
+          </view>
+        </view>
+        <view class="rows">
+          <view class="row" wx:for="{{filteredAppointments}}" wx:key="index">
+            <text class="pd-row-icon">📅</text>
+            <view class="grow">
+              <view>{{item.title}}</view>
+              <view class="s">{{item.sub}}</view>
+              <view class="s pd-appt-count">累计预约 {{item.count}} 次</view>
+            </view>
+            <view class="pd-verify-btn {{item.done ? 'done' : ''}}" bindtap="verifyAppt" data-index="{{index}}">{{item.done ? '已核销' : '核销'}}</view>
+          </view>
+        </view>
+        <view class="pd-empty" wx:if="{{filteredAppointments.length === 0}}">当前筛选条件下暂无记录</view>
+      </view>
+
+    </scroll-view>
+  </view>
+</view>

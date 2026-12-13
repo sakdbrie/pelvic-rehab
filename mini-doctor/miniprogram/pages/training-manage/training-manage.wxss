@@ -1,0 +1,16 @@
+/* 原型图：23 训练内容管理页面（医生端） */
+.tm-ct { gap: 19rpx; }
+.tm-cols { display: flex; gap: 19rpx; align-items: stretch; flex: 1; min-height: 0; }
+.tm-cats { width: 179rpx; flex-shrink: 0; display: flex; flex-direction: column; gap: 11rpx; }
+.tm-cat { padding: 22rpx 15rpx; border-radius: 19rpx; font-size: 24rpx; text-align: center; background: #F3F4F6; color: #374151; line-height: 1.35; word-break: break-word; }
+.tm-cat.on { background: #1E9E8F; color: #fff; font-weight: 600; }
+.tm-cat.add { color: #1E9E8F; font-weight: 600; }
+.tm-panel { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 19rpx; }
+.tm-item-name { font-weight: 600; }
+.tm-empty { padding: 41rpx 0; text-align: center; font-size: 24rpx; color: #9CA3AF; line-height: 1.8; }
+.tm-actions { display: flex; gap: 19rpx; margin-top: auto; padding-top: 26rpx; border-top: 1rpx solid #F3F4F6; }
+.tm-actions .btn, .tm-actions .btn2 { flex: 1; }
+.modal-desc { font-size: 23rpx; color: #6B7280; text-align: center; line-height: 1.6; margin-top: -8rpx; }
+.modal-btns { display: flex; gap: 19rpx; width: 100%; }
+.modal-btns .btn, .modal-btns .btn2 { flex: 1; }
+.btn-danger { background: #DC2626 !important; }

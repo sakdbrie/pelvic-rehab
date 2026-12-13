@@ -1,0 +1,9 @@
+/* 原型图：01 登录/注册页（患者端） */
+.login-ct { justify-content: center; gap: 26rpx; padding: 45rpx; }
+.login-logo { display: flex; flex-direction: column; align-items: center; gap: 15rpx; }
+.logo-ic { font-size: 97rpx; }
+.logo-t { font-size: 34rpx; font-weight: 700; }
+.logo-s { font-size: 22rpx; color: #9CA3AF; }
+.code-row { display: flex; gap: 15rpx; }
+.code-row .inp { flex: 1; }
+.code-row .btn { flex-shrink: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
