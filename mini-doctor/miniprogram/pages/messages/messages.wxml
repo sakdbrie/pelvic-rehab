@@ -6,14 +6,15 @@
   </view>
   <view class="ct">
     <view class="rows">
-      <view class="row" wx:for="{{messages}}" wx:key="title" bindtap="onRowTap" data-index="{{index}}">
+      <view class="row" wx:for="{{messages}}" wx:key="id" bindtap="onRowTap" data-index="{{index}}">
         <text class="msg-icon">{{item.icon}}</text>
         <view class="grow">
-          <view class="msg-title">{{item.title}}</view>
+          <view class="msg-title">{{item.type}}</view>
           <view class="s">{{item.content}}</view>
         </view>
-        <text class="tag {{item.tagClass}}">{{item.tag}}</text>
+        <text class="tag {{item.tagType}}">{{item.tag}}</text>
       </view>
     </view>
+    <view wx:if="{{!loading && messages.length === 0}}" class="tip" style="text-align:center">暂无消息</view>
   </view>
 </view>

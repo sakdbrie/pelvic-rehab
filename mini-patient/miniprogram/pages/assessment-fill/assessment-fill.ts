@@ -1,31 +1,63 @@
 // 原型图：08 量表填写页面（患者端，示例：GAD-7）
-// 行为依据：功能文档 08（保存=未完成/提交=已完成；有题选"无"则提示"未完成"；提交时计算总分；保存/提交→09）
-// TODO: 替换为接口数据 utils/api.ts getScaleDetail（按量表ID获取题目与选项）；从草稿箱进入时回填上次填写内容
-interface Question { id: number; text: string; answer: string }
+// 行为依据：功能文档 08（保存=未完成/提交=已完成；有题未选则提示"未完成"；提交时计算总分；保存/提交→09）
+import { getScaleDetail, getSubmissionDetail, saveSubmission, submitSubmission } from '../../utils/api'
 
-const SCORE_MAP: Record<string, number> = { 完全没有: 0, 有几天: 1, 超过一半的日子: 2, 几乎每天: 3 }
-
-const OPTIONS = ['无', '完全没有', '有几天', '超过一半的日子', '几乎每天']
-
-const MOCK_QUESTIONS: Question[] = [
-  { id: 1, text: '1. 感到紧张、焦虑或不安', answer: '无' },
-  { id: 2, text: '2. 难以停止或控制担忧', answer: '无' },
-  { id: 3, text: '3. 对很多事情感到过度担忧', answer: '无' },
-  { id: 4, text: '4. 难以放松', answer: '无' },
-  { id: 5, text: '5. 因不安而无法静坐', answer: '无' },
-  { id: 6, text: '6. 变得容易烦躁', answer: '无' },
-  { id: 7, text: '7. 感到害怕，好像会发生可怕的事情', answer: '无' },
-]
+interface Option { id: number; text: string; score: number }
+interface Question { id: number; text: string; options: Option[]; answer: number | null; answerText: string; open: boolean }
 
 Page({
   data: {
-    scaleName: '广泛性焦虑障碍量表GAD7',
-    questions: MOCK_QUESTIONS as (Question & { open: boolean })[],
-    options: OPTIONS,
+    scaleId: 0,
+    scaleName: '',
+    questions: [] as Question[],
+    submissionId: 0, // 保存草稿后返回
+    saving: false,
   },
   onLoad(query: Record<string, string | undefined>) {
-    if (query.scale) this.setData({ scaleName: decodeURIComponent(query.scale) })
-    // 其他量表为 TODO：仅 GAD-7 有示例题目，其余量表按后端返回渲染
+    const scaleId = Number(query.scaleId)
+    this.setData({ scaleId, scaleName: query.scaleName ? decodeURIComponent(query.scaleName) : '' })
+    // 从草稿箱进入（draft=1）：回填上次填写内容
+    const submissionId = Number(query.submissionId)
+    if (query.draft === '1' && submissionId > 0) {
+      this.setData({ submissionId })
+      getSubmissionDetail(submissionId)
+        .then((detail) => {
+          this.loadScale((q) => {
+            // 详情 lines：label=题目内容，value=所选选项文字 → 按文字匹配回填
+            const line = detail.lines.find((l) => l.label === q.text)
+            if (line) {
+              const opt = q.options.find((o) => o.text === line.value)
+              return opt ? opt.id : null
+            }
+            return null
+          })
+        })
+        .catch(() => {})
+      return
+    }
+    this.loadScale()
+  },
+  /** 拉取量表题目与选项；prefill 函数按题目返回已选选项ID（草稿回填用） */
+  loadScale(prefill?: (q: Question) => number | null) {
+    getScaleDetail(this.data.scaleId)
+      .then((detail) => {
+        const questions: Question[] = detail.questions.map((q) => {
+          const answer = prefill ? prefill({ id: q.id, text: q.text, options: q.options, answer: null, answerText: '', open: false }) : null
+          const selected = answer != null ? q.options.find((o) => o.id === answer) : null
+          return {
+            id: q.id,
+            text: q.text,
+            options: q.options,
+            answer,
+            answerText: selected ? selected.text : '',
+            open: false,
+          }
+        })
+        this.setData({ questions, scaleName: this.data.scaleName || detail.name })
+      })
+      .catch(() => {
+        // 错误已由 request 层统一提示
+      })
   },
   toggleQuestion(e: any) {
     const id = e.currentTarget.dataset.id as number
@@ -34,33 +66,63 @@ Page({
   },
   pickAnswer(e: any) {
     const { id, val } = e.currentTarget.dataset
-    const questions = this.data.questions.map((q) => (q.id === id ? { ...q, answer: val, open: false } : q))
+    const questions = this.data.questions.map((q) => {
+      if (q.id !== id) return q
+      const selected = q.options.find((o) => o.id === Number(val))
+      return { ...q, answer: Number(val), answerText: selected ? selected.text : '', open: false }
+    })
     this.setData({ questions })
   },
-  calcScore(): number {
-    return this.data.questions.reduce((sum, q) => sum + (SCORE_MAP[q.answer] || 0), 0)
-  },
   checkIncomplete(): boolean {
-    return this.data.questions.some((q) => q.answer === '无')
+    return this.data.questions.some((q) => q.answer == null)
+  },
+  buildAnswers() {
+    return this.data.questions
+      .filter((q) => q.answer != null)
+      .map((q) => ({ questionId: q.id, optionIds: [q.answer as number], textValue: null }))
   },
   onSave() {
     if (this.checkIncomplete()) {
       wx.showToast({ title: '未完成', icon: 'none' })
       return
     }
-    // TODO: 联调后端接口 utils/api.ts saveSubmission（状态"未完成"，进入草稿箱）
-    console.log('save submission (未完成)', this.data.questions, 'score', this.calcScore())
-    wx.redirectTo({ url: '/pages/assessment-view/assessment-view?from=save' })
+    this.setData({ saving: true })
+    saveSubmission({ scaleId: this.data.scaleId, answers: this.buildAnswers() })
+      .then((resp) => {
+        this.setData({ submissionId: resp.submissionId })
+        wx.redirectTo({ url: `/pages/assessment-view/assessment-view?id=${resp.submissionId}&from=save` })
+      })
+      .catch(() => {})
+      .finally(() => this.setData({ saving: false }))
   },
   onSubmit() {
     if (this.checkIncomplete()) {
       wx.showToast({ title: '未完成', icon: 'none' })
       return
     }
-    // TODO: 联调后端接口 utils/api.ts submitSubmission（状态"已完成"，保存总分）
-    const score = this.calcScore()
-    console.log('submit submission (已完成)', this.data.questions, 'score', score)
-    wx.redirectTo({ url: `/pages/assessment-view/assessment-view?from=submit&score=${score}` })
+    const submissionId = this.data.submissionId
+    if (!submissionId) {
+      // 未保存过：先保存草稿再提交
+      this.setData({ saving: true })
+      saveSubmission({ scaleId: this.data.scaleId, answers: this.buildAnswers() })
+        .then((resp) => {
+          this.setData({ submissionId: resp.submissionId })
+          return submitSubmission(resp.submissionId, { answers: this.buildAnswers() })
+        })
+        .then(() => {
+          wx.redirectTo({ url: `/pages/assessment-view/assessment-view?id=${this.data.submissionId}&from=submit` })
+        })
+        .catch(() => {})
+        .finally(() => this.setData({ saving: false }))
+      return
+    }
+    this.setData({ saving: true })
+    submitSubmission(submissionId, { answers: this.buildAnswers() })
+      .then(() => {
+        wx.redirectTo({ url: `/pages/assessment-view/assessment-view?id=${submissionId}&from=submit` })
+      })
+      .catch(() => {})
+      .finally(() => this.setData({ saving: false }))
   },
   onBack() {
     // 返回 07 自评表"新建记录"

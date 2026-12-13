@@ -32,7 +32,7 @@
               <text class="tgrp-ar">{{g.open ? '⌄' : '›'}}</text>
             </view>
             <view class="tgrp-bd" wx:if="{{g.open}}">
-              <view class="ti" wx:for="{{g.items}}" wx:for-item="it" wx:key="n" data-n="{{it.n}}" data-d="{{it.d}}" bindtap="onItemTap">
+              <view class="ti" wx:for="{{g.items}}" wx:for-item="it" wx:key="n" data-n="{{it.n}}" data-d="{{it.d}}" data-contentid="{{it.contentId}}" bindtap="onItemTap">
                 <view class="tx">
                   <view class="n">{{it.n}}</view>
                   <view class="d">{{it.d}}</view>

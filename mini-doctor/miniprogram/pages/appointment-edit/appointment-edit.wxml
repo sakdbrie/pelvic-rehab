@@ -18,7 +18,23 @@
         <view class="cap">项目信息</view>
         <view class="fld">
           <label>项目分类</label>
-          <input class="inp" placeholder="请输入项目分类" value="{{item.category}}" bindinput="onInput" data-key="category" />
+          <view class="dd" bindtap="toggleCategoryDd">
+            <view class="inp">
+              <text>{{item.categoryName || '请选择分类'}}</text>
+              <text class="arw">▾</text>
+            </view>
+            <view class="dd-menu" wx:if="{{categoryDdOpen}}">
+              <view
+                wx:for="{{categoryOptions}}"
+                wx:key="id"
+                class="dd-opt {{item.categoryId === item2.id ? 'on' : ''}}"
+                wx:for-item="item2"
+                bindtap="pickCategory"
+                data-id="{{item2.id}}"
+                data-name="{{item2.name}}"
+              >{{item2.name}}</view>
+            </view>
+          </view>
         </view>
         <view class="fld">
           <label>项目名称</label>
@@ -27,6 +43,29 @@
         <view class="fld">
           <label>治疗时长（分钟）</label>
           <input class="inp" type="number" placeholder="请输入整数分钟" value="{{item.duration}}" bindinput="onInput" data-key="duration" />
+        </view>
+        <view class="fld">
+          <label>预约方式</label>
+          <view class="dd" bindtap="toggleReservationDd">
+            <view class="inp">
+              <text>{{item.reservationType}}</text>
+              <text class="arw">▾</text>
+            </view>
+            <view class="dd-menu" wx:if="{{reservationDdOpen}}">
+              <view
+                wx:for="{{reservationTypeOptions}}"
+                wx:key="*this"
+                class="dd-opt {{item.reservationType === item2 ? 'on' : ''}}"
+                wx:for-item="item2"
+                bindtap="pickReservation"
+                data-val="{{item2}}"
+              >{{item2}}</view>
+            </view>
+          </view>
+        </view>
+        <view class="fld" wx:if="{{item.reservationType === '可并行'}}">
+          <label>同时预约人数上限</label>
+          <input class="inp" type="number" placeholder="请输入人数上限" value="{{item.capacity}}" bindinput="onInput" data-key="capacity" />
         </view>
         <view class="fld">
           <label>项目说明/适应症</label>
@@ -43,9 +82,10 @@
     <block wx:else>
       <view class="card ape-fields">
         <view class="cap">项目信息</view>
-        <view class="rv-fld"><text class="rv-label">项目分类</text><text class="rv-val">{{item.category || '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">项目分类</text><text class="rv-val">{{item.categoryName || '—'}}</text></view>
         <view class="rv-fld"><text class="rv-label">项目名称</text><text class="rv-val">{{item.name || '—'}}</text></view>
         <view class="rv-fld"><text class="rv-label">治疗时长（分钟）</text><text class="rv-val">{{item.duration || '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">预约方式</text><text class="rv-val">{{item.reservationType}}（{{item.reservationType === '可并行' ? item.capacity + ' 人' : '单独预约'}}）</text></view>
         <view class="rv-fld"><text class="rv-label">项目说明/适应症</text><text class="rv-val ape-wrap">{{item.desc || '—'}}</text></view>
       </view>
       <view class="ape-btn-row">

@@ -40,7 +40,7 @@
 
     <!-- 记录列表 -->
     <view class="rows">
-      <view class="row" wx:for="{{filtered}}" wx:key="id" data-id="{{item.id}}" bindtap="onRowTap">
+      <view class="row" wx:for="{{filtered}}" wx:key="id" data-id="{{item.id}}" data-type="{{item.type}}" bindtap="onRowTap">
         <!-- TODO: 替换为图标资源 -->
         <text class="row-ic">{{item.type === 'urine' ? '💧' : '🚽'}}</text>
         <view class="grow">

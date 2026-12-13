@@ -1,22 +1,42 @@
 // 原型图：05 历史记录页面（患者端）
 // 行为依据：功能文档 05（筛选时间/类型；异常记录红色提示；点击记录→06 详情）
-interface DiaryRow {
+import { DiaryRecordRow, getDiaryRecords } from '../../utils/api'
+
+interface ViewRow {
   id: number
-  date: string   // 筛选键 YYYY-MM-DD
+  date: string // 筛选键 YYYY-MM-DD
   type: 'urine' | 'stool'
   title: string
   sub: string
   tag: string
-  abnormal?: boolean // 预警判断：超出预警指标范围红色提示
+  abnormal: boolean
 }
 
-// TODO: 替换为接口数据 utils/api.ts getDiaryRecords（时间/类型筛选）
-const MOCK_ROWS: DiaryRow[] = [
-  { id: 1, date: '2026-10-01', type: 'urine', title: '10-01 08:30 排尿 300ml', sub: '进水量 250ml | 导尿量 150ml', tag: '排尿' },
-  { id: 2, date: '2026-10-01', type: 'urine', title: '10-01 11:00 排尿 350ml', sub: '进水量 200ml | 导尿量 0ml', tag: '排尿' },
-  { id: 3, date: '2026-09-30', type: 'stool', title: '09-30 16:40 排便 正常', sub: '大便类型：成型 | 速度：正常', tag: '排便' },
-  { id: 4, date: '2026-09-28', type: 'urine', title: '09-28 09:15 排尿 120ml', sub: '进水量 150ml | 导尿量 0ml', tag: '排尿', abnormal: true },
-]
+/** 组装行文案（与原型展示一致） */
+function toViewRow(r: DiaryRecordRow): ViewRow {
+  const md = r.time.slice(5, 10) // MM-DD
+  const hm = r.time.slice(11, 16) // HH:mm
+  if (r.type === 'stool') {
+    return {
+      id: r.recordId,
+      date: r.time.slice(0, 10),
+      type: 'stool',
+      title: `${md} ${hm} 排便 ${r.stoolType || '—'}`,
+      sub: `大便类型：${r.stoolType || '—'} | 速度：${r.speed || '—'}`,
+      tag: '排便',
+      abnormal: !!r.abnormal,
+    }
+  }
+  return {
+    id: r.recordId,
+    date: r.time.slice(0, 10),
+    type: 'urine',
+    title: `${md} ${hm} 排尿 ${r.urine ?? 0}ml`,
+    sub: `进水量 ${r.water ?? 0}ml | 导尿量 ${r.catheter ?? 0}ml`,
+    tag: '排尿',
+    abnormal: !!r.abnormal,
+  }
+}
 
 Page({
   data: {
@@ -26,17 +46,36 @@ Page({
     typeFilter: '全部类型',
     typeFilterOpen: false,
     typeOptions: ['全部类型', '排尿', '排便'],
-    rows: MOCK_ROWS,
-    filtered: MOCK_ROWS,
+    rows: [] as ViewRow[],
+    filtered: [] as ViewRow[],
     empty: false,
+    loading: true,
   },
   onLoad() {
-    // 根据记录自动生成"筛选时间"下拉项（去重倒序）
-    const set: Record<string, boolean> = {}
-    MOCK_ROWS.forEach((r) => { set[r.date] = true })
-    const dates = Object.keys(set).sort().reverse()
-    this.setData({ dateOptions: ['全部时间'].concat(dates) })
-    this.applyFilter()
+    this.fetch()
+  },
+  onShow() {
+    // 从详情页返回（删除记录后）刷新
+    if (!this.data.loading) this.fetch()
+  },
+  fetch() {
+    this.setData({ loading: true })
+    // 类型筛选传给后端（排尿→urine、排便→stool），时间筛选本地完成
+    const typeParam = this.data.typeFilter === '排尿' ? 'urine' : (this.data.typeFilter === '排便' ? 'stool' : undefined)
+    getDiaryRecords({ type: typeParam })
+      .then((records) => {
+        const rows = records.map(toViewRow)
+        const dates: string[] = []
+        rows.forEach((r) => { if (dates.indexOf(r.date) < 0) dates.push(r.date) })
+        this.setData({
+          rows,
+          dateOptions: ['全部时间'].concat(dates.sort().reverse()),
+          loading: false,
+        }, () => this.applyFilter())
+      })
+      .catch(() => {
+        this.setData({ loading: false })
+      })
   },
   toggleDropdown(e: any) {
     const key = e.currentTarget.dataset.key as string
@@ -44,21 +83,22 @@ Page({
   },
   pickFilter(e: any) {
     const { key, val } = e.currentTarget.dataset
-    this.setData({ [key as string]: val, [`${key}Open`]: false } as any, () => this.applyFilter())
+    this.setData({ [key as string]: val, [`${key}Open`]: false } as any, () => {
+      if (key === 'typeFilter') {
+        this.fetch()
+      } else {
+        this.applyFilter()
+      }
+    })
   },
   applyFilter() {
-    const { dateFilter, typeFilter, rows } = this.data
-    const dateKey = dateFilter === '全部时间' ? 'all' : dateFilter
-    const typeMap: Record<string, string> = { 全部类型: 'all', 排尿: 'urine', 排便: 'stool' }
-    const typeKey = typeMap[typeFilter] || 'all'
-    const filtered = rows.filter((r) => (dateKey === 'all' || r.date === dateKey) && (typeKey === 'all' || r.type === typeKey))
+    const { dateFilter, rows } = this.data
+    const filtered = rows.filter((r) => dateFilter === '全部时间' || r.date === dateFilter)
     this.setData({ filtered, empty: filtered.length === 0 })
   },
   onRowTap(e: any) {
-    const id = e.currentTarget.dataset.id
-    const row = this.data.rows.find((r) => r.id === id)
-    if (!row) return
-    wx.navigateTo({ url: `/pages/history-detail/history-detail?id=${id}` })
+    const { id, type } = e.currentTarget.dataset
+    wx.navigateTo({ url: `/pages/history-detail/history-detail?id=${id}&type=${type}` })
   },
   onBack() {
     wx.redirectTo({ url: '/pages/home/home' })

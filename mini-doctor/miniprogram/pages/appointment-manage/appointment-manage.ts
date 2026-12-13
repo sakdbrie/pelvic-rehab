@@ -1,63 +1,51 @@
 // 原型图：30 预约管理页面（医生端）
-// TODO: 联调后端接口 utils/api.ts getAppointmentItemCategories / createAppointmentItemCategory / deleteAppointmentItemCategory
-interface ApItem { name: string; duration: string }
-interface ApCat { id: string; name: string; items: ApItem[] }
-// mock 数据（与原型 30 页一致）：
-// TODO: 替换为接口数据
-const MOCK_CATS: ApCat[] = [
-  { id: 'c1', name: '盆底治疗', items: [
-    { name: '盆底肌筋膜手法', duration: '20' },
-    { name: '盆底生物反馈治疗', duration: '20' },
-    { name: '盆底磁刺激治疗', duration: '20' },
-  ]},
-  { id: 'c2', name: '运动康复', items: [
-    { name: '产后运动康复', duration: '40' },
-    { name: '体态调整运动康复', duration: '40' },
-    { name: '运动康复团课', duration: '40' },
-  ]},
-  { id: 'c3', name: '理疗项目', items: [
-    { name: '中频电疗', duration: '20' },
-    { name: '针灸治疗', duration: '25' },
-    { name: '超声治疗', duration: '10' },
-    { name: '中药熏洗', duration: '20' },
-    { name: '超短波', duration: '20' },
-  ]},
-  { id: 'c4', name: '评估项目', items: [
-    { name: '盆底功能评估（手测）', duration: '15' },
-    { name: '盆底表面肌电评估', duration: '20' },
-  ]},
-]
+// 行为依据：功能文档 30（分类+项目展示；新增/删除分类；编辑/上传→31；决策：统一弹窗样式）
+import { createAppointmentItemCategory, deleteAppointmentItemCategory, DoctorApptCategory, getAppointmentItemCategories } from '../../utils/api'
 
 Page({
   data: {
-    cats: MOCK_CATS as ApCat[],
-    sel: 'c1',
-    cur: MOCK_CATS[0] as ApCat,
+    cats: [] as DoctorApptCategory[],
+    sel: -1,
+    cur: null as DoctorApptCategory | null,
+    loading: true,
     addModalVisible: false,
     delModalVisible: false,
     newCatName: '',
+  },
+  onLoad() {
+    this.loadData()
+  },
+  loadData() {
+    getAppointmentItemCategories()
+      .then((cats) => {
+        const sel = cats.length ? cats[0].categoryId : -1
+        const cur = cats.length ? cats[0] : null
+        this.setData({ cats, sel, cur, loading: false })
+      })
+      .catch(() => this.setData({ loading: false }))
   },
   onBack() {
     wx.navigateBack()
   },
   switchCat(e: any) {
-    const id = e.currentTarget.dataset.id
-    if (id === '__new__') {
-      // TODO: 原型为占位面板；按功能文档 30"新增"新增项目大分类，弹窗样式沿用 23 页
-      this.setData({ sel: id, addModalVisible: true, newCatName: '' })
+    const id = Number(e.currentTarget.dataset.id)
+    if (id < 0) {
+      this.setData({ addModalVisible: true, newCatName: '' })
       return
     }
-    const cur = this.data.cats.find((c) => c.id === id) || this.data.cats[0]
+    const cur = this.data.cats.find((c) => c.categoryId === id) || this.data.cats[0]
     this.setData({ sel: id, cur })
   },
   goEdit(e: any) {
-    // 功能文档 30：点击"编辑"跳转【31 预约管理详情页面（医生端）】，带项目数据
-    const name = e.currentTarget.dataset.name
-    wx.navigateTo({ url: `/pages/appointment-edit/appointment-edit?mode=edit&name=${encodeURIComponent(name)}` })
+    // 功能文档 30：点击"编辑"跳转【31 预约管理详情页面】，带项目数据
+    const id = e.currentTarget.dataset.id
+    wx.navigateTo({ url: `/pages/appointment-edit/appointment-edit?mode=edit&itemId=${id}` })
   },
   goNew() {
     // 功能文档 30：点击"上传"在该分类下新增具体项目 →【31 预约管理详情页面】
-    wx.navigateTo({ url: `/pages/appointment-edit/appointment-edit?mode=new&category=${encodeURIComponent(this.data.cur.name)}` })
+    const cur = this.data.cur
+    const url = cur ? `/pages/appointment-edit/appointment-edit?mode=new&categoryId=${cur.categoryId}` : '/pages/appointment-edit/appointment-edit?mode=new'
+    wx.navigateTo({ url })
   },
   openDelModal() {
     this.setData({ delModalVisible: true })
@@ -66,11 +54,14 @@ Page({
     this.setData({ delModalVisible: false })
   },
   confirmDelModal() {
-    // TODO: 联调 deleteAppointmentItemCategory（功能文档 30：删除整个分类包括其下所有项目）
-    const id = this.data.sel
-    const cats = this.data.cats.filter((c) => c.id !== id)
-    const cur = cats[0]
-    this.setData({ cats, sel: cur ? cur.id : '__new__', cur, delModalVisible: false })
+    if (!this.data.cur) return
+    deleteAppointmentItemCategory(this.data.cur.categoryId)
+      .then(() => {
+        this.setData({ delModalVisible: false })
+        wx.showToast({ title: '已删除', icon: 'none' })
+        this.loadData()
+      })
+      .catch(() => this.setData({ delModalVisible: false }))
   },
   closeAddModal() {
     this.setData({ addModalVisible: false })
@@ -84,10 +75,13 @@ Page({
       wx.showToast({ title: '请输入分类名称', icon: 'none' })
       return
     }
-    // TODO: 联调 createAppointmentItemCategory
-    const id = 'cat_' + Date.now()
-    const cat: ApCat = { id, name, items: [] }
-    this.setData({ cats: this.data.cats.concat([cat]), sel: id, cur: cat, addModalVisible: false })
+    createAppointmentItemCategory({ name })
+      .then(() => {
+        this.setData({ addModalVisible: false })
+        wx.showToast({ title: '新增成功', icon: 'success' })
+        this.loadData()
+      })
+      .catch(() => this.setData({ addModalVisible: false }))
   },
   noop() {},
 })

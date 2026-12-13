@@ -18,7 +18,7 @@
             <view class="row-t">{{item.name}}</view>
             <view class="s">{{item.last}}</view>
           </view>
-          <view class="btn sm" data-name="{{item.name}}" bindtap="onStartScale">开始评估</view>
+          <view class="btn sm" data-id="{{item.id}}" data-name="{{item.name}}" bindtap="onStartScale">开始评估</view>
         </view>
       </view>
     </view>

@@ -21,7 +21,7 @@
               <view class="row-t">{{item.name}}</view>
               <view class="s">{{item.s}}</view>
             </view>
-            <view class="btn sm" data-name="{{item.name}}" data-sub="{{item.s}}" bindtap="onBookItem">预约</view>
+            <view class="btn sm" data-id="{{item.id}}" data-name="{{item.name}}" data-sub="{{item.s}}" bindtap="onBookItem">预约</view>
           </view>
         </view>
       </view>

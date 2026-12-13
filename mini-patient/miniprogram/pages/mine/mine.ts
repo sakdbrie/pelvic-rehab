@@ -1,11 +1,25 @@
 // 原型图：16 个人中心页面（患者端）
 // 行为依据：功能文档 16（基本信息/病史/孕产情况/草稿箱入口；男性不展示孕产情况入口）
+import { getMyProfile } from '../../utils/api'
+
 Page({
   data: {
-    // TODO: 替换为接口数据（患者姓名、手机号、性别，登录后存入 globalData）
-    name: '王女士',
-    phoneMask: '138****0000',
+    name: '—',
+    phoneMask: '—',
     gender: '女', // 男性时隐藏"孕产情况"入口
+  },
+  onLoad() {
+    getMyProfile()
+      .then((profile) => {
+        this.setData({
+          name: profile.name || '—',
+          phoneMask: profile.phoneMask || '—',
+          gender: profile.gender || '女',
+        })
+      })
+      .catch(() => {
+        // 错误已由 request 层统一提示
+      })
   },
   goBasicInfo() {
     wx.navigateTo({ url: '/pages/basic-info/basic-info' })

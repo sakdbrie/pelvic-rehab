@@ -14,7 +14,7 @@
         <view
           wx:for="{{cats}}"
           wx:key="id"
-          class="tm-cat {{sel === item.id ? 'on' : ''}}"
+          class="tm-cat {{sel[tab] === item.id ? 'on' : ''}}"
           bindtap="switchCat"
           data-id="{{item.id}}"
         >{{item.name}}</view>
@@ -25,17 +25,17 @@
           <view class="tm-empty">分类「{{cur.name}}」下暂无内容</view>
         </block>
         <block wx:else>
-          <view class="row" wx:for="{{cur.items}}" wx:key="name">
+          <view class="row" wx:for="{{cur.items}}" wx:key="id">
             <view class="grow">
               <view class="tm-item-name">{{item.name}}</view>
               <view class="s">{{item.sub}}</view>
             </view>
-            <view class="btn sm" bindtap="goEdit" data-name="{{item.name}}">编辑</view>
+            <view class="btn sm" bindtap="goEdit" data-id="{{item.id}}">编辑</view>
           </view>
         </block>
         <view class="tm-actions">
           <view class="btn2" bindtap="openDelModal">删 除</view>
-          <view class="btn" bindtap="goEdit">上 传</view>
+          <view class="btn" bindtap="goUpload">上 传</view>
         </view>
       </view>
     </view>

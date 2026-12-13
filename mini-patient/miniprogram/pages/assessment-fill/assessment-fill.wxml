@@ -14,19 +14,19 @@
           <view class="q-text">{{item.text}}</view>
           <view class="dd">
             <view class="inp" data-id="{{item.id}}" bindtap="toggleQuestion">
-              <text>{{item.answer}}</text>
+              <text class="{{item.answer == null ? 'ph-color' : ''}}">{{item.answerText || '请选择'}}</text>
               <text class="arw">▾</text>
             </view>
             <view class="dd-menu" wx:if="{{item.open}}">
               <view
-                class="dd-opt {{opt === item.answer ? 'on' : ''}}"
-                wx:for="{{options}}"
+                class="dd-opt {{opt.id === item.answer ? 'on' : ''}}"
+                wx:for="{{item.options}}"
                 wx:for-item="opt"
-                wx:key="*this"
+                wx:key="id"
                 data-id="{{item.id}}"
-                data-val="{{opt}}"
+                data-val="{{opt.id}}"
                 bindtap="pickAnswer"
-              >{{opt}}</view>
+              >{{opt.text}}</view>
             </view>
           </view>
         </view>

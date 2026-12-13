@@ -14,7 +14,7 @@
           <view class="row-t">{{item.title}}</view>
           <view class="s">{{item.sub}}</view>
         </view>
-        <view class="btn sm" data-scale="{{item.scale}}" bindtap="onContinue">继续填写</view>
+        <view class="btn sm" data-scaleid="{{item.scaleId}}" data-id="{{item.id}}" bindtap="onContinue">继续填写</view>
       </view>
     </view>
   </view>

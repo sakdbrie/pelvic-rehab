@@ -59,12 +59,14 @@
       </view>
 
       <view class="cap" style="padding:0">选择预约时段</view>
+      <view class="tipbox" wx:if="{{!dateOpen}}">该日期未开放预约（工作日或医生手动开放的日期可预约）</view>
       <view class="chips">
         <view
           class="chip {{item.dis ? 'dis' : ''}} {{item.time === selectedSlot ? 'on' : ''}}"
           wx:for="{{slots}}"
           wx:key="time"
           data-time="{{item.time}}"
+          data-start="{{item.start}}"
           data-dis="{{item.dis}}"
           bindtap="pickSlot"
         >{{item.time}}</view>

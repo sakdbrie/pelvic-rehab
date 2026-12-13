@@ -1,6 +1,5 @@
 {
   "pages": [
-    "pages/role-select/role-select",
     "pages/login/login",
     "pages/personal-info/personal-info",
     "pages/home/home",

@@ -228,7 +228,6 @@
             <view class="grow">
               <view>{{item.title}}</view>
               <view class="s">{{item.sub}}</view>
-              <view class="s pd-appt-count">累计预约 {{item.count}} 次</view>
             </view>
             <view class="pd-verify-btn {{item.done ? 'done' : ''}}" bindtap="verifyAppt" data-index="{{index}}">{{item.done ? '已核销' : '核销'}}</view>
           </view>

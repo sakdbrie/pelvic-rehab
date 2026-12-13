@@ -1,9 +1,11 @@
 // 原型图：11 训练内容（患者端）
-// 行为依据：功能文档 11（视频完整播放完即视为打卡成功，不需要上传照片；返回→10 训练打卡）
+// 行为依据：功能文档 11（视频完整播放完即视为打卡成功；返回→10 训练打卡）
+// 决策：真实视频播放"先不执行"，保留 mock 播放器；播放完成调用打卡接口
+import { reportVideoWatched } from '../../utils/api'
+
 Page({
   data: {
-    // TODO: 替换为接口数据 utils/api.ts getTrainingDayContents / reportVideoWatched
-    // 当前 mock 由 10 训练打卡页点击的训练项传入（原型标注"该页面待设计"）
+    contentId: 0,
     mediaName: '训练名称',
     mediaSub: '语音视频 · 跟练模式',
     metaCat: '—',
@@ -20,6 +22,7 @@ Page({
   _timer: null as number | null,
   onLoad(query: Record<string, string | undefined>) {
     if (query.name) this.setData({ mediaName: decodeURIComponent(query.name) })
+    if (query.contentId) this.setData({ contentId: Number(query.contentId) })
     if (query.desc) this.setData({ desc: decodeURIComponent(query.desc), note: '请在专业指导下按动作要领完成训练' })
   },
   onUnload() {
@@ -34,7 +37,7 @@ Page({
       this.setData({ playing: false })
       return
     }
-    // TODO: 真实视频播放（video 组件 + COS 视频地址）；完整播放完调用 reportVideoWatched 记为打卡成功
+    // TODO: 真实视频播放（video 组件 + COS 视频地址，开发方案 3.7 ER 增量 #1）——决策"先不执行"
     this.setData({ playing: true })
     let seconds = 0
     this._timer = setInterval(() => {
@@ -45,8 +48,14 @@ Page({
       if (seconds >= 180) {
         this.stopTimer()
         this.setData({ playing: false, progress: 100 })
-        // TODO: 联调后端接口 utils/api.ts reportVideoWatched(contentId)（完整播放即打卡成功）
-        wx.showToast({ title: '打卡成功', icon: 'success' })
+        // 完整播放即打卡成功（有真实内容ID时调后端；mock 播放器阶段跳过）
+        if (this.data.contentId > 0) {
+          reportVideoWatched(this.data.contentId)
+            .then(() => wx.showToast({ title: '打卡成功', icon: 'success' }))
+            .catch(() => {})
+        } else {
+          wx.showToast({ title: '打卡成功', icon: 'success' })
+        }
       }
     }, 1000) as unknown as number
   },

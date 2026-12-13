@@ -1,12 +1,29 @@
 // 原型图：22 医生工作台（医生端）
-// TODO: 联调后端接口 utils/api.ts getWorkbenchSummary（医生信息、未读消息数量）
-// mock 数据：
-// TODO: 替换为接口数据
-const MOCK_UNREAD = 3
+// 行为依据：功能文档 22（七个功能入口 + 消息未读数量角标）
+import { getWorkbenchSummary } from '../../utils/api'
 
 Page({
   data: {
-    unread: MOCK_UNREAD,
+    unread: 0,
+    doctorName: '',
+    doctorDept: '',
+  },
+  onLoad() {
+    this.loadSummary()
+  },
+  onShow() {
+    this.loadSummary()
+  },
+  loadSummary() {
+    getWorkbenchSummary()
+      .then((resp) => {
+        this.setData({
+          doctorName: resp.doctorName || '医生',
+          doctorDept: resp.department || '',
+          unread: resp.unread || 0,
+        })
+      })
+      .catch(() => {}) // 未登录态静默失败
   },
   goTrainingManage() {
     wx.navigateTo({ url: '/pages/training-manage/training-manage' })

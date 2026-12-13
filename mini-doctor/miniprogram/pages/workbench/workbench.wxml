@@ -5,8 +5,9 @@
     <view class="ph"></view>
   </view>
   <view class="ct">
-    <view class="hello wb-hello">你好，刘医生</view>
-    <view class="sub">康复医学科 · 东津院区</view>
+    <view class="hello wb-hello">你好，{{doctorName}}</view>
+    <view class="sub" wx:if="{{doctorDept}}">{{doctorDept}} · 东津院区</view>
+    <view class="sub" wx:else>康复医学科 · 东津院区</view>
     <view class="grid2">
       <view class="entry2" bindtap="goTrainingManage">
         <text class="ic">🎬</text>

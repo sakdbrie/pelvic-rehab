@@ -6,14 +6,16 @@
   </view>
   <view class="ct">
     <view class="btn2" bindtap="goNew">+ 新增量表</view>
-    <view class="cap">全部量表（16）</view>
+    <view class="cap">全部量表（{{scales.length}}）</view>
     <view class="rows">
-      <view class="row" wx:for="{{scales}}" wx:key="name">
+      <view class="row" wx:for="{{scales}}" wx:key="id">
         <view class="grow">
           <view class="am-name">{{item.name}}</view>
+          <view class="s" wx:if="{{item.questionCount > 0}}">共 {{item.questionCount}} 题</view>
         </view>
-        <view class="btn sm" bindtap="goEdit" data-index="{{index}}">编辑</view>
+        <view class="btn sm" bindtap="goEdit" data-id="{{item.id}}">编辑</view>
       </view>
     </view>
+    <view wx:if="{{!loading && scales.length === 0}}" class="tip" style="text-align:center">暂无量表，点击上方新增</view>
   </view>
 </view>

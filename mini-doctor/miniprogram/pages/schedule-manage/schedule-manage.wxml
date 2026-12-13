@@ -41,11 +41,11 @@
             <view>{{item.name}} · {{item.item}}</view>
             <view class="s">{{item.time}} · {{item.loc}}</view>
           </view>
-          <view class="sm-verify-btn {{item.done ? 'done' : ''}}" bindtap="verifyRow" data-index="{{index}}">{{item.done ? '已核销' : '核销'}}</view>
+          <view class="sm-verify-btn {{item.done ? 'done' : ''}}" bindtap="verifyRow" data-id="{{item.id}}">{{item.done ? '已核销' : '核销'}}</view>
         </view>
       </view>
-      <view class="tip sm-empty" wx:if="{{dayAppts.length === 0}}">{{isRest ? '今日无安排' : '今日暂无预约'}}</view>
-      <view class="btn2" wx:if="{{isRest}}" bindtap="openOpenModal">手动开放预约权限</view>
+      <view class="tip sm-empty" wx:if="{{dayAppts.length === 0}}">{{!isOpen ? '今日无安排' : '今日暂无预约'}}</view>
+      <view class="btn2" wx:if="{{!isOpen}}" bindtap="openOpenModal">手动开放预约权限</view>
     </view>
 
     <!-- 手动开放预约权限确认弹窗 -->

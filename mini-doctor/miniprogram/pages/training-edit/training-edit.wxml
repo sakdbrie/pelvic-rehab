@@ -22,7 +22,7 @@
 
     <!-- 元信息（显示态） -->
     <view class="te-meta" wx:if="{{!edit}}">
-      <view class="te-mi te-mi-big"><view class="v">{{data.module}}</view><view class="k">所属模块</view></view>
+      <view class="te-mi te-mi-big"><view class="v">{{data.moduleLabel}}</view><view class="k">所属模块</view></view>
       <view class="te-mi"><view class="v">{{data.form}}</view><view class="k">训练形式</view></view>
       <view class="te-mi"><view class="v">{{data.duration}}</view><view class="k">建议时长</view></view>
     </view>
@@ -31,20 +31,25 @@
     <view class="card" wx:if="{{edit}}">
       <view class="te-fields">
         <view class="te-field">
+          <text class="te-lb">训练名称</text>
+          <input class="inp" value="{{data.title}}" bindinput="onTitleInput" placeholder="请输入训练名称" />
+        </view>
+        <view class="te-field">
           <text class="te-lb">所属模块</text>
           <view class="dd" bindtap="toggleModuleDd">
             <view class="inp">
-              <text class="dd-val">{{data.module}}</text>
+              <text class="dd-val">{{data.moduleLabel}}</text>
               <text class="arw">▾</text>
             </view>
             <view class="dd-menu" wx:if="{{moduleDdOpen}}">
               <view
                 wx:for="{{moduleOptions}}"
-                wx:key="*this"
-                class="dd-opt {{data.module === item ? 'on' : ''}}"
+                wx:key="id"
+                class="dd-opt {{selectedCategoryId === item.id ? 'on' : ''}}"
                 bindtap="pickModule"
-                data-val="{{item}}"
-              >{{item}}</view>
+                data-id="{{item.id}}"
+                data-label="{{item.label}}"
+              >{{item.label}}</view>
             </view>
           </view>
         </view>
@@ -66,6 +71,10 @@
             </view>
           </view>
         </view>
+        <view class="te-field">
+          <text class="te-lb">建议时长（分:秒）</text>
+          <input class="inp" value="{{data.duration}}" bindinput="onDurationInput" placeholder="如 03:00" />
+        </view>
       </view>
     </view>
 
@@ -81,12 +90,6 @@
     <!-- 动作要领 -->
     <view class="card">
       <view class="cap">动作要领</view>
-      <block wx:if="{{!edit}}">
-        <view class="te-point" wx:for="{{data.points}}" wx:key="*this">
-          <view class="te-ix">{{index + 1}}</view>
-          <view class="te-tx">{{item}}</view>
-        </view>
-      </block>
       <view class="te-field" wx:else>
         <textarea class="txt te-textarea" value="{{pointsInput}}" bindinput="onPointsInput" placeholder="每行一条动作要领，如：&#10;缓慢收紧盆底肌，保持 5 秒&#10;缓慢放松，同样保持 5 秒"></textarea>
         <view class="te-hint">每行一条，保存后自动按行拆分</view>

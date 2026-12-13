@@ -1,5 +1,7 @@
 // 原型图：02 个人信息页（患者端）
-// 行为依据：功能文档 02（必填信息校验；保存→新增患者→跳转 03 首页）
+// 行为依据：功能文档 02（必填信息校验；保存→新增患者→跳转 03 首页）；已建档则直接进首页
+import { getMyProfile, savePersonalInfo } from '../../utils/api'
+
 const YEARS: string[] = []
 for (let y = 2026; y >= 1926; y--) YEARS.push(String(y))
 const MONTHS: string[] = []
@@ -7,8 +9,7 @@ for (let m = 1; m <= 12; m++) MONTHS.push(m < 10 ? '0' + m : String(m))
 
 Page({
   data: {
-    // TODO: 替换为接口数据（登录手机号等）
-    name: '王丽',
+    name: '',
     gender: '女',
     genderOpen: false,
     genderOptions: ['男', '女'],
@@ -21,11 +22,11 @@ Page({
     day: '15',
     dayOpen: false,
     days: [] as string[],
-    phoneMask: '138****0000', // 联系方式只读展示，不可修改
-    height: '162',
-    weight: '55',
+    phoneMask: '—', // 联系方式只读展示，不可修改
+    height: '',
+    weight: '',
     hospitalNo: '',
-    exercise: '每周跑步 3 次，瑜伽 2 次（示例）',
+    exercise: '',
     marriage: '已婚',
     marriageOpen: false,
     marriageOptions: ['已婚', '未婚', '离婚', '丧偶'],
@@ -35,9 +36,18 @@ Page({
     job: '全职类工作',
     jobOpen: false,
     jobOptions: ['全职类工作', '兼职类工作', '待业', '退休', '因身体状况糟糕无法工作', '学生'],
+    saving: false,
   },
   onLoad() {
     this.rebuildDays()
+    // 已建档的患者直接进首页（功能文档 02：返回 01 无需重新登录）
+    getMyProfile()
+      .then((profile) => {
+        this.setData({ phoneMask: profile.phoneMask || '—' })
+      })
+      .catch(() => {
+        // 尚未建档：停留在本页填写（404 错误已由 request 层静默处理）
+      })
   },
   rebuildDays() {
     const y = Number(this.data.year)
@@ -66,12 +76,31 @@ Page({
     this.setData({ [key]: e.detail.value } as any)
   },
   onSave() {
-    const { name, gender, year, month, day } = this.data
+    const { name, gender, year, month, day, height, weight, hospitalNo, exercise, marriage, education, job } = this.data
     // 必填信息校验：姓名、性别、出生年月日（联系方式不可修改，默认已有）
     if (!name) { wx.showToast({ title: '请输入姓名', icon: 'none' }); return }
-    // TODO: 联调后端接口 utils/api.ts savePersonalInfo（根据性别新增患者数据）
-    console.log('save personal info', { name, gender, birthday: `${year}-${month}-${day}` })
-    wx.reLaunch({ url: '/pages/home/home' })
+    this.setData({ saving: true })
+    savePersonalInfo({
+      name,
+      gender,
+      birthday: `${year}-${month}-${day}`,
+      height: height === '' ? null : Number(height),
+      weight: weight === '' ? null : Number(weight),
+      hospitalNo,
+      exercise,
+      marriage,
+      education,
+      job,
+    })
+      .then(() => {
+        wx.reLaunch({ url: '/pages/home/home' })
+      })
+      .catch(() => {
+        // 错误已由 request 层统一提示
+      })
+      .finally(() => {
+        this.setData({ saving: false })
+      })
   },
   onBack() {
     wx.redirectTo({ url: '/pages/login/login' })

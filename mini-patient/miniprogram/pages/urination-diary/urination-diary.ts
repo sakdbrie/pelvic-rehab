@@ -1,5 +1,7 @@
 // 原型图：04-1 数据日记页面（患者端，title=1 排尿日记）
 // 行为依据：功能文档 04 title=1（提交→新增记录→跳转 06 历史记录详情；返回→03 首页）
+import { submitUrinationRecord } from '../../utils/api'
+
 const YEARS: string[] = []
 for (let y = 2026; y >= 1926; y--) YEARS.push(String(y))
 const MONTHS: string[] = []
@@ -18,11 +20,12 @@ Page({
     hour: '08', hourOpen: false, hours: HOURS,
     minute: '30', minuteOpen: false, minutes: MINUTES,
     // 表单字段
-    water: '250',      // 进水量(ml)
-    leak: '0',         // 漏尿量(ml)
-    urine: '300',      // 自排尿量(ml)
-    catheter: '150',   // 导尿量(ml)
-    remark: '',        // 其他描述
+    water: '',      // 进水量(ml)
+    leak: '',       // 漏尿量(ml)
+    urine: '',      // 自排尿量(ml)
+    catheter: '',   // 导尿量(ml)
+    remark: '',     // 其他描述
+    submitting: false,
   },
   onLoad() {
     this.rebuildDays()
@@ -50,14 +53,24 @@ Page({
   },
   onSubmit() {
     const { year, month, day, hour, minute, water, leak, urine, catheter, remark } = this.data
-    // TODO: 联调后端接口 utils/api.ts submitUrinationRecord（新增排尿记录；异常数据按 alert_rule 预警，开发方案 3.9）
-    const record = {
+    this.setData({ submitting: true })
+    submitUrinationRecord({
       time: `${year}-${month}-${day} ${hour}:${minute}`,
-      water: Number(water), leak: Number(leak), urine: Number(urine),
-      catheter: Number(catheter), remark,
-    }
-    console.log('submit urination record', record)
-    wx.navigateTo({ url: `/pages/history-detail/history-detail?type=urine&data=${encodeURIComponent(JSON.stringify(record))}` })
+      water: water === '' ? null : Number(water),
+      leak: leak === '' ? null : Number(leak),
+      urine: urine === '' ? null : Number(urine),
+      catheter: catheter === '' ? null : Number(catheter),
+      remark,
+    })
+      .then((recordId) => {
+        wx.redirectTo({ url: `/pages/history-detail/history-detail?id=${recordId}&type=urine` })
+      })
+      .catch(() => {
+        // 错误已由 request 层统一提示
+      })
+      .finally(() => {
+        this.setData({ submitting: false })
+      })
   },
   onBack() {
     wx.redirectTo({ url: '/pages/home/home' })

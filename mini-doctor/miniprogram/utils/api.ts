@@ -1,160 +1,199 @@
-// 接口层骨架：按后端业务模块分组的接口函数（路径遵循 /api/doctor/v1/**，开发方案 3.6）
-// 后端对应模块尚未实现（module-training/assessment/appointment/notify/inventory 等，开发方案 3.10 批次），
-// 页面当前使用本地 mock 数据（标注 // TODO: 替换为接口数据），本文件的函数全部待联调。
+// 接口层：医生端全部接口函数（路径遵循 /api/doctor/v1/**，后端已实现，见 docs/后端实现逻辑-小程序医生端.md）
 import { request } from './request'
 
-// ---------- 医生登录（21 页：姓名+科室+医生ID 校验） ----------
-export interface DoctorLoginResp {
-  accessToken: string
-  doctorId: string
-  name: string
-  department: string
+// ---------- 医生登录（21 页） ----------
+export interface MiniLoginResp {
+  needBind: boolean
+  bindToken?: string
+  accessToken?: string
+  refreshToken?: string
+  expiresIn?: number
+  account?: { accountId: number; nickname: string }
+  user?: { userId: string; roleCode: string; roleName: string; permissions: string[] }
+  hasPatientProfile?: boolean
 }
-export function doctorLogin(data: { name: string; department: string; doctorId: string }) {
-  // TODO: 联调后端接口 POST /doctor/v1/auth/login（校验与后台 doctor 表一致，开发方案 4.2）
-  return request<DoctorLoginResp>({ path: '/auth/login', method: 'POST', data, needAuth: false })
+
+/** 微信登录：已绑定→token；未绑定→needBind+bindToken（开发方案 3.5） */
+export function wechatLogin(code: string) {
+  return request<MiniLoginResp>({ path: '/auth/wechat/login', method: 'POST', data: { code }, needAuth: false })
+}
+
+/** 医生信息校验登录（功能文档 21：姓名+科室+医生ID 与后台一致后绑定微信身份并登录） */
+export function doctorLogin(data: { name: string; department: string; doctorId: string; code: string }) {
+  return request<MiniLoginResp>({ path: '/auth/login', method: 'POST', data, needAuth: false })
 }
 
 // ---------- 工作台（22 页） ----------
+export interface WorkbenchSummary { doctorName: string; department: string; unread: number }
+
 export function getWorkbenchSummary() {
-  // TODO: 联调后端接口 GET /doctor/v1/workbench/summary（含未读消息数量）
-  return request<unknown>({ path: '/workbench/summary' })
+  // 后端接口 GET /doctor/v1/workbench/summary（医生姓名、科室、未读消息数）
+  return request<WorkbenchSummary>({ path: '/workbench/summary' })
 }
 
 // ---------- 训练内容管理（23/24 页，module-training） ----------
+export interface TrainingContentBrief { id: number; name: string; form: string; durationSeconds: number; published: boolean }
+export interface TrainingCategoryGroup { id: number; name: string; contents: TrainingContentBrief[] }
+export interface TrainingModuleGroup { module: string; categories: TrainingCategoryGroup[] }
+export interface TrainingContentDetail { id: number; categoryId: number; categoryName: string; name: string; form: string; durationSeconds: number; description: string }
+
 export function getTrainingCategories() {
-  // TODO: 联调后端接口 GET /doctor/v1/training/categories（23 训练分类与计划列表）
-  return request<unknown>({ path: '/training/categories' })
+  // 后端接口 GET /doctor/v1/training/categories（含未发布，编辑回显用）
+  return request<{ modules: TrainingModuleGroup[] }>({ path: '/training/categories' })
 }
-export function createTrainingCategory(data: unknown) {
-  // TODO: 联调后端接口 POST /doctor/v1/training/categories（23 新增分类）
-  return request<void>({ path: '/training/categories', method: 'POST', data })
+export function createTrainingCategory(data: { name: string; module: string }) {
+  return request<number>({ path: '/training/categories', method: 'POST', data })
 }
-export function deleteTrainingCategory(categoryId: string) {
-  // TODO: 联调后端接口 DELETE /doctor/v1/training/categories/{categoryId}（23 删除分类）
+export function deleteTrainingCategory(categoryId: number) {
   return request<void>({ path: `/training/categories/${categoryId}`, method: 'DELETE' })
 }
-export function getTrainingContent(contentId: string) {
-  // TODO: 联调后端接口 GET /doctor/v1/training/contents/{contentId}（24 编辑回显）
-  return request<unknown>({ path: `/training/contents/${contentId}` })
+export function getTrainingContent(contentId: number) {
+  return request<TrainingContentDetail>({ path: `/training/contents/${contentId}` })
 }
-export function saveTrainingContent(data: unknown) {
-  // TODO: 联调后端接口 POST/PUT /doctor/v1/training/contents（24 编辑保存）
-  return request<void>({ path: '/training/contents', method: 'POST', data })
+export function saveTrainingContent(data: { categoryId: number; name: string; form: string; durationSeconds: number; description: string }) {
+  return request<number>({ path: '/training/contents', method: 'POST', data })
 }
-export function deleteTrainingContent(contentId: string) {
-  // TODO: 联调后端接口 DELETE /doctor/v1/training/contents/{contentId}（24 删除训练内容）
+export function updateTrainingContent(contentId: number, data: { categoryId: number; name: string; form: string; durationSeconds: number; description: string }) {
+  return request<void>({ path: `/training/contents/${contentId}`, method: 'PUT', data })
+}
+export function deleteTrainingContent(contentId: number) {
   return request<void>({ path: `/training/contents/${contentId}`, method: 'DELETE' })
 }
 
 // ---------- 量表管理（25/26 页，module-assessment） ----------
+export interface ScaleManageRow { id: number; name: string; code: string; status: string; questionCount: number; createTime: string }
+export interface ScaleOption { id?: number; text: string; score: number }
+export interface ScaleQuestion { id?: number; title: string; type?: string; required?: boolean; options: ScaleOption[] }
+export interface ScaleManageDetail { id: number; name: string; code: string; description: string; scoringNote: string; questions: ScaleQuestion[] }
+
 export function getScaleManageList() {
-  // TODO: 联调后端接口 GET /doctor/v1/assessment/scales（25 全部量表）
-  return request<unknown>({ path: '/assessment/scales' })
+  return request<ScaleManageRow[]>({ path: '/assessment/scales' })
 }
-export function getScaleManageDetail(scaleId: string) {
-  // TODO: 联调后端接口 GET /doctor/v1/assessment/scales/{scaleId}（26-1 编辑回显）
-  return request<unknown>({ path: `/assessment/scales/${scaleId}` })
+export function getScaleManageDetail(scaleId: number) {
+  return request<ScaleManageDetail>({ path: `/assessment/scales/${scaleId}` })
 }
-export function saveScale(data: unknown) {
-  // TODO: 联调后端接口 POST /doctor/v1/assessment/scales（26-2 新建量表）
-  return request<unknown>({ path: '/assessment/scales', method: 'POST', data })
+export function saveScale(data: { name: string; description: string; questions: ScaleQuestion[] }) {
+  return request<{ scaleId?: number; id?: number }>({ path: '/assessment/scales', method: 'POST', data })
 }
-export function updateScale(scaleId: string, data: unknown) {
-  // TODO: 联调后端接口 PUT /doctor/v1/assessment/scales/{scaleId}（26-1 修改量表：题目/选项增删改）
+export function updateScale(scaleId: number, data: { name: string; description: string; questions: ScaleQuestion[] }) {
   return request<void>({ path: `/assessment/scales/${scaleId}`, method: 'PUT', data })
 }
-export function deleteScale(scaleId: string) {
-  // TODO: 联调后端接口 DELETE /doctor/v1/assessment/scales/{scaleId}（26 删除量表）
+export function deleteScale(scaleId: number) {
   return request<void>({ path: `/assessment/scales/${scaleId}`, method: 'DELETE' })
 }
 
-// ---------- 患者管理（27/28 页，module-patient 扩展） ----------
-export function searchPatients(params: unknown) {
-  // TODO: 联调后端接口 GET /doctor/v1/patients（27 患者列表/查询）
-  return request<unknown>({ path: '/patients', data: params })
+// ---------- 患者管理（27/28 页） ----------
+export interface PatientRow { id: number; name: string; patientNo: string; gender: string; phoneMask: string }
+export interface PatientInfoLine { k: string; v: string }
+export interface PatientDetail {
+  patientId: number
+  name: string
+  phoneMask: string
+  basic: PatientInfoLine[]
+  history: PatientInfoLine[]
+  pregnancy: PatientInfoLine[]
 }
-export function getPatientDetail(patientId: string) {
-  // TODO: 联调后端接口 GET /doctor/v1/patients/{patientId}（28 基本信息）
-  return request<unknown>({ path: `/patients/${patientId}` })
+export interface PatientStats { days: number; count: number; streak: number }
+export interface PatientCheckinRow { time: string; title: string; form: string; tag: string }
+export interface PatientApptRow { id: number; date: string; type: string; itemName: string; slotTime: string; area: string; status: string }
+
+export function searchPatients(name?: string) {
+  // 后端接口 GET /doctor/v1/patients?name=（患者列表/按姓名查询）
+  return request<PatientRow[]>({ path: '/patients', data: name ? { name } : undefined })
 }
-export function getPatientCheckins(patientId: string, params: unknown) {
-  // TODO: 联调后端接口 GET /doctor/v1/patients/{patientId}/checkins（28 打卡记录，按日期）
-  return request<unknown>({ path: `/patients/${patientId}/checkins`, data: params })
+export function getPatientDetail(patientId: number) {
+  // 后端接口 GET /doctor/v1/patients/{patientId}（基本信息三组 k/v 行）
+  return request<PatientDetail>({ path: `/patients/${patientId}` })
 }
-export function getPatientBladderRecords(patientId: string, params: unknown) {
-  // TODO: 联调后端接口 GET /doctor/v1/patients/{patientId}/bladder-records（28 膀胱监测：排尿/排便记录+筛选）
-  return request<unknown>({ path: `/patients/${patientId}/bladder-records`, data: params })
+export function getPatientStats(patientId: number) {
+  // 后端接口 GET /doctor/v1/patients/{patientId}/stats（打卡统计）
+  return request<PatientStats>({ path: `/patients/${patientId}/stats` })
 }
-export function getPatientAppointments(patientId: string, params: unknown) {
-  // TODO: 联调后端接口 GET /doctor/v1/patients/{patientId}/appointments（28 预约记录+筛选）
-  return request<unknown>({ path: `/patients/${patientId}/appointments`, data: params })
+export function getPatientCheckinDates(patientId: number, year: number, month: number) {
+  // 后端接口 GET /doctor/v1/patients/{patientId}/checkin-dates?year=&month=（日历标记）
+  return request<string[]>({ path: `/patients/${patientId}/checkin-dates`, data: { year, month } })
 }
-export function getPatientStats(patientId: string) {
-  // TODO: 联调后端接口 GET /doctor/v1/patients/{patientId}/stats（28 打卡统计+近7日膀胱概览）
-  return request<unknown>({ path: `/patients/${patientId}/stats` })
+export function getPatientCheckins(patientId: number, date: string) {
+  // 后端接口 GET /doctor/v1/patients/{patientId}/checkins?date=（当日打卡记录）
+  return request<PatientCheckinRow[]>({ path: `/patients/${patientId}/checkins`, data: { date } })
 }
-export function verifyAppointment(appointmentId: string, qrToken: string) {
-  // TODO: 联调后端接口 POST /doctor/v1/appointments/{appointmentId}/verify（28 扫码核销）
+export function getPatientAppointments(patientId: number, params: { date?: string; type?: string; area?: string }) {
+  // 后端接口 GET /doctor/v1/patients/{patientId}/appointments（预约记录，status 为 待就诊/已核销）
+  return request<PatientApptRow[]>({ path: `/patients/${patientId}/appointments`, data: params })
+}
+export function getPatientBladderRecords(patientId: number, params: { date?: string; type?: string; status?: string }) {
+  // 已实现：GET /doctor/v1/patients/{patientId}/bladder-records
+  return request<BladderRecordRow[]>({ path: `/patients/${patientId}/bladder-records`, data: params })
+}
+export interface BladderRecordRow {
+  recordId: number
+  type: 'urine' | 'stool'
+  time: string
+  water?: number
+  urine?: number
+  leak?: number
+  catheter?: number
+  stoolType?: string
+  speed?: string
+  amount?: string
+  abnormal?: boolean
+}
+export function verifyAppointment(appointmentId: number, qrToken: string) {
+  // 已实现：POST /doctor/v1/appointments/{appointmentId}/verify（按 预约二维码令牌哈希 校验）
   return request<void>({ path: `/appointments/${appointmentId}/verify`, method: 'POST', data: { qrToken } })
+}
+export function verifyByToken(qrToken: string) {
+  // 已实现：POST /doctor/v1/appointments/verify-by-token（按令牌核销，29 页扫码无预约上下文场景）
+  return request<void>({ path: '/appointments/verify-by-token', method: 'POST', data: { qrToken } })
 }
 
 // ---------- 排班管理（29 页，module-appointment） ----------
+export interface ScheduleAppt { appointmentId: number; name: string; item: string; time: string; loc: string; done: boolean }
+export interface ScheduleDay { date: string; open: boolean; appointments: ScheduleAppt[] }
+
 export function getScheduleByDate(date: string) {
-  // TODO: 联调后端接口 GET /doctor/v1/schedule?date=xxx（29 某日预约记录）
-  return request<unknown>({ path: '/schedule', data: { date } })
+  return request<ScheduleDay>({ path: '/schedule', data: { date } })
 }
 export function openAppointmentDay(date: string) {
-  // TODO: 联调后端接口 POST /doctor/v1/schedule/open-day（29 手动开放预约权限）
   return request<void>({ path: '/schedule/open-day', method: 'POST', data: { date } })
 }
 
 // ---------- 预约管理（30/31 页，module-appointment） ----------
+export interface DoctorApptItem { id: number; name: string; durationMinutes: number; reservationType: string; capacity: number; enabled: boolean }
+export interface DoctorApptCategory { categoryId: number; name: string; items: DoctorApptItem[] }
+export interface ApptItemDetail { id: number; categoryId: number; categoryName: string; name: string; durationMinutes: number; description: string; reservationType: string; capacity: number; enabled: boolean }
+
 export function getAppointmentItemCategories() {
-  // TODO: 联调后端接口 GET /doctor/v1/appointment/items（30 项目分类与项目列表）
-  return request<unknown>({ path: '/appointment/items' })
+  return request<DoctorApptCategory[]>({ path: '/appointment/item-categories' })
 }
-export function createAppointmentItemCategory(data: unknown) {
-  // TODO: 联调后端接口 POST /doctor/v1/appointment/item-categories（30 新增分类）
-  return request<void>({ path: '/appointment/item-categories', method: 'POST', data })
+export function createAppointmentItemCategory(data: { name: string }) {
+  return request<number>({ path: '/appointment/item-categories', method: 'POST', data })
 }
-export function deleteAppointmentItemCategory(categoryId: string) {
-  // TODO: 联调后端接口 DELETE /doctor/v1/appointment/item-categories/{categoryId}（30 删除分类及项目）
+export function deleteAppointmentItemCategory(categoryId: number) {
   return request<void>({ path: `/appointment/item-categories/${categoryId}`, method: 'DELETE' })
 }
-export function getAppointmentItemDetail(itemId: string) {
-  // TODO: 联调后端接口 GET /doctor/v1/appointment/items/{itemId}（31 编辑回显）
-  return request<unknown>({ path: `/appointment/items/${itemId}` })
+export function getAppointmentItemDetail(itemId: number) {
+  return request<ApptItemDetail>({ path: `/appointment/items/${itemId}` })
 }
-export function saveAppointmentItem(data: unknown) {
-  // TODO: 联调后端接口 POST /doctor/v1/appointment/items（31 上传/新建项目）
-  return request<void>({ path: '/appointment/items', method: 'POST', data })
+export function saveAppointmentItem(data: { categoryId: number; name: string; durationMinutes: number; description: string; reservationType: string; capacity: number }) {
+  return request<number>({ path: '/appointment/items', method: 'POST', data })
 }
-export function updateAppointmentItem(itemId: string, data: unknown) {
-  // TODO: 联调后端接口 PUT /doctor/v1/appointment/items/{itemId}（31 编辑保存）
+export function updateAppointmentItem(itemId: number, data: { categoryId: number; name: string; durationMinutes: number; description: string; reservationType: string; capacity: number }) {
   return request<void>({ path: `/appointment/items/${itemId}`, method: 'PUT', data })
 }
-export function deleteAppointmentItem(itemId: string) {
-  // TODO: 联调后端接口 DELETE /doctor/v1/appointment/items/{itemId}（31 删除项目）
+export function deleteAppointmentItem(itemId: number) {
   return request<void>({ path: `/appointment/items/${itemId}`, method: 'DELETE' })
 }
 
 // ---------- 消息提醒（32 页，module-notify） ----------
-export function getDoctorMessages(params: unknown) {
-  // TODO: 联调后端接口 GET /doctor/v1/messages（32 消息：预约/训练/异常提醒）
-  return request<unknown>({ path: '/messages', data: params })
+export interface DoctorMessageRow { id: number; type: string; content: string; tag: string; tagType: string }
+
+export function getDoctorMessages() {
+  return request<DoctorMessageRow[]>({ path: '/messages' })
 }
 export function getUnreadCount() {
-  // TODO: 联调后端接口 GET /doctor/v1/messages/unread-count（22 工作台未读数）
-  return request<unknown>({ path: '/messages/unread-count' })
+  return request<{ count: number }>({ path: '/messages/unread-count' })
 }
 
 // ---------- 物品交接（33 页，module-inventory） ----------
-export function getInventoryHandovers(params: unknown) {
-  // TODO: 联调后端接口 GET /doctor/v1/inventory/handovers（33 交接记录）
-  return request<unknown>({ path: '/inventory/handovers', data: params })
-}
-export function createInventoryHandover(data: unknown) {
-  // TODO: 联调后端接口 POST /doctor/v1/inventory/handovers（33 新建交接）
-  return request<void>({ path: '/inventory/handovers', method: 'POST', data })
-}
+// TODO: 后端未实现（原型标注"该页面待设计"），页面保持占位

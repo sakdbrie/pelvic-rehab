@@ -1,5 +1,7 @@
 // 原型图：04-2 数据日记页面（患者端，title=2 排便日记）
 // 行为依据：功能文档 04 title=2（提交→新增记录→跳转 06 历史记录详情；返回→03 首页）
+import { submitDefecationRecord } from '../../utils/api'
+
 const YEARS: string[] = []
 for (let y = 2026; y >= 1926; y--) YEARS.push(String(y))
 const MONTHS: string[] = []
@@ -25,6 +27,7 @@ Page({
     amount: '正常',
     amountOptions: ['少', '正常', '多'],
     remark: '', // 其他描述
+    submitting: false,
   },
   onLoad() {
     this.rebuildDays()
@@ -56,13 +59,23 @@ Page({
   },
   onSubmit() {
     const { year, month, day, hour, minute, stoolType, speed, amount, remark } = this.data
-    // TODO: 联调后端接口 utils/api.ts submitDefecationRecord（新增排便记录；异常数据按 alert_rule 预警）
-    const record = {
+    this.setData({ submitting: true })
+    submitDefecationRecord({
       time: `${year}-${month}-${day} ${hour}:${minute}`,
-      stoolType, speed, amount, remark,
-    }
-    console.log('submit defecation record', record)
-    wx.navigateTo({ url: `/pages/history-detail/history-detail?type=stool&data=${encodeURIComponent(JSON.stringify(record))}` })
+      stoolType,
+      speed,
+      amount,
+      remark,
+    })
+      .then((recordId) => {
+        wx.redirectTo({ url: `/pages/history-detail/history-detail?id=${recordId}&type=stool` })
+      })
+      .catch(() => {
+        // 错误已由 request 层统一提示
+      })
+      .finally(() => {
+        this.setData({ submitting: false })
+      })
   },
   onBack() {
     wx.redirectTo({ url: '/pages/home/home' })

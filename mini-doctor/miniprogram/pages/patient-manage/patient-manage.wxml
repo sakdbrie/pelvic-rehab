@@ -13,16 +13,17 @@
       </view>
     </view>
 
-    <view class="cap">全部患者（128）</view>
+    <view class="cap">全部患者（{{filtered.length}}）</view>
     <view class="rows">
-      <view class="row" wx:for="{{filtered}}" wx:key="name" bindtap="goDetail" data-index="{{index}}">
+      <view class="row" wx:for="{{filtered}}" wx:key="id" bindtap="goDetail" data-index="{{index}}">
         <text class="pm-row-avatar">👤</text>
         <view class="grow">
           <view>{{item.name}}</view>
-          <view class="s">{{item.sub}}</view>
+          <view class="s">{{item.patientNo}} · {{item.gender}} · {{item.phoneMask}}</view>
         </view>
         <text class="arw">›</text>
       </view>
     </view>
+    <view wx:if="{{!loading && filtered.length === 0}}" class="tip" style="text-align:center">暂无患者</view>
   </view>
 </view>

@@ -9,32 +9,32 @@
       <view class="apm-cats">
         <view
           wx:for="{{cats}}"
-          wx:key="id"
-          class="apm-cat {{sel === item.id ? 'on' : ''}}"
+          wx:key="categoryId"
+          class="apm-cat {{sel === item.categoryId ? 'on' : ''}}"
           bindtap="switchCat"
-          data-id="{{item.id}}"
+          data-id="{{item.categoryId}}"
         >{{item.name}}</view>
-        <view class="apm-cat add" bindtap="switchCat" data-id="__new__">+ 新增</view>
+        <view class="apm-cat add" bindtap="switchCat" data-id="-1">+ 新增</view>
       </view>
 
       <view class="apm-panel">
-        <!-- 新增分类占位 -->
-        <view class="apm-empty" wx:if="{{sel === '__new__'}}">点击“+ 新增”创建新的分类模块</view>
+        <!-- 新增分类占位（点击"+ 新增"直接弹窗，不切换面板） -->
+        <view class="apm-empty" wx:if="{{cats.length === 0}}">点击“+ 新增”创建新的分类模块</view>
 
         <!-- 分类项目列表 -->
-        <block wx:else>
-          <view class="row" wx:for="{{cur.items}}" wx:key="name" bindtap="goEdit" data-name="{{item.name}}">
+        <block wx:if="{{cur}}">
+          <view class="row" wx:for="{{cur.items}}" wx:key="id" bindtap="goEdit" data-id="{{item.id}}">
             <view class="grow">
               <view class="apm-item-name">{{item.name}}</view>
-              <view class="s">{{item.duration}}分钟 · {{cur.name}}</view>
+              <view class="s">{{item.durationMinutes}}分钟 · {{cur.name}}</view>
             </view>
-            <view class="btn sm" catchtap="goEdit" data-name="{{item.name}}">编辑</view>
+            <view class="btn sm" catchtap="goEdit" data-id="{{item.id}}">编辑</view>
             <text class="arw">›</text>
           </view>
         </block>
 
         <!-- 底部操作行：删除 + 上传 -->
-        <view class="apm-actions" wx:if="{{sel !== '__new__'}}">
+        <view class="apm-actions" wx:if="{{cur}}">
           <view class="btn2" bindtap="openDelModal">删 除</view>
           <view class="btn" bindtap="goNew">上 传</view>
         </view>

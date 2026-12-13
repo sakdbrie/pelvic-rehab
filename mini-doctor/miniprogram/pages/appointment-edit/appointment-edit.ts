@@ -1,34 +1,54 @@
 // 原型图：31 预约管理详情页面（医生端）
-// mode=edit 回显项目数据；mode=new 为空（从 30 页"上传"进入，category 由参数带入）
-// TODO: 联调后端接口 utils/api.ts getAppointmentItemDetail / saveAppointmentItem / updateAppointmentItem / deleteAppointmentItem
-interface ApItemDetail {
-  category: string
-  name: string
-  duration: string
-  desc: string
-}
-// mock 数据（与原型 31 页"盆底肌筋膜手法"一致）：
-// TODO: 替换为接口数据
-const MOCK_ITEM: ApItemDetail = {
-  category: '盆底治疗',
-  name: '盆底肌筋膜手法',
-  duration: '20',
-  desc: '主要针对产后盆底肌高张、疼痛及盆腔器官脱垂等问题，通过专业手法松解盆底肌筋膜、改善局部血液循环、缓解肌肉高张状态，从而恢复盆底肌正常张力与功能，适用于产后盆底康复、慢性盆腔疼痛等盆底功能障碍人群。',
-}
+// mode=edit 回显项目数据（api.getAppointmentItemDetail）；mode=new 为空（categoryId 由参数带入）
+import { deleteAppointmentItem, getAppointmentItemDetail, getAppointmentItemCategories, saveAppointmentItem, updateAppointmentItem } from '../../utils/api'
 
 Page({
   data: {
+    mode: 'edit' as string,
+    itemId: 0,
     editable: true,
-    item: MOCK_ITEM as ApItemDetail,
+    item: { categoryId: 0, categoryName: '', name: '', duration: '', desc: '', reservationType: '单独预约', capacity: 1 } as any,
+    categoryOptions: [] as { id: number; name: string }[],
+    categoryDdOpen: false,
+    reservationTypeOptions: ['单独预约', '可并行'],
+    reservationDdOpen: false,
     delModalVisible: false,
+    saving: false,
   },
   onLoad(query: Record<string, string>) {
-    // TODO: mode=edit 时联调 getAppointmentItemDetail 回显；当前用 mock
-    if (query.mode === 'new') {
-      this.setData({ item: { category: query.category || '', name: '', duration: '', desc: '' } })
-    } else if (query.name) {
-      this.setData({ item: { ...MOCK_ITEM, name: query.name } })
+    const mode = query.mode === 'new' ? 'new' : 'edit'
+    this.setData({ mode, itemId: Number(query.itemId) || 0 })
+    this.loadCategoryOptions()
+    if (mode === 'edit' && this.data.itemId) {
+      getAppointmentItemDetail(this.data.itemId)
+        .then((detail) => {
+          this.setData({
+            item: {
+              categoryId: detail.categoryId,
+              categoryName: detail.categoryName,
+              name: detail.name,
+              duration: String(detail.durationMinutes || ''),
+              desc: detail.description || '',
+              reservationType: detail.reservationType || '单独预约',
+              capacity: detail.capacity || 1,
+            },
+          })
+        })
+        .catch(() => {})
+    } else if (mode === 'new' && query.categoryId) {
+      this.setData({ 'item.categoryId': Number(query.categoryId) })
     }
+  },
+  loadCategoryOptions() {
+    getAppointmentItemCategories()
+      .then((cats) => {
+        const options = cats.map((c) => ({ id: c.categoryId, name: c.name }))
+        this.setData({ categoryOptions: options })
+        if (!this.data.item.categoryId && options.length) {
+          this.setData({ 'item.categoryId': options[0].id, 'item.categoryName': options[0].name })
+        }
+      })
+      .catch(() => {})
   },
   onBack() {
     wx.navigateBack()
@@ -36,14 +56,55 @@ Page({
   toggleEditable() {
     this.setData({ editable: !this.data.editable })
   },
+  toggleCategoryDd() {
+    this.setData({ categoryDdOpen: !this.data.categoryDdOpen, reservationDdOpen: false })
+  },
+  toggleReservationDd() {
+    this.setData({ reservationDdOpen: !this.data.reservationDdOpen, categoryDdOpen: false })
+  },
+  pickCategory(e: any) {
+    const { id, name } = e.currentTarget.dataset
+    this.setData({ 'item.categoryId': Number(id), 'item.categoryName': name, categoryDdOpen: false })
+  },
+  pickReservation(e: any) {
+    this.setData({ 'item.reservationType': e.currentTarget.dataset.val, reservationDdOpen: false })
+  },
   onInput(e: any) {
     const key = e.currentTarget.dataset.key
     this.setData({ [`item.${key}`]: e.detail.value })
   },
   saveItem() {
-    // TODO: 联调 saveAppointmentItem / updateAppointmentItem（功能文档 31：保存后数据库新建/修改，页面变不可编辑态）
-    this.setData({ editable: false })
-    wx.showToast({ title: '保存成功', icon: 'success' })
+    const { item, mode, itemId, saving } = this.data
+    if (saving) return
+    if (!item.name || !String(item.name).trim()) {
+      wx.showToast({ title: '请输入项目名称', icon: 'none' })
+      return
+    }
+    const duration = Number(item.duration)
+    if (!duration || duration < 1) {
+      wx.showToast({ title: '请输入治疗时长', icon: 'none' })
+      return
+    }
+    const payload = {
+      categoryId: item.categoryId,
+      name: String(item.name).trim(),
+      durationMinutes: duration,
+      description: item.desc,
+      reservationType: item.reservationType,
+      capacity: item.reservationType === '可并行' ? Number(item.capacity) || 1 : 1,
+    }
+    this.setData({ saving: true })
+    const action = mode === 'edit' && itemId
+      ? updateAppointmentItem(itemId, payload)
+      : saveAppointmentItem(payload).then(() => undefined)
+    action
+      .then(() => {
+        // 功能文档 31：保存后数据库新建/修改，页面变不可编辑态
+        this.setData({ editable: false })
+        wx.showToast({ title: '保存成功', icon: 'success' })
+      })
+      .catch(() => {})
+      .finally(() => this.setData({ saving: false }))
   },
   openDelModal() {
     this.setData({ delModalVisible: true })
@@ -52,10 +113,14 @@ Page({
     this.setData({ delModalVisible: false })
   },
   confirmDelModal() {
-    // TODO: 联调 deleteAppointmentItem（功能文档 31：确认"是"→删除当前项目并跳转【30 预约管理页面】）
-    this.setData({ delModalVisible: false })
-    wx.showToast({ title: '已删除', icon: 'none' })
-    setTimeout(() => wx.navigateBack(), 700)
+    if (!this.data.itemId) return
+    deleteAppointmentItem(this.data.itemId)
+      .then(() => {
+        this.setData({ delModalVisible: false })
+        wx.showToast({ title: '已删除', icon: 'none' })
+        setTimeout(() => wx.navigateBack(), 700)
+      })
+      .catch(() => this.setData({ delModalVisible: false }))
   },
   noop() {},
 })

@@ -1,44 +1,29 @@
 // 原型图：29 排班管理页面（医生端）
-// TODO: 联调后端接口 utils/api.ts getScheduleByDate / openAppointmentDay / verifyAppointment
-interface DayAppt { name: string; item: string; time: string; loc: string; status: string }
+// 行为依据：功能文档 29（日历选日展示当日预约；手动开放预约权限；扫码核销）
+import { getScheduleByDate, openAppointmentDay, verifyAppointment, verifyByToken } from '../../utils/api'
 
-// mock 数据（与原型 29 页脚本 p18Appts / p18RestDays 一致）：
-// TODO: 替换为接口数据
-const MOCK_APPTS: Record<string, DayAppt[]> = {
-  '2026-10-02': [
-    { name: '张伟', item: '盆底表面肌电评估', time: '14:00', loc: '北院区', status: '已核销' },
-  ],
-  '2026-10-03': [
-    { name: '王丽', item: '盆底肌筋膜手法', time: '10:00', loc: '东津院区', status: '待核销' },
-    { name: '李梅', item: '产后运动康复', time: '10:00', loc: '东津院区', status: '待核销' },
-  ],
-  '2026-10-05': [
-    { name: '陈静', item: '盆底肌筋膜手法', time: '09:30', loc: '东津院区', status: '待核销' },
-  ],
-  '2026-10-06': [
-    { name: '刘洋', item: '产后运动康复', time: '15:00', loc: '北院区', status: '待核销' },
-  ],
-}
-const MOCK_REST_DAYS = [
-  '2026-10-01', '2026-10-04', '2026-10-10', '2026-10-11',
-  '2026-10-17', '2026-10-18', '2026-10-24', '2026-10-25', '2026-10-31',
-]
 const WK = ['日', '一', '二', '三', '四', '五', '六']
 
 function pad(n: number): string { return n < 10 ? '0' + n : '' + n }
 
+interface DayAppt { id: number; name: string; item: string; time: string; loc: string; done: boolean }
+
 Page({
   data: {
-    calYear: 2026, calMonth: 10, selDate: '2026-10-03',
+    calYear: 2026, calMonth: 10, selDate: '',
     calDays: [] as { day: number; date: string; off: boolean; hasAppt: boolean }[],
     dayTitle: '',
-    dayAppts: [] as { name: string; item: string; time: string; loc: string; done: boolean }[],
-    isRest: false,
+    dayAppts: [] as DayAppt[],
+    isOpen: false,
     openModalVisible: false,
+    loading: false,
   },
   onLoad() {
+    const now = new Date()
+    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+    this.setData({ calYear: now.getFullYear(), calMonth: now.getMonth() + 1, selDate: today })
     this.renderCalendar()
-    this.renderDay()
+    this.loadDay()
   },
   onBack() {
     wx.navigateBack()
@@ -55,7 +40,7 @@ Page({
     }
     for (let day = 1; day <= daysInMon; day++) {
       const date = `${calYear}-${pad(calMonth)}-${pad(day)}`
-      calDays.push({ day, date, off: false, hasAppt: !!MOCK_APPTS[date] })
+      calDays.push({ day, date, off: false, hasAppt: false })
     }
     const tail = (7 - (calDays.length % 7)) % 7
     for (let k = 1; k <= tail; k++) {
@@ -71,45 +56,67 @@ Page({
     const m = d.getMonth() + 1
     this.setData({ calYear: y, calMonth: m, selDate: `${y}-${pad(m)}-01` })
     this.renderCalendar()
-    this.renderDay()
+    this.loadDay()
   },
   pickDay(e: any) {
-    if (e.currentTarget.dataset.off) return
+    if (e.currentTarget.dataset.off || !e.currentTarget.dataset.date) return
     this.setData({ selDate: e.currentTarget.dataset.date })
     this.renderCalendar()
-    this.renderDay()
+    this.loadDay()
   },
-  renderDay() {
-    const { selDate } = this.data
-    const p = selDate.split('-')
-    const dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]))
-    const isRest = MOCK_REST_DAYS.indexOf(selDate) !== -1
-    const dayAppts = (MOCK_APPTS[selDate] || []).map((a) => ({
-      name: a.name, item: a.item, time: a.time, loc: a.loc, done: a.status === '已核销',
-    }))
-    this.setData({
-      dayTitle: `${selDate} 周${WK[dt.getDay()]} · 工作安排`,
-      dayAppts,
-      isRest,
-    })
+  loadDay() {
+    if (!this.data.selDate) return
+    this.setData({ loading: true })
+    getScheduleByDate(this.data.selDate)
+      .then((resp) => {
+        const p = this.data.selDate.split('-')
+        const dt = new Date(Number(p[0]), Number(p[1]) - 1, Number(p[2]))
+        const appts: DayAppt[] = (resp.appointments || []).map((a) => ({
+          id: a.appointmentId,
+          name: a.name,
+          item: a.item,
+          time: a.time,
+          loc: a.loc || '—',
+          done: !!a.done,
+        }))
+        // 有预约的日期打标记点
+        const calDays = this.data.calDays.map((c) => (c.date === this.data.selDate ? { ...c, hasAppt: appts.length > 0 } : c))
+        this.setData({
+          dayTitle: `${this.data.selDate} 周${WK[dt.getDay()]} · 工作安排`,
+          dayAppts: appts,
+          isOpen: !!resp.open,
+          calDays,
+          loading: false,
+        })
+      })
+      .catch(() => this.setData({ loading: false }))
   },
   scanVerify() {
-    // 功能文档 29：扫描患者二维码核销
+    // 功能文档 29：扫描患者二维码核销（无预约上下文，按令牌核销）
     wx.scanCode({
       onlyFromCamera: true,
-      success: () => {
-        // TODO: 联调 verifyAppointment（utils/api.ts，扫描结果二维码令牌校验并核销）
-        wx.showToast({ title: '核销成功', icon: 'success' })
+      success: (res) => {
+        verifyByToken(res.result)
+          .then(() => {
+            wx.showToast({ title: '核销成功', icon: 'success' })
+            this.loadDay()
+          })
+          .catch(() => {})
       },
       fail: () => {},
     })
   },
-  verifyRow() {
+  verifyRow(e: any) {
+    const id = e.currentTarget.dataset.id
     wx.scanCode({
       onlyFromCamera: true,
-      success: () => {
-        // TODO: 联调 verifyAppointment
-        wx.showToast({ title: '核销成功', icon: 'success' })
+      success: (res) => {
+        verifyAppointment(id, res.result)
+          .then(() => {
+            wx.showToast({ title: '核销成功', icon: 'success' })
+            this.loadDay()
+          })
+          .catch(() => {})
       },
       fail: () => {},
     })
@@ -121,9 +128,14 @@ Page({
     this.setData({ openModalVisible: false })
   },
   confirmOpenModal() {
-    // TODO: 联调 openAppointmentDay（功能文档 29：确认"是"→当日预约权限打开，患者可预约）
-    this.setData({ openModalVisible: false })
-    wx.showToast({ title: '已开放预约', icon: 'success' })
+    // 功能文档 29：确认"是"→当日预约权限打开，患者可预约
+    openAppointmentDay(this.data.selDate)
+      .then(() => {
+        this.setData({ openModalVisible: false })
+        wx.showToast({ title: '已开放预约', icon: 'success' })
+        this.loadDay()
+      })
+      .catch(() => this.setData({ openModalVisible: false }))
   },
   noop() {},
 })

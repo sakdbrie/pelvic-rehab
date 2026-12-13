@@ -1,15 +1,17 @@
 // 原型图：17 基本信息（患者端）
 // 行为依据：功能文档 17（信息采集表字段；保存→修改患者数据→返回 16 个人中心）
-// TODO: 字段清单依据【女性/男性盆底信息采集表.doc】（未随仓库提供），本页按原型图可见字段实现，其余字段待确认补充
+// 决策：字段以数据库为准（患者表 + patient_health_profile 生活习惯）
+import { getMyProfile, saveBasicInfo } from '../../utils/api'
+
 const YEARS: string[] = []
 for (let y = 2026; y >= 1926; y--) YEARS.push(String(y))
 const MONTHS: string[] = []
-for (let m = 1; m <= 12; m++) MONTHS.push(String(m))
+for (let m = 1; m <= 12; m++) MONTHS.push(m < 10 ? '0' + m : String(m))
 
 Page({
   data: {
     editMode: true, // 编辑 / 只读 切换
-    name: '王丽',
+    name: '',
     gender: '女',
     genderOpen: false,
     genderOptions: ['男', '女'],
@@ -17,9 +19,9 @@ Page({
     month: '03', monthOpen: false, months: MONTHS,
     day: '15', dayOpen: false, days: [] as string[],
     age: '',          // 只读：出生年月日换算（原型未给值，占位）
-    phone: '138****0000',
-    height: '162',
-    weight: '55',
+    phone: '—',
+    height: '',
+    weight: '',
     exercise: '',
     marriage: '已婚',
     marriageOpen: false,
@@ -30,7 +32,7 @@ Page({
     job: '全职类工作',
     jobOpen: false,
     jobOptions: ['全职类工作', '兼职类工作', '待业', '退休', '因身体状况糟糕无法工作', '学生'],
-    // 生活习惯（原型：横向数字卡片，单位/频次待确认）
+    // 生活习惯（原型：横向数字卡片；单位以数据库为准：小时/支/次按数值存入，换算 TODO）
     life: [
       { name: '久坐', value: '0', unit: 'h' },
       { name: '久站', value: '0', unit: 'h' },
@@ -38,9 +40,33 @@ Page({
       { name: '抽烟', value: '0', unit: '支' },
       { name: '茶/咖啡', value: '0', unit: '杯' },
     ],
+    saving: false,
   },
   onLoad() {
     this.rebuildDays()
+    this.prefill()
+  },
+  prefill() {
+    getMyProfile()
+      .then((profile) => {
+        const birth = profile.birthYearMonth || '1994-03'
+        const parts = birth.split('-')
+        this.setData({
+          name: profile.name || '',
+          gender: profile.gender || '女',
+          year: parts[0] || '1994',
+          month: parts[1] || '03',
+          phone: profile.phoneMask || '—',
+          height: profile.heightCm != null ? String(profile.heightCm) : '',
+          weight: profile.weightKg != null ? String(profile.weightKg) : '',
+          exercise: profile.exerciseHistory || '',
+          marriage: profile.marriage || '已婚',
+          education: profile.education || '大学',
+          job: profile.job || '全职类工作',
+        })
+        this.rebuildDays()
+      })
+      .catch(() => {})
   },
   rebuildDays() {
     const max = new Date(Number(this.data.year), Number(this.data.month), 0).getDate()
@@ -73,9 +99,37 @@ Page({
     this.setData({ life })
   },
   onSave() {
-    // TODO: 联调后端接口 utils/api.ts saveBasicInfo（修改患者数据）
-    console.log('save basic info', this.data)
-    wx.navigateBack()
+    const { name, gender, year, month, day, height, weight, exercise, marriage, education, job, life } = this.data
+    const lifeVal = (n: string) => {
+      const item = life.find((l) => l.name === n)
+      const v = item ? Number(item.value) : 0
+      return v
+    }
+    this.setData({ saving: true })
+    saveBasicInfo({
+      name,
+      gender,
+      birthday: `${year}-${month}-${day}`,
+      height: height === '' ? null : Number(height),
+      weight: weight === '' ? null : Number(weight),
+      marriage,
+      education,
+      job,
+      exercise,
+      sitHours: lifeVal('久坐'),
+      standHours: lifeVal('久站'),
+      drinkCount: lifeVal('喝酒'),
+      smokeCount: lifeVal('抽烟'),
+      teaCoffeeCount: lifeVal('茶/咖啡'),
+    })
+      .then(() => {
+        wx.showToast({ title: '保存成功', icon: 'success' })
+        setTimeout(() => wx.navigateBack(), 500)
+      })
+      .catch(() => {
+        // 错误已由 request 层统一提示
+      })
+      .finally(() => this.setData({ saving: false }))
   },
   onBack() {
     wx.navigateBack()
