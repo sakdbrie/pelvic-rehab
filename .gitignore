@@ -45,3 +45,7 @@ admin-web/src/**/*.js
 application-local.yml
 
 rehab_test/reports/
+
+# ===== Docker 部署 =====
+deploy/.env
+**/project.private.config.json
