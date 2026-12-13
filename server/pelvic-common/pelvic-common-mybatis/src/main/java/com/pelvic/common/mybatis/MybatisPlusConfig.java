@@ -18,7 +18,12 @@ import org.springframework.context.annotation.Configuration;
         "com.pelvic.system.mapper",
         "com.pelvic.patient.mapper",
         "com.pelvic.doctor.mapper",
-        "com.pelvic.report.mapper"
+        "com.pelvic.report.mapper",
+        "com.pelvic.diary.mapper",
+        "com.pelvic.assessment.mapper",
+        "com.pelvic.training.mapper",
+        "com.pelvic.notify.mapper",
+        "com.pelvic.appointment.mapper"
 })
 public class MybatisPlusConfig {
 
