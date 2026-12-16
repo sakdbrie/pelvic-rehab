@@ -6,6 +6,12 @@
     <view class="ph"></view>
   </view>
   <view class="ct">
+  <view class="card mode-row">
+    <text class="mode-text">{{editMode ? '编辑模式' : '只读模式'}}</text>
+    <view class="switch {{editMode ? 'on' : ''}}" bindtap="toggleEdit">
+      <view class="switch-dot"></view>
+    </view>
+  </view>
 
     <view class="card col-gap">
       <view class="cap" style="padding:0">孕产情况</view>
@@ -49,17 +55,17 @@
 
       <view class="fld">
         <label>怀孕</label>
-        <input class="inp" type="number" value="{{pregnant}}" placeholder="0" placeholder-class="input-ph" data-key="pregnant" bindinput="onInput" />
+        <input disabled="{{!editMode}}" class="inp" type="number" value="{{pregnant}}" placeholder="0" placeholder-class="input-ph" data-key="pregnant" bindinput="onInput" />
       </view>
 
       <view class="fld">
         <label>分娩</label>
-        <input class="inp" type="number" value="{{delivery}}" placeholder="0" placeholder-class="input-ph" data-key="delivery" bindinput="onInput" />
+        <input disabled="{{!editMode}}" class="inp" type="number" value="{{delivery}}" placeholder="0" placeholder-class="input-ph" data-key="delivery" bindinput="onInput" />
       </view>
 
       <view class="fld">
         <label>流产</label>
-        <input class="inp" type="number" value="{{abort}}" placeholder="0" placeholder-class="input-ph" data-key="abort" bindinput="onInput" />
+        <input disabled="{{!editMode}}" class="inp" type="number" value="{{abort}}" placeholder="0" placeholder-class="input-ph" data-key="abort" bindinput="onInput" />
       </view>
 
       <view class="fld">
@@ -116,7 +122,7 @@
 
       <view class="fld">
         <label>胎儿出生体重</label>
-        <input class="inp" type="number" value="{{birthWeight}}" placeholder="0" placeholder-class="input-ph" data-key="birthWeight" bindinput="onInput" />
+        <input disabled="{{!editMode}}" class="inp" type="number" value="{{birthWeight}}" placeholder="0" placeholder-class="input-ph" data-key="birthWeight" bindinput="onInput" />
       </view>
 
       <view class="fld">
@@ -149,17 +155,17 @@
 
       <view class="fld">
         <label>孕前</label>
-        <input class="inp" type="number" value="{{preWeight}}" placeholder="0" placeholder-class="input-ph" data-key="preWeight" bindinput="onInput" />
+        <input disabled="{{!editMode}}" class="inp" type="number" value="{{preWeight}}" placeholder="0" placeholder-class="input-ph" data-key="preWeight" bindinput="onInput" />
       </view>
 
       <view class="fld">
         <label>产前</label>
-        <input class="inp" type="number" value="{{preBirthWeight}}" placeholder="0" placeholder-class="input-ph" data-key="preBirthWeight" bindinput="onInput" />
+        <input disabled="{{!editMode}}" class="inp" type="number" value="{{preBirthWeight}}" placeholder="0" placeholder-class="input-ph" data-key="preBirthWeight" bindinput="onInput" />
       </view>
 
       <view class="fld">
         <label>增重</label>
-        <input class="inp" type="number" value="{{gainWeight}}" placeholder="0" placeholder-class="input-ph" data-key="gainWeight" bindinput="onInput" />
+        <input disabled="{{!editMode}}" class="inp" type="number" value="{{gainWeight}}" placeholder="0" placeholder-class="input-ph" data-key="gainWeight" bindinput="onInput" />
       </view>
 
       <view class="fld">
@@ -339,7 +345,7 @@
 
     </view>
 
-    <view class="btn" bindtap="onSave">保 存</view>
+    <view class="btn" wx:if="{{editMode}}" bindtap="onSave">保 存</view>
 
   </view>
 </view>

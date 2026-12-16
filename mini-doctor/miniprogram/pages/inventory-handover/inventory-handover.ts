@@ -19,7 +19,7 @@ Page({
   onBack() {
     wx.navigateBack()
   },
-  onEntryTap(e: any) {
+  onEntryTap() {
     // 原型：各入口标注"该页面待设计"
     wx.showToast({ title: '该页面待设计', icon: 'none' })
   },

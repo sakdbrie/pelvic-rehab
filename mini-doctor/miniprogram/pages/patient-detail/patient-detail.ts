@@ -269,7 +269,7 @@ Page({
         verifyAppointment(appt.id, res.result)
           .then(() => {
             wx.showToast({ title: '核销成功', icon: 'success' })
-            this.setData({ 'filteredAppointments[' + index + '].done': true })
+            this.setData({ [`filteredAppointments[${index}].done`]: true })
           })
           .catch(() => {})
       },

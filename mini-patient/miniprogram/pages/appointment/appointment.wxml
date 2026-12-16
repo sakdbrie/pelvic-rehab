@@ -77,7 +77,14 @@
             </view>
             <view class="verify-btn {{item.status === '已核销' ? 'done' : ''}}" data-id="{{item.id}}" data-status="{{item.status}}" catchtap="onVerify">{{item.status === '已核销' ? '已核销' : '核销'}}</view>
           </view>
-          <view class="swipe-del" wx:if="{{item.status === '待就诊'}}" data-id="{{item.id}}" bindtap="onCancelTap">取消</view>
+          <!-- 默认藏在行右侧之外，右滑（offset=-150）时随行位移露出 -->
+          <view
+            class="swipe-del"
+            wx:if="{{item.status === '待就诊'}}"
+            style="transform: translateX({{item.offset === -150 ? 0 : 150}}rpx)"
+            data-id="{{item.id}}"
+            bindtap="onCancelTap"
+          >取消</view>
         </view>
       </view>
 

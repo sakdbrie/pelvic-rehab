@@ -13,7 +13,7 @@ view, text, input, textarea, button, scroll-view { box-sizing: border-box; }
 
 /* ---------- 页面框架 ---------- */
 .page { height: 100vh; display: flex; flex-direction: column; background: #F7F8FA; overflow: hidden; }
-.hd { height: 90rpx; background: #fff; display: flex; align-items: center; padding: 0 22rpx; gap: 15rpx; border-bottom: 1rpx solid #EDEFF2; flex-shrink: 0; }
+.hd { height: calc(90rpx + env(safe-area-inset-top)); background: #fff; display: flex; align-items: center; padding: 0 22rpx; padding-top: env(safe-area-inset-top); gap: 15rpx; border-bottom: 1rpx solid #EDEFF2; flex-shrink: 0; }
 .hd .back { width: 56rpx; height: 56rpx; display: flex; align-items: center; justify-content: center; color: #111827; border-radius: 15rpx; font-size: 40rpx; line-height: 1; }
 .hd .t { font-size: 30rpx; font-weight: 600; flex: 1; text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .hd .ph { width: 56rpx; }
@@ -57,11 +57,11 @@ view, text, input, textarea, button, scroll-view { box-sizing: border-box; }
 .row .grow .s { font-size: 20rpx; color: #9CA3AF; }
 
 /* ---------- 功能入口 ---------- */
-.grid5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 11rpx; }
-.entry { display: flex; flex-direction: column; align-items: center; gap: 9rpx; padding: 22rpx 4rpx; background: #fff; border: 1rpx solid #E5E7EB; border-radius: 22rpx; font-size: 20rpx; color: #374151; }
+.grid5 { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.entry { display: flex; flex-direction: column; align-items: center; gap: 9rpx; width: calc((100% - 44rpx)/5); margin-bottom: 11rpx; padding: 22rpx 4rpx; background: #fff; border: 1rpx solid #E5E7EB; border-radius: 22rpx; font-size: 20rpx; color: #374151; }
 .entry .ic { font-size: 44rpx; color: #1E9E8F; }
-.grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 19rpx; }
-.entry2 { display: flex; flex-direction: column; align-items: flex-start; gap: 11rpx; padding: 26rpx 22rpx; background: #fff; border: 1rpx solid #E5E7EB; border-radius: 22rpx; }
+.grid2 { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.entry2 { display: flex; flex-direction: column; align-items: flex-start; gap: 11rpx; width: calc((100% - 19rpx)/2); margin-bottom: 19rpx; padding: 26rpx 22rpx; background: #fff; border: 1rpx solid #E5E7EB; border-radius: 22rpx; }
 .entry2 .ic { font-size: 41rpx; color: #1E9E8F; }
 .entry2 .n { font-size: 24rpx; font-weight: 600; }
 .entry2 .d { font-size: 20rpx; color: #9CA3AF; }
@@ -69,7 +69,9 @@ view, text, input, textarea, button, scroll-view { box-sizing: border-box; }
 /* ---------- 表单 ---------- */
 .fld { display: flex; flex-direction: column; gap: 8rpx; }
 .fld label { font-size: 22rpx; color: #6B7280; }
-.inp { border: 1rpx solid #E5E7EB; border-radius: 15rpx; padding: 17rpx 19rpx; font-size: 24rpx; background: #fff; color: #111827; display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 45rpx; }
+.inp { border: 1rpx solid #E5E7EB; border-radius: 15rpx; padding: 17rpx 19rpx; font-size: 24rpx; background: #fff; color: #111827; display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 88rpx; }
+/* 原生 input 组件在真机上不认 min-height 与 flex，需显式高度并垂直居中（真机样式修复） */
+input.inp { height: 88rpx; line-height: 88rpx; padding: 0 19rpx; display: block; }
 .inp.ph { color: #9CA3AF; }
 .inp .arw { color: #9CA3AF; }
 .txt { border: 1rpx solid #E5E7EB; border-radius: 15rpx; padding: 17rpx 19rpx; font-size: 24rpx; background: #fff; color: #111827; min-height: 105rpx; line-height: 1.6; width: 100%; }
@@ -87,14 +89,14 @@ textarea.ph-color { color: #9CA3AF; }
 .bar i { display: block; height: 15rpx; background: #1E9E8F; border-radius: 8rpx; }
 .imgph { background: #E5E7EB; border-radius: 15rpx; display: flex; align-items: center; justify-content: center; color: #9CA3AF; font-size: 20rpx; }
 .qr { width: 120rpx; height: 120rpx; background: #E5E7EB; border-radius: 15rpx; display: flex; align-items: center; justify-content: center; color: #9CA3AF; font-size: 19rpx; flex-shrink: 0; }
-.player { aspect-ratio: 16/9; background: #1F2937; border-radius: 22rpx; display: flex; align-items: center; justify-content: center; }
+.player { height: 400rpx; background: #1F2937; border-radius: 22rpx; display: flex; align-items: center; justify-content: center; }
 .player .pc { width: 97rpx; height: 97rpx; border-radius: 50%; background: rgba(255, 255, 255, 0.9); display: flex; align-items: center; justify-content: center; color: #1F2937; font-size: 41rpx; }
 
 /* ---------- 日历 ---------- */
-.calwk { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8rpx; margin-bottom: 4rpx; }
-.calwk span { text-align: center; font-size: 19rpx; color: #9CA3AF; }
-.cal { display: grid; grid-template-columns: repeat(7, 1fr); gap: 8rpx; }
-.cal .d { aspect-ratio: 1; background: #fff; border: 1rpx solid #EDEFF2; border-radius: 11rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 20rpx; color: #6B7280; position: relative; }
+.calwk { display: flex; margin-bottom: 4rpx; }
+.calwk span { width: calc(100% / 7); text-align: center; font-size: 19rpx; color: #9CA3AF; }
+.cal { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.cal .d { width: calc((100% - 48rpx)/7); height: 88rpx; margin-bottom: 8rpx; background: #fff; border: 1rpx solid #EDEFF2; border-radius: 11rpx; display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 20rpx; color: #6B7280; position: relative; }
 .cal .d.on { background: #EAF6F4; border-color: #1E9E8F; color: #1E9E8F; font-weight: 600; }
 .cal .d.off { background: #F3F4F6; color: #C0C4CC; }
 .cal .d .dot { width: 9rpx; height: 9rpx; border-radius: 50%; background: #1E9E8F; margin-top: 4rpx; }

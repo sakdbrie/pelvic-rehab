@@ -21,6 +21,10 @@ export function sendSmsCode(phone: string) {
 export function bindBySms(phone: string, smsCode: string, bindToken: string) {
   return request<WechatLoginResp>({ path: '/auth/bind-phone', method: 'POST', data: { phone, smsCode, bindToken }, needAuth: false })
 }
+export function logout() {
+  // TODO: 联调后端接口 POST /patient/v1/auth/logout（撤销当前会话，功能文档 16-03）
+  return request<void>({ path: '/auth/logout', method: 'POST' })
+}
 
 // ---------- 患者档案（module-patient，第 3、18~21 节） ----------
 export interface ProfileResp {

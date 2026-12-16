@@ -27,11 +27,15 @@ export function request<T>(options: RequestOptions): Promise<T> {
   if (needAuth) {
     header.Authorization = `Bearer ${getToken()}`
   }
+  // 过滤 undefined 值：避免可选筛选参数被序列化为 "undefined" 导致后端按未知值处理
+  const cleanData = data && typeof data === "object"
+    ? Object.fromEntries(Object.entries(data as Record<string, unknown>).filter(([, v]) => v !== undefined))
+    : data
   return new Promise<T>((resolve, reject) => {
     wx.request({
       url: `${BASE_URL}${API_PREFIX}${path}`,
       method,
-      data: data as WechatMiniprogram.IAnyObject,
+      data: cleanData as WechatMiniprogram.IAnyObject,
       header,
       success: (res) => {
         const body = res.data as Result<T>

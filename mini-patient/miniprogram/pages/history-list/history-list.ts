@@ -79,7 +79,11 @@ Page({
   },
   toggleDropdown(e: any) {
     const key = e.currentTarget.dataset.key as string
-    this.setData({ [`${key}Open`]: !(this.data as any)[`${key}Open`] } as any)
+    // 互斥下拉：翻转目标下拉，同时关闭其他已打开的下拉
+    const dd = this.data as any
+    const patch: any = { [key as string]: !dd[key] }
+    Object.keys(dd).forEach((k) => { if (k.endsWith('Open') && k !== key) patch[k] = false })
+    this.setData(patch)
   },
   pickFilter(e: any) {
     const { key, val } = e.currentTarget.dataset

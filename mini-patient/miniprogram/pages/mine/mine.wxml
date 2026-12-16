@@ -31,6 +31,12 @@
         <view class="grow">草稿箱</view>
         <text class="row-arw">›</text>
       </view>
+      <!-- 功能文档 16-03：退出登录（原型图无此入口，按功能文档新增） -->
+      <view class="row" bindtap="onLogout">
+        <text class="row-ic">🚪</text>
+        <view class="grow">退出登录</view>
+        <text class="row-arw">›</text>
+      </view>
     </view>
   </view>
   <tab-bar active="mine" />

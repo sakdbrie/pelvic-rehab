@@ -1,6 +1,6 @@
 // 原型图：23 训练内容管理页面（医生端）
 // 行为依据：功能文档 23（展示训练计划；编辑/上传→24；新增/删除分类带确认弹窗）
-import { createTrainingCategory, deleteTrainingCategory, getTrainingCategories, TrainingCategoryGroup } from '../../utils/api'
+import { TrainingContentBrief, createTrainingCategory, deleteTrainingCategory, getTrainingCategories, TrainingCategoryGroup } from '../../utils/api'
 
 const FORM_LABELS: Record<string, string> = { 视频: '视频', 音频: '语音', 文本: '图文' }
 
@@ -60,7 +60,7 @@ Page({
         ? {
             id: cur.id,
             name: cur.name,
-            items: (cur.contents || []).map((c) => ({
+            items: (cur.contents || []).map((c: TrainingContentBrief) => ({
               id: c.id,
               name: c.name,
               sub: `${FORM_LABELS[c.form] || c.form} · ${fmtDuration(c.durationSeconds)}`,

@@ -68,7 +68,11 @@ Page({
   },
   toggleDropdown(e: any) {
     const key = e.currentTarget.dataset.key as string
-    this.setData({ [`${key}Open`]: !(this.data as any)[`${key}Open`] } as any)
+    // 互斥下拉：翻转目标下拉，同时关闭其他已打开的下拉
+    const dd = this.data as any
+    const patch: any = { [key as string]: !dd[key] }
+    Object.keys(dd).forEach((k) => { if (k.endsWith('Open') && k !== key) patch[k] = false })
+    this.setData(patch)
   },
   pickOption(e: any) {
     const { key, val } = e.currentTarget.dataset
@@ -89,6 +93,18 @@ Page({
       wx.showToast({ title: '请选择预约时段', icon: 'none' })
       return
     }
+    // 13-03 预约确认弹窗
+    wx.showModal({
+      title: '提示',
+      content: `确认预约「${itemName}」${this.currentDate()} ${selectedSlot}（${area}）？`,
+      success: (res) => {
+        if (!res.confirm) return
+        this.doBook({ itemId, selectedStart, area })
+      },
+    })
+  },
+  doBook(payload: { itemId: number; selectedStart: string; area: string }) {
+    const { itemId, selectedStart, area } = payload
     this.setData({ booking: true })
     createAppointment({ itemId, date: this.currentDate(), startTime: selectedStart, area })
       .then(() => {

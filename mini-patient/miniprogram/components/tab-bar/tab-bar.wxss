@@ -1,1 +1,26 @@
-/* 底部导航栏（复用 app.wxss 的 .nav/.nv 公共类） */
+/* 底部导航栏：微信自定义组件样式隔离，app.wxss 公共类不会生效，样式必须写在组件内 */
+.nav {
+  height: 108rpx;
+  background: #fff;
+  border-top: 1rpx solid #E5E7EB;
+  display: flex;
+  flex-shrink: 0;
+  padding-bottom: env(safe-area-inset-bottom);
+}
+.nv {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  font-size: 19rpx;
+  color: #9CA3AF;
+}
+.nv .ic {
+  font-size: 41rpx;
+  line-height: 1;
+  margin-bottom: 4rpx;
+}
+.nv.on {
+  color: #1E9E8F;
+}

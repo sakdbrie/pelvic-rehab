@@ -1,2 +1,5 @@
 /* 原型图：03 首页（患者端） */
 /* 布局复用 app.wxss 公共类（.hello .sub .grid2 .entry2） */
+
+/* 真机适配：首页无标题栏，内容区顶部避让状态栏 */
+.ct { padding-top: calc(22rpx + env(safe-area-inset-top)); }

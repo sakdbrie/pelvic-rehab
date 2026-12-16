@@ -42,7 +42,11 @@ Page({
   },
   toggleDropdown(e: any) {
     const key = e.currentTarget.dataset.key as string
-    this.setData({ [`${key}Open`]: !(this.data as any)[`${key}Open`] } as any)
+    // 互斥下拉：翻转目标下拉，同时关闭其他已打开的下拉
+    const dd = this.data as any
+    const patch: any = { [key as string]: !dd[key] }
+    Object.keys(dd).forEach((k) => { if (k.endsWith('Open') && k !== key) patch[k] = false })
+    this.setData(patch)
   },
   pickOption(e: any) {
     const { key, val } = e.currentTarget.dataset
@@ -59,6 +63,19 @@ Page({
   },
   onSubmit() {
     const { year, month, day, hour, minute, stoolType, speed, amount, remark } = this.data
+    // 04-03 提交确认弹窗
+    wx.showModal({
+      title: '提示',
+      content: '确认提交该条排便记录？',
+      success: (res) => {
+        if (!res.confirm) return
+        this.doSubmit({ year, month, day, hour, minute, stoolType, speed, amount, remark })
+      },
+    })
+  },
+  doSubmit(payload: { year: string; month: string; day: string; hour: string; minute: string;
+      stoolType: string; speed: string; amount: string; remark: string }) {
+    const { year, month, day, hour, minute, stoolType, speed, amount, remark } = payload
     this.setData({ submitting: true })
     submitDefecationRecord({
       time: `${year}-${month}-${day} ${hour}:${minute}`,

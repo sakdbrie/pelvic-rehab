@@ -21,6 +21,12 @@ Page({
             if (resp.needBind) {
               return // 未绑定：停留表单，等用户填写后走 doctorLogin
             }
+            // 同一测试 AppID 下，微信身份可能绑定在患者账号上：
+            // 非 DOCTOR 角色的账号不能进入工作台，按未绑定处理（停留表单走 doctorLogin）
+            if (resp.user && resp.user.roleCode && resp.user.roleCode !== 'DOCTOR') {
+              wx.removeStorageSync('token')
+              return
+            }
             this.afterLogin(resp)
           })
           .catch(() => {

@@ -6,6 +6,12 @@
     <view class="ph"></view>
   </view>
   <view class="ct">
+  <view class="card mode-row">
+    <text class="mode-text">{{editMode ? '编辑模式' : '只读模式'}}</text>
+    <view class="switch {{editMode ? 'on' : ''}}" bindtap="toggleEdit">
+      <view class="switch-dot"></view>
+    </view>
+  </view>
 
     <view class="card col-gap">
       <view class="cap" style="padding:0">病史</view>
@@ -25,12 +31,12 @@
 
       <view class="fld">
         <label>月经周期</label>
-        <input class="inp" type="number" value="{{cycle}}" placeholder="0" placeholder-class="input-ph" data-key="cycle" bindinput="onInput" />
+        <input disabled="{{!editMode}}" class="inp" type="number" value="{{cycle}}" placeholder="0" placeholder-class="input-ph" data-key="cycle" bindinput="onInput" />
       </view>
 
       <view class="fld">
         <label>持续时间</label>
-        <input class="inp" type="number" value="{{duration}}" placeholder="0" placeholder-class="input-ph" data-key="duration" bindinput="onInput" />
+        <input disabled="{{!editMode}}" class="inp" type="number" value="{{duration}}" placeholder="0" placeholder-class="input-ph" data-key="duration" bindinput="onInput" />
       </view>
 
       <view class="fld">
@@ -48,17 +54,17 @@
 
       <view class="fld">
         <label>绝经年龄</label>
-        <input class="inp" type="text" value="{{menopauseAge}}" placeholder="选填" placeholder-class="input-ph" data-key="menopauseAge" bindinput="onInput" />
+        <input disabled="{{!editMode}}" class="inp" type="text" value="{{menopauseAge}}" placeholder="选填" placeholder-class="input-ph" data-key="menopauseAge" bindinput="onInput" />
       </view>
 
       <view class="fld">
         <label>末次月经</label>
-        <input class="inp" type="text" value="{{lastPeriod}}" placeholder="选填" placeholder-class="input-ph" data-key="lastPeriod" bindinput="onInput" />
+        <input disabled="{{!editMode}}" class="inp" type="text" value="{{lastPeriod}}" placeholder="选填" placeholder-class="input-ph" data-key="lastPeriod" bindinput="onInput" />
       </view>
 
       <view class="fld">
         <label>女性性功能障碍（ICD-11分类）</label>
-        <input class="inp" type="text" value="{{icd11}}" placeholder="选填" placeholder-class="input-ph" data-key="icd11" bindinput="onInput" />
+        <input disabled="{{!editMode}}" class="inp" type="text" value="{{icd11}}" placeholder="选填" placeholder-class="input-ph" data-key="icd11" bindinput="onInput" />
       </view>
 
       <view class="fld">
@@ -90,7 +96,7 @@
       <view class="fld">
         <label>性生活频率</label>
         <view class="freq-row">
-          <input class="inp" type="number" value="{{sexFreq}}" placeholder="0" placeholder-class="input-ph" data-key="sexFreq" bindinput="onInput" />
+          <input disabled="{{!editMode}}" class="inp" type="number" value="{{sexFreq}}" placeholder="0" placeholder-class="input-ph" data-key="sexFreq" bindinput="onInput" />
           <view class="dd freq-dd">
             <view class="inp" data-key="sexFreqUnitOpen" bindtap="toggleDropdown">
               <text>{{sexFreqUnit}}</text>
@@ -189,7 +195,7 @@
 
     </view>
 
-    <view class="btn" bindtap="onSave">保 存</view>
+    <view class="btn" wx:if="{{editMode}}" bindtap="onSave">保 存</view>
 
   </view>
 </view>

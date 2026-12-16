@@ -10,7 +10,7 @@ for (let m = 1; m <= 12; m++) MONTHS.push(m < 10 ? '0' + m : String(m))
 
 Page({
   data: {
-    editMode: true, // 编辑 / 只读 切换
+    editMode: false, // 编辑 / 只读 切换（决策：默认非编辑态）
     name: '',
     gender: '女',
     genderOpen: false,
@@ -81,7 +81,11 @@ Page({
   },
   toggleDropdown(e: any) {
     const key = e.currentTarget.dataset.key as string
-    this.setData({ [`${key}Open`]: !(this.data as any)[`${key}Open`] } as any)
+    // 互斥下拉：翻转目标下拉，同时关闭其他已打开的下拉
+    const dd = this.data as any
+    const patch: any = { [key as string]: !dd[key] }
+    Object.keys(dd).forEach((k) => { if (k.endsWith('Open') && k !== key) patch[k] = false })
+    this.setData(patch)
   },
   pickOption(e: any) {
     const { key, val } = e.currentTarget.dataset
@@ -105,6 +109,19 @@ Page({
       const v = item ? Number(item.value) : 0
       return v
     }
+    // 保存确认弹窗
+    wx.showModal({
+      title: '提示',
+      content: '确认保存基本信息？',
+      success: (res) => {
+        if (!res.confirm) return
+        this.doSave({ name, gender, year, month, day, height, weight, exercise, marriage, education, job, lifeVal })
+      },
+    })
+  },
+  doSave(p: { name: string; gender: string; year: string; month: string; day: string; height: string; weight: string;
+      exercise: string; marriage: string; education: string; job: string; lifeVal: (n: string) => number }) {
+    const { name, gender, year, month, day, height, weight, exercise, marriage, education, job, lifeVal } = p
     this.setData({ saving: true })
     saveBasicInfo({
       name,

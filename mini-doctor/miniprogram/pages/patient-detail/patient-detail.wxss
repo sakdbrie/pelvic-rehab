@@ -32,8 +32,8 @@
 .pd-rec-t1 { font-size: 24rpx; font-weight: 600; color: #1F2937; }
 .pd-rec-t2 { font-size: 20rpx; color: #9CA3AF; margin-top: 6rpx; line-height: 1.45; }
 /* 膀胱监测概览 */
-.pd-stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15rpx; }
-.pd-stat-grid .pd-stat { background: #F9FAFB; border-color: #E5E7EB; padding: 19rpx 22rpx; text-align: left; }
+.pd-stat-grid { display: flex; flex-wrap: wrap; justify-content: space-between; }
+.pd-stat-grid .pd-stat { width: calc((100% - 15rpx)/2); margin-bottom: 15rpx; background: #F9FAFB; border-color: #E5E7EB; padding: 19rpx 22rpx; text-align: left; }
 .pd-stat-t { font-size: 22rpx; color: #6B7280; }
 .pd-stat-n { font-size: 32rpx; font-weight: 700; color: #1E9E8F; margin-top: 4rpx; }
 .pd-stat-u { font-size: 20rpx; color: #9CA3AF; font-weight: 400; margin-left: 4rpx; }

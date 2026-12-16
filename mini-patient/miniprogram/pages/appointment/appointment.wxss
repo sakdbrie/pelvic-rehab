@@ -36,6 +36,7 @@
   background: #DC2626;
   color: #fff;
   display: flex;
+  transition: transform 0.2s;
   align-items: center;
   justify-content: center;
   font-size: 24rpx;

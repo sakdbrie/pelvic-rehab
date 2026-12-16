@@ -10,6 +10,7 @@ for (let m = 1; m <= 12; m++) MONTHS.push(m < 10 ? '0' + m : String(m))
 
 Page({
   data: {
+    editMode: false, // 编辑 / 只读 切换（决策：默认非编辑态）
     // 产科史
     birthYear: '2020', birthYearOpen: false, years: YEARS,
     birthMonth: '06', birthMonthOpen: false, months: MONTHS,
@@ -54,22 +55,35 @@ Page({
     this.setData({ days, day })
   },
   toggleDropdown(e: any) {
+    if (!this.data.editMode) return
     const key = e.currentTarget.dataset.key as string
-    this.setData({ [`${key}Open`]: !(this.data as any)[`${key}Open`] } as any)
+    // 互斥下拉：翻转目标下拉，同时关闭其他已打开的下拉
+    const dd = this.data as any
+    const patch: any = { [key as string]: !dd[key] }
+    Object.keys(dd).forEach((k) => { if (k.endsWith('Open') && k !== key) patch[k] = false })
+    this.setData(patch)
   },
   pickOption(e: any) {
+    if (!this.data.editMode) return
     const { key, val } = e.currentTarget.dataset
     this.setData({ [key as string]: val, [`${key}Open`]: false } as any)
     if (key === 'birthYear' || key === 'birthMonth') this.rebuildDays()
   },
   onInput(e: any) {
+    if (!this.data.editMode) return
     const key = e.currentTarget.dataset.key as string
     this.setData({ [key]: e.detail.value } as any)
   },
   onSave() {
     const d = this.data
     const num = (v: string) => (v === '' ? null : Number(v))
-    this.setData({ saving: true })
+    wx.showModal({
+      title: '提示',
+      content: '确认保存孕产情况？',
+      success: (res) => {
+        if (!res.confirm) return
+        this.setData({ saving: true })
+
     savePregnancy({
       pregnant: num(d.pregnant),
       delivery: num(d.delivery),
@@ -106,6 +120,11 @@ Page({
         // 错误已由 request 层统一提示
       })
       .finally(() => this.setData({ saving: false }))
+      },
+    })
+  },
+  toggleEdit() {
+    this.setData({ editMode: !this.data.editMode })
   },
   onBack() {
     wx.navigateBack()

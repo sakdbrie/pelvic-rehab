@@ -5,6 +5,7 @@ import { saveMedicalHistory } from '../../utils/api'
 
 Page({
   data: {
+    editMode: false, // 编辑 / 只读 切换（决策：默认非编辑态）
     // 月经相关
     menopause: '否', menopauseOpen: false, menopauseOptions: ['否', '是'],
     cycle: '',        // 月经周期（天）
@@ -29,20 +30,33 @@ Page({
     saving: false,
   },
   toggleDropdown(e: any) {
+    if (!this.data.editMode) return
     const key = e.currentTarget.dataset.key as string
-    this.setData({ [`${key}Open`]: !(this.data as any)[`${key}Open`] } as any)
+    // 互斥下拉：翻转目标下拉，同时关闭其他已打开的下拉
+    const dd = this.data as any
+    const patch: any = { [key as string]: !dd[key] }
+    Object.keys(dd).forEach((k) => { if (k.endsWith('Open') && k !== key) patch[k] = false })
+    this.setData(patch)
   },
   pickOption(e: any) {
+    if (!this.data.editMode) return
     const { key, val } = e.currentTarget.dataset
     this.setData({ [key as string]: val, [`${key}Open`]: false } as any)
   },
   onInput(e: any) {
+    if (!this.data.editMode) return
     const key = e.currentTarget.dataset.key as string
     this.setData({ [key]: e.detail.value } as any)
   },
   onSave() {
     const { menopause, cycle, duration, dysmenorrhea, menopauseAge, lastPeriod, stool, urine, sexFreq, sexFreqUnit, yeyou, surgery, history } = this.data
-    this.setData({ saving: true })
+    wx.showModal({
+      title: '提示',
+      content: '确认保存病史？',
+      success: (res) => {
+        if (!res.confirm) return
+        this.setData({ saving: true })
+
     saveMedicalHistory({
       menopause,
       cycleDays: cycle === '' ? null : Number(cycle),
@@ -67,6 +81,11 @@ Page({
         // 错误已由 request 层统一提示
       })
       .finally(() => this.setData({ saving: false }))
+      },
+    })
+  },
+  toggleEdit() {
+    this.setData({ editMode: !this.data.editMode })
   },
   onBack() {
     wx.navigateBack()
