@@ -6,6 +6,7 @@ import com.pelvic.training.dto.DayCheckinRow;
 import com.pelvic.training.dto.TrainingPlanResponse;
 import com.pelvic.training.dto.TrainingStatsResponse;
 import com.pelvic.training.service.TrainingService;
+import com.pelvic.common.web.audit.OperateLog;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -19,6 +20,7 @@ import java.util.List;
 /** 患者端训练打卡（后端实现逻辑-小程序患者端.md 第 12/13 节；前缀 /api/patient/v1/training/**） */
 @RestController
 @RequestMapping("/patient/v1/training")
+@OperateLog(module = "训练", resourceType = "训练打卡", action = "VIEW")
 public class PatientTrainingController {
 
     @Autowired
@@ -52,6 +54,7 @@ public class PatientTrainingController {
     }
 
     /** 完整播放打卡成功 */
+    @OperateLog(module = "训练", resourceType = "训练打卡", action = "CREATE")
     @PostMapping("/contents/{contentId}/watched")
     public Result<Void> watched(@PathVariable Long contentId) {
         Long patientId = trainingService.requirePatientId(AuthContext.require().getAccountId());

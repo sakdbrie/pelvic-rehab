@@ -8,6 +8,7 @@ import com.pelvic.training.dto.ContentDetailResponse;
 import com.pelvic.training.dto.ContentSaveRequest;
 import com.pelvic.training.dto.DoctorCategoryListResponse;
 import com.pelvic.training.service.TrainingService;
+import com.pelvic.common.web.audit.OperateLog;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -22,6 +23,7 @@ import org.springframework.web.bind.annotation.RestController;
 /** 医生端训练内容管理（后端实现逻辑-小程序医生端.md 第 3/4 节；前缀 /api/doctor/v1/training/**） */
 @RestController
 @RequestMapping("/doctor/v1/training")
+@OperateLog(module = "训练管理", resourceType = "训练内容", action = "VIEW")
 public class DoctorTrainingController {
 
     @Autowired
@@ -36,6 +38,7 @@ public class DoctorTrainingController {
 
     /** 新增分类 */
     @PostMapping("/categories")
+    @OperateLog(module = "训练管理", resourceType = "训练分类", action = "CREATE")
     @RequireRole("DOCTOR")
     public Result<Long> createCategory(@Valid @RequestBody CategoryCreateRequest request) {
         return Result.ok(trainingService.createCategory(request));
@@ -43,6 +46,7 @@ public class DoctorTrainingController {
 
     /** 删除分类（含分类下内容；有打卡记录则拒绝） */
     @DeleteMapping("/categories/{categoryId}")
+    @OperateLog(module = "训练管理", resourceType = "训练分类", action = "DELETE")
     @RequireRole("DOCTOR")
     public Result<Void> deleteCategory(@PathVariable Long categoryId) {
         trainingService.deleteCategory(categoryId);
@@ -58,6 +62,7 @@ public class DoctorTrainingController {
 
     /** 新增内容 */
     @PostMapping("/contents")
+    @OperateLog(module = "训练管理", resourceType = "训练内容", action = "CREATE")
     @RequireRole("DOCTOR")
     public Result<Long> createContent(@Valid @RequestBody ContentSaveRequest request) {
         Long doctorId = trainingService.requireDoctorId(AuthContext.require().getAccountId());
@@ -66,6 +71,7 @@ public class DoctorTrainingController {
 
     /** 修改内容 */
     @PutMapping("/contents/{contentId}")
+    @OperateLog(module = "训练管理", resourceType = "训练内容", action = "UPDATE")
     @RequireRole("DOCTOR")
     public Result<Void> updateContent(@PathVariable Long contentId, @Valid @RequestBody ContentSaveRequest request) {
         trainingService.updateContent(contentId, request);
@@ -74,6 +80,7 @@ public class DoctorTrainingController {
 
     /** 删除内容（有打卡记录则拒绝） */
     @DeleteMapping("/contents/{contentId}")
+    @OperateLog(module = "训练管理", resourceType = "训练内容", action = "DELETE")
     @RequireRole("DOCTOR")
     public Result<Void> deleteContent(@PathVariable Long contentId) {
         trainingService.deleteContent(contentId);

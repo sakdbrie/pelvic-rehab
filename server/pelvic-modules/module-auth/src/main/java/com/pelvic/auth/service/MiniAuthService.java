@@ -134,6 +134,9 @@ public class MiniAuthService {
         if (identityMapper.countWechatBinding(accountId, appId) > 0) {
             return;
         }
+        // 同一 AppID 下（当前两个小程序共用一个测试 AppID），同一 openid 只能有一个有效绑定：
+        // 绑定到新账号时解绑其他账号上的旧绑定，保证"患者端/医生端"切换测试时身份正确
+        identityMapper.unbindOtherAccounts(HashUtil.sha256Hex(openid), appId, accountId);
         AccountIdentity identity = new AccountIdentity();
         identity.setAccountId(accountId);
         identity.setIdentityType("WECHAT_OPENID");

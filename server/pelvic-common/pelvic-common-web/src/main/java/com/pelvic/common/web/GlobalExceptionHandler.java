@@ -2,16 +2,30 @@ package com.pelvic.common.web;
 
 import com.pelvic.common.core.exception.BizException;
 import com.pelvic.common.core.result.Result;
+import com.pelvic.common.security.AuthContext;
+import com.pelvic.common.web.audit.ErrorLogRecord;
+import com.pelvic.common.web.audit.ErrorLogWriter;
+import com.pelvic.common.web.audit.OperateLogBodyFilter;
+import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.FieldError;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
-/** 全局异常处理：业务异常 → 400 + 用户友好提示；校验异常 → 400；其余 → 500 */
+import java.io.PrintWriter;
+import java.io.StringWriter;
+
+/** 全局异常处理：业务异常 → 400 + 用户友好提示；校验异常 → 400；其余 → 500（自动写 sys_error_log 并返回错误编号） */
 @Slf4j
 @RestControllerAdvice
 public class GlobalExceptionHandler {
+
+    @Autowired
+    private ErrorLogWriter errorLogWriter;
 
     @ExceptionHandler(BizException.class)
     public Result<Void> handleBiz(BizException e) {
@@ -28,6 +42,74 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(Exception.class)
     public Result<Void> handleOther(Exception e) {
         log.error("服务器内部错误", e);
+        // 错误日志落库：请求上下文 + 异常信息 + 堆栈摘要，返回错误编号供用户报障
+        Long errorId = writeErrorLog(e);
+        if (errorId != null) {
+            return Result.error(500, "服务器内部错误，请稍后重试（错误编号：" + errorId + "）");
+        }
         return Result.error(500, "服务器内部错误，请稍后重试");
+    }
+
+    private Long writeErrorLog(Exception e) {
+        try {
+            ErrorLogRecord record = new ErrorLogRecord();
+            ServletRequestAttributes attrs =
+                    (ServletRequestAttributes) RequestContextHolder.getRequestAttributes();
+            HttpServletRequest request = attrs != null ? attrs.getRequest() : null;
+            AuthContext ctx = AuthContext.get();
+            if (ctx != null) {
+                record.setAccountId(ctx.getAccountId());
+                record.setClientType(ctx.getClientType());
+            }
+            if (request != null) {
+                record.setMethod(request.getMethod());
+                record.setUri(request.getRequestURI());
+                record.setParams(buildParams(request));
+                record.setIp(clientIp(request));
+            }
+            record.setExceptionType(e.getClass().getName());
+            record.setMessage(e.getMessage());
+            record.setStackSummary(stackSummary(e, 2000));
+            return errorLogWriter.write(record);
+        } catch (Exception ex) {
+            log.warn("写入错误日志失败", ex);
+            return null;
+        }
+    }
+
+    private String buildParams(HttpServletRequest request) {
+        StringBuilder sb = new StringBuilder();
+        if (request.getQueryString() != null) {
+            sb.append(request.getQueryString());
+        }
+        Object body = request.getAttribute(OperateLogBodyFilter.BODY_ATTR);
+        if (body != null) {
+            if (sb.length() > 0) {
+                sb.append(' ');
+            }
+            sb.append("body=").append(trim(String.valueOf(body), 1500));
+        }
+        return trim(sb.toString(), 2000);
+    }
+
+    private String stackSummary(Throwable e, int max) {
+        StringWriter sw = new StringWriter();
+        e.printStackTrace(new PrintWriter(sw));
+        return trim(sw.toString(), max);
+    }
+
+    private String clientIp(HttpServletRequest request) {
+        String forwarded = request.getHeader("X-Forwarded-For");
+        if (forwarded != null && !forwarded.isBlank()) {
+            return forwarded.split(",")[0].trim();
+        }
+        return request.getRemoteAddr();
+    }
+
+    private String trim(String value, int max) {
+        if (value == null) {
+            return null;
+        }
+        return value.length() <= max ? value : value.substring(0, max);
     }
 }

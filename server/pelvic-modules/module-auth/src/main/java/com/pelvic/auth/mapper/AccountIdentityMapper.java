@@ -4,9 +4,16 @@ import com.baomidou.mybatisplus.core.mapper.BaseMapper;
 import com.pelvic.auth.entity.AccountIdentity;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
+import org.apache.ibatis.annotations.Update;
 
 @Mapper
 public interface AccountIdentityMapper extends BaseMapper<AccountIdentity> {
+
+    /** 同一 AppID 下同一 openid 只保留一个有效绑定：解绑其他账号上的旧绑定 */
+    @Update("UPDATE account_identity SET 绑定状态 = '已解绑', 更新时间 = NOW() "
+            + "WHERE 身份查询哈希 = #{identityHash} AND 小程序AppID = #{appId} "
+            + "AND 账号ID <> #{accountId} AND 绑定状态 = '有效'")
+    int unbindOtherAccounts(String identityHash, String appId, Long accountId);
 
     /** 按查询哈希查找有效绑定（登录时反查账号；openid 按 AppID 隔离） */
     @Select("SELECT 身份绑定ID AS id, 账号ID AS accountId, 身份类型 AS identityType, 身份提供方 AS provider, "

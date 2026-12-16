@@ -1027,6 +1027,23 @@ CREATE TABLE IF NOT EXISTS `notification` (
   CONSTRAINT `fk_notification_alert` FOREIGN KEY (`预警ID`) REFERENCES `alert` (`预警ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统通知';
 
+CREATE TABLE IF NOT EXISTS `sys_error_log` (
+  `错误日志ID`  BIGINT       NOT NULL AUTO_INCREMENT COMMENT '错误日志ID（PK）',
+  `操作账号ID`  BIGINT       DEFAULT NULL COMMENT '操作账号ID（FK，未登录错误为空）',
+  `请求方法`    VARCHAR(10)  DEFAULT NULL COMMENT '请求方法',
+  `请求地址`    VARCHAR(255) DEFAULT NULL COMMENT '请求地址',
+  `请求参数`    TEXT         DEFAULT NULL COMMENT '请求参数（查询串+请求体，截断存储）',
+  `客户端类型`  ENUM('WEB','MINI_PROGRAM') DEFAULT NULL COMMENT '客户端类型',
+  `异常类型`    VARCHAR(255) DEFAULT NULL COMMENT '异常类名',
+  `错误消息`    VARCHAR(500) DEFAULT NULL COMMENT '错误消息',
+  `堆栈摘要`    TEXT         DEFAULT NULL COMMENT '堆栈摘要（前 2000 字符）',
+  `IP地址`     VARCHAR(45)  DEFAULT NULL COMMENT 'IP地址',
+  `错误时间`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '错误时间',
+  PRIMARY KEY (`错误日志ID`),
+  KEY `idx_errorlog_time` (`错误时间`),
+  CONSTRAINT `fk_errorlog_account` FOREIGN KEY (`操作账号ID`) REFERENCES `account` (`账号ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统错误日志（500 异常自动落库，响应返回错误编号供用户报障）';
+
 -- =====================================================================
 -- 附录：补充说明
 -- 1. 外键列已由 InnoDB 自动建索引（如需命名可控可改为显式 KEY）。

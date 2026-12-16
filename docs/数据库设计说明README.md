@@ -23,7 +23,7 @@
 |模块|模块名称|主要表|
 |---|---|---|
 |模块一|账号与人员模块（账号基础模块）|account、account_identity、account_credential、auth_sms_code、auth_session、department、patient、doctor|
-|模块二|角色权限与访问审计模块|sys_role、sys_permission、sys_user_role、sys_role_permission、sys_operate_log、sys_login_log|
+|模块二|角色权限与访问审计模块|sys_role、sys_permission、sys_user_role、sys_role_permission、sys_operate_log、sys_login_log、sys_error_log|
 |模块三|患者信息采集与病史模块|patient_health_profile、menstrual_history、obstetric_history、patient_conditions、surgery_history、pregnancy|
 |模块四|临床检查与医务人员记录模块|examination、examination_medication、auxiliary_examination、examination_attachment、diastasis、postpartum、pain_assessment、pelvic_inspection、general_inspection、special_exam、neurological_exam、anal_palpation、clinical_note、clinical_attachment|
 |模块五|患者日记与远程监测模块|urination_record、defecatio_record、alert_rule、alert|
@@ -114,6 +114,7 @@ VALUES (10001, 'P20260001', '张三', '女', '1995-05-01', 0);
 - `patient` 0:N `sys_operate_log`：操作日志可选关联被访问患者。
 
 - `account` 1:N `sys_login_log`：账号产生登录审计日志。
+- `account` 1:N `sys_error_log`：账号操作产生的系统错误日志（500 异常自动落库，未登录错误账号ID为空）。
 
 - `sys_user_role` 中 `授权人账号ID` 可关联 `account`，用于记录授权人。
 
@@ -147,6 +148,7 @@ VALUES (10001, 'P20260001', '张三', '女', '1995-05-01', 0);
 |sys_role_permission|角色权限关联|PK：角色权限关联ID；UNIQUE$角色ID, 权限ID$|角色ID、权限ID|角色权限配置|
 |sys_operate_log<br>|操作审计日志|PK：日志ID|操作账号ID、关联患者ID、业务模块、资源类型、资源ID、操作类型、操作结果、操作原因、请求方法、请求地址、请求参数、耗时毫秒、IP地址、userAgent、操作时间|业务操作审计|
 |sys_login_log|登录审计日志|PK：登录日志ID|账号ID、登录方式（SMS_CODE/PASSWORD/WECHAT）、客户端类型（MINI_PROGRAM/WEB）、登录结果、失败原因、IP地址、UserAgent、登录时间|登录审计|
+|sys_error_log|系统错误日志|PK：错误日志ID|操作账号ID、请求方法、请求地址、请求参数、客户端类型、异常类型、错误消息、堆栈摘要、IP地址、错误时间|500 异常自动落库（响应返回错误编号供用户报障）|
 
 ### 举例
 

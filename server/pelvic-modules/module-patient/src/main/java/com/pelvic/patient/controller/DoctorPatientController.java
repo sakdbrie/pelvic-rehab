@@ -5,6 +5,7 @@ import com.pelvic.common.security.RequireRole;
 import com.pelvic.patient.dto.DoctorPatientDetailResponse;
 import com.pelvic.patient.dto.DoctorPatientRow;
 import com.pelvic.patient.service.DoctorPatientService;
+import com.pelvic.common.web.audit.OperateLog;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,6 +18,7 @@ import java.util.List;
 /** 医生端患者管理接口（后端实现逻辑-小程序医生端.md 第 7~8 节；前缀 /api/doctor/v1/patients/**） */
 @RestController
 @RequestMapping("/doctor/v1/patients")
+@OperateLog(module = "患者管理", resourceType = "患者", action = "VIEW", patientParam = "patientId")
 @RequireRole("DOCTOR")
 public class DoctorPatientController {
 

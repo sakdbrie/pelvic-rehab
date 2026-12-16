@@ -10,6 +10,7 @@ import com.pelvic.appointment.mapper.ClinicLocationMapper;
 import com.pelvic.appointment.service.AppointmentPatientService;
 import com.pelvic.common.core.result.Result;
 import com.pelvic.common.security.AuthContext;
+import com.pelvic.common.web.audit.OperateLog;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -26,6 +27,7 @@ import java.util.List;
 /** 患者端预约接口（后端实现逻辑-小程序患者端.md 第 14~16 节；前缀 /api/patient/v1/appointment/**） */
 @RestController
 @RequestMapping("/patient/v1/appointment")
+@OperateLog(module = "预约", resourceType = "预约", action = "VIEW")
 public class PatientAppointmentController {
 
     @Autowired
@@ -52,6 +54,7 @@ public class PatientAppointmentController {
     }
 
     /** 新建预约（返回预约ID） */
+    @OperateLog(module = "预约", resourceType = "预约", action = "CREATE")
     @PostMapping
     public Result<Long> create(@Valid @RequestBody CreateAppointmentRequest request) {
         Long patientId = appointmentService.requirePatientId(AuthContext.require().getAccountId());
@@ -67,6 +70,7 @@ public class PatientAppointmentController {
     }
 
     /** 取消预约（仅待就诊可取消） */
+    @OperateLog(module = "预约", resourceType = "预约", action = "DELETE")
     @DeleteMapping("/{appointmentId}")
     public Result<Void> cancel(@PathVariable Long appointmentId) {
         Long patientId = appointmentService.requirePatientId(AuthContext.require().getAccountId());

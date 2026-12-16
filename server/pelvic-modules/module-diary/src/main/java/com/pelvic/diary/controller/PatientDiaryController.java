@@ -1,6 +1,7 @@
 package com.pelvic.diary.controller;
 
 import com.pelvic.common.core.result.Result;
+import com.pelvic.common.web.audit.OperateLog;
 import com.pelvic.common.security.AuthContext;
 import com.pelvic.diary.dto.DefecationSubmitRequest;
 import com.pelvic.diary.dto.DiaryRecordDetailResponse;
@@ -23,12 +24,14 @@ import java.util.List;
 /** 患者端日记接口（后端实现逻辑-小程序患者端.md 第 5~8 节；前缀 /api/patient/v1/diary/**） */
 @RestController
 @RequestMapping("/patient/v1/diary")
+@OperateLog(module = "日记", resourceType = "日记记录", action = "VIEW")
 public class PatientDiaryController {
 
     @Autowired
     private DiaryService diaryService;
 
     /** 提交排尿记录（返回记录ID，供跳转详情页） */
+    @OperateLog(module = "日记", resourceType = "排尿记录", action = "CREATE")
     @PostMapping("/urination-records")
     public Result<Long> submitUrination(@Valid @RequestBody UrinationSubmitRequest request) {
         Long patientId = diaryService.requirePatientId(AuthContext.require().getAccountId());
@@ -36,6 +39,7 @@ public class PatientDiaryController {
     }
 
     /** 提交排便记录 */
+    @OperateLog(module = "日记", resourceType = "排便记录", action = "CREATE")
     @PostMapping("/defecation-records")
     public Result<Long> submitDefecation(@Valid @RequestBody DefecationSubmitRequest request) {
         Long patientId = diaryService.requirePatientId(AuthContext.require().getAccountId());
@@ -59,6 +63,7 @@ public class PatientDiaryController {
     }
 
     /** 删除记录（逻辑删除） */
+    @OperateLog(module = "日记", resourceType = "日记记录", action = "DELETE")
     @DeleteMapping("/records/{recordId}")
     public Result<Void> delete(@PathVariable Long recordId, @RequestParam String type) {
         Long patientId = diaryService.requirePatientId(AuthContext.require().getAccountId());

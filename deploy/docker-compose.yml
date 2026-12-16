@@ -37,6 +37,11 @@ services:
       # 切掉 local profile：本机打包时 gitignore 的 application-local.yml（含本机 MySQL 密码）
       # 会被打进 jar，若保持 local 生效会用它覆盖上面的容器密码导致 Access denied
       SPRING_PROFILES_ACTIVE: prod
+      # 微信小程序登录（开发方案 3.5；值放 .env，勿提交 git）
+      WECHAT_PATIENT_APP_ID: ${WECHAT_PATIENT_APP_ID:-}
+      WECHAT_PATIENT_APP_SECRET: ${WECHAT_PATIENT_APP_SECRET:-}
+      WECHAT_DOCTOR_APP_ID: ${WECHAT_DOCTOR_APP_ID:-}
+      WECHAT_DOCTOR_APP_SECRET: ${WECHAT_DOCTOR_APP_SECRET:-}
       TZ: Asia/Shanghai
       # 小内存服务器约束 JVM 堆（3.4G 内存的机器务必保留）
       JAVA_TOOL_OPTIONS: -Xms128m -Xmx512m

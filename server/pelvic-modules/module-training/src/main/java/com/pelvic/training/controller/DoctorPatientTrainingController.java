@@ -5,6 +5,7 @@ import com.pelvic.common.security.RequireRole;
 import com.pelvic.training.dto.DayCheckinRow;
 import com.pelvic.training.dto.TrainingStatsResponse;
 import com.pelvic.training.service.TrainingService;
+import com.pelvic.common.web.audit.OperateLog;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -17,6 +18,7 @@ import java.util.List;
 /** 医生端患者打卡（后端实现逻辑-小程序医生端.md 第 8 节"打卡记录"；前缀 /api/doctor/v1/**） */
 @RestController
 @RequestMapping("/doctor/v1/patients/{patientId}")
+@OperateLog(module = "患者打卡", resourceType = "打卡记录", action = "VIEW", patientParam = "patientId")
 @RequireRole("DOCTOR")
 public class DoctorPatientTrainingController {
 

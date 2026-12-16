@@ -198,6 +198,21 @@ package "角色权限与访问审计" {
     UserAgent : VARCHAR(512)
     登录时间 : DATETIME
   }
+
+  entity "系统错误日志" as sys_error_log {
+    * 错误日志ID : BIGINT <<PK>>
+    --
+    操作账号ID : BIGINT <<FK, NULL>>
+    请求方法 : VARCHAR(10) <<NULL>>
+    请求地址 : VARCHAR(255) <<NULL>>
+    请求参数 : TEXT <<NULL>>
+    客户端类型 : ENUM('WEB','MINI_PROGRAM') <<NULL>>
+    异常类型 : VARCHAR(255) <<NULL>>
+    错误消息 : VARCHAR(500) <<NULL>>
+    堆栈摘要 : TEXT <<NULL>>
+    IP地址 : VARCHAR(45) <<NULL>>
+    错误时间 : DATETIME
+  }
 }
 
 package "患者信息采集与病史" {
@@ -810,6 +825,7 @@ account ||--o{ account_identity : 绑定身份
 account ||--o| account_credential : 网页密码凭证
 account ||--o{ auth_session : 创建会话
 account |o--o{ sys_login_log : 登录记录
+account |o--o{ sys_error_log : 错误日志
 account ||--o{ sys_user_role : 拥有角色
 sys_role ||--o{ sys_user_role : 分配给账号
 sys_role ||--o{ sys_role_permission : 包含权限

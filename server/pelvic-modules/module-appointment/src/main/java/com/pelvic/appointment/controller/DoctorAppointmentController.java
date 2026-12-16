@@ -12,6 +12,7 @@ import com.pelvic.appointment.service.AppointmentDoctorService;
 import com.pelvic.common.core.result.Result;
 import com.pelvic.common.security.AuthContext;
 import com.pelvic.common.security.RequireRole;
+import com.pelvic.common.web.audit.OperateLog;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -29,6 +30,7 @@ import java.util.List;
 /** 医生端预约管理接口（后端实现逻辑-小程序医生端.md 第 9~11 节；前缀 /api/doctor/v1/**） */
 @RestController
 @RequestMapping("/doctor/v1")
+@OperateLog(module = "预约管理", resourceType = "治疗项目", action = "VIEW")
 @RequireRole("DOCTOR")
 public class DoctorAppointmentController {
 
@@ -42,11 +44,13 @@ public class DoctorAppointmentController {
         return Result.ok(appointmentService.categories());
     }
 
+    @OperateLog(module = "预约管理", resourceType = "项目分类", action = "CREATE")
     @PostMapping("/appointment/item-categories")
     public Result<Long> createCategory(@Valid @RequestBody ItemCategoryCreateRequest request) {
         return Result.ok(appointmentService.createCategory(request.getName()));
     }
 
+    @OperateLog(module = "预约管理", resourceType = "项目分类", action = "DELETE")
     @DeleteMapping("/appointment/item-categories/{categoryId}")
     public Result<Void> deleteCategory(@PathVariable Long categoryId) {
         appointmentService.deleteCategory(categoryId);
@@ -58,17 +62,20 @@ public class DoctorAppointmentController {
         return Result.ok(appointmentService.itemDetail(itemId));
     }
 
+    @OperateLog(module = "预约管理", resourceType = "治疗项目", action = "CREATE")
     @PostMapping("/appointment/items")
     public Result<Long> createItem(@Valid @RequestBody ItemSaveRequest request) {
         return Result.ok(appointmentService.createItem(request));
     }
 
+    @OperateLog(module = "预约管理", resourceType = "治疗项目", action = "UPDATE")
     @PutMapping("/appointment/items/{itemId}")
     public Result<Void> updateItem(@PathVariable Long itemId, @Valid @RequestBody ItemSaveRequest request) {
         appointmentService.updateItem(itemId, request);
         return Result.ok();
     }
 
+    @OperateLog(module = "预约管理", resourceType = "治疗项目", action = "DELETE")
     @DeleteMapping("/appointment/items/{itemId}")
     public Result<Void> deleteItem(@PathVariable Long itemId) {
         appointmentService.deleteItem(itemId);
@@ -83,6 +90,7 @@ public class DoctorAppointmentController {
     }
 
     /** 手动开放预约权限 */
+    @OperateLog(module = "排班", resourceType = "排班例外", action = "CREATE")
     @PostMapping("/schedule/open-day")
     public Result<Void> openDay(@Valid @RequestBody OpenDayRequest request) {
         appointmentService.openDay(request.getDate(), AuthContext.require().getAccountId());
@@ -91,6 +99,7 @@ public class DoctorAppointmentController {
 
     // ---------- 28 页：患者预约记录 ----------
 
+    @OperateLog(module = "预约管理", resourceType = "患者预约", action = "VIEW", patientParam = "patientId")
     @GetMapping("/patients/{patientId}/appointments")
     public Result<List<MyAppointmentRow>> patientAppointments(@PathVariable Long patientId,
                                                               @RequestParam(required = false) String date,
@@ -101,6 +110,7 @@ public class DoctorAppointmentController {
 
     // ---------- 28/29 页：扫码核销 ----------
 
+    @OperateLog(module = "预约管理", resourceType = "预约", action = "UPDATE")
     @PostMapping("/appointments/{appointmentId}/verify")
     public Result<Void> verify(@PathVariable Long appointmentId, @Valid @RequestBody VerifyRequest request) {
         appointmentService.verify(appointmentId, request.getQrToken(), AuthContext.require().getAccountId());
@@ -108,6 +118,7 @@ public class DoctorAppointmentController {
     }
 
     /** 按令牌核销（29 页扫码：无预约上下文） */
+    @OperateLog(module = "预约管理", resourceType = "预约", action = "UPDATE")
     @PostMapping("/appointments/verify-by-token")
     public Result<Void> verifyByToken(@Valid @RequestBody VerifyRequest request) {
         appointmentService.verifyByToken(request.getQrToken(), AuthContext.require().getAccountId());

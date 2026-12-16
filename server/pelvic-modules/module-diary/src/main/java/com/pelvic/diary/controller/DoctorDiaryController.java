@@ -4,6 +4,7 @@ import com.pelvic.common.core.result.Result;
 import com.pelvic.common.security.RequireRole;
 import com.pelvic.diary.dto.DiaryRecordRow;
 import com.pelvic.diary.service.DiaryService;
+import com.pelvic.common.web.audit.OperateLog;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -16,6 +17,7 @@ import java.util.List;
 /** 医生端膀胱监测（后端实现逻辑-小程序医生端.md 第 8 节；前缀 /api/doctor/v1/**） */
 @RestController
 @RequestMapping("/doctor/v1/patients/{patientId}/bladder-records")
+@OperateLog(module = "膀胱监测", resourceType = "排尿/排便记录", action = "VIEW", patientParam = "patientId")
 public class DoctorDiaryController {
 
     @Autowired

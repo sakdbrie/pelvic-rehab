@@ -8,6 +8,7 @@ import com.pelvic.assessment.service.AssessmentService;
 import com.pelvic.common.core.result.Result;
 import com.pelvic.common.security.AuthContext;
 import com.pelvic.common.security.RequireRole;
+import com.pelvic.common.web.audit.OperateLog;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -24,6 +25,7 @@ import java.util.List;
 /** 医生端量表管理接口（后端实现逻辑-小程序医生端.md 第 5~6 节；前缀 /api/doctor/v1/assessment/**） */
 @RestController
 @RequestMapping("/doctor/v1/assessment")
+@OperateLog(module = "量表管理", resourceType = "量表", action = "VIEW")
 @RequireRole("DOCTOR")
 public class DoctorAssessmentController {
 
@@ -43,6 +45,7 @@ public class DoctorAssessmentController {
     }
 
     /** 新建量表 */
+    @OperateLog(module = "量表管理", resourceType = "量表", action = "CREATE")
     @PostMapping("/scales")
     public Result<SubmissionIdResponse> create(@Valid @RequestBody ScaleSaveRequest request) {
         return Result.ok(new SubmissionIdResponse(
@@ -50,6 +53,7 @@ public class DoctorAssessmentController {
     }
 
     /** 修改量表（题目选项全量替换） */
+    @OperateLog(module = "量表管理", resourceType = "量表", action = "UPDATE")
     @PutMapping("/scales/{scaleId}")
     public Result<Void> update(@PathVariable Long scaleId, @Valid @RequestBody ScaleSaveRequest request) {
         assessmentService.updateScale(scaleId, request);
@@ -57,6 +61,7 @@ public class DoctorAssessmentController {
     }
 
     /** 删除量表（逻辑删除） */
+    @OperateLog(module = "量表管理", resourceType = "量表", action = "DELETE")
     @DeleteMapping("/scales/{scaleId}")
     public Result<Void> delete(@PathVariable Long scaleId) {
         assessmentService.deleteScale(scaleId);

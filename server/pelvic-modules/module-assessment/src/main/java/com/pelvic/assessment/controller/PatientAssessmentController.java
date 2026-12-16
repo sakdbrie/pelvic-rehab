@@ -9,6 +9,7 @@ import com.pelvic.assessment.dto.SubmissionRow;
 import com.pelvic.assessment.service.AssessmentService;
 import com.pelvic.common.core.result.Result;
 import com.pelvic.common.security.AuthContext;
+import com.pelvic.common.web.audit.OperateLog;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -26,6 +27,7 @@ import java.util.List;
 /** 患者端量表接口（后端实现逻辑-小程序患者端.md 第 9~11 节；前缀 /api/patient/v1/assessment/**） */
 @RestController
 @RequestMapping("/patient/v1/assessment")
+@OperateLog(module = "量表", resourceType = "量表填写记录", action = "VIEW")
 public class PatientAssessmentController {
 
     @Autowired
@@ -60,6 +62,7 @@ public class PatientAssessmentController {
     }
 
     /** 保存草稿（状态=未完成；已有草稿则覆盖答案） */
+    @OperateLog(module = "量表", resourceType = "量表填写记录", action = "CREATE")
     @PostMapping("/submissions")
     public Result<SubmissionIdResponse> save(@Valid @RequestBody SaveSubmissionRequest request) {
         Long patientId = assessmentService.requirePatientId(AuthContext.require().getAccountId());
@@ -67,6 +70,7 @@ public class PatientAssessmentController {
     }
 
     /** 提交（校验必答→计算总分→置已提交） */
+    @OperateLog(module = "量表", resourceType = "量表填写记录", action = "UPDATE")
     @PutMapping("/submissions/{submissionId}/submit")
     public Result<Void> submit(@PathVariable Long submissionId, @Valid @RequestBody SaveSubmissionRequest request) {
         Long patientId = assessmentService.requirePatientId(AuthContext.require().getAccountId());
@@ -75,6 +79,7 @@ public class PatientAssessmentController {
     }
 
     /** 删除填写记录 */
+    @OperateLog(module = "量表", resourceType = "量表填写记录", action = "DELETE")
     @DeleteMapping("/submissions/{submissionId}")
     public Result<Void> delete(@PathVariable Long submissionId) {
         Long patientId = assessmentService.requirePatientId(AuthContext.require().getAccountId());
