@@ -16,6 +16,10 @@
         <el-menu-item index="/reports">报表总览</el-menu-item>
         <el-menu-item index="/profile">个人主页</el-menu-item>
       </el-menu>
+      <!-- 全局组件（左侧导航栏）：退出登录固定在导航栏底部（功能文档"全局组件"行） -->
+      <div class="side-footer">
+        <el-button class="logout-btn" text @click="onLogout">退出登录</el-button>
+      </div>
     </el-aside>
 
     <el-container>
@@ -31,9 +35,15 @@
 
 <script setup lang="ts">
 import { computed } from 'vue'
-import { useRoute } from 'vue-router'
+import { useRoute, useRouter } from 'vue-router'
+import { ElMessageBox } from 'element-plus'
+import { logout } from '@/api/auth'
+import { setToken } from '@/utils/auth'
+import { useUserStore } from '@/stores/user'
 
 const route = useRoute()
+const router = useRouter()
+const userStore = useUserStore()
 
 /** 侧边栏高亮：按路由前缀归一到四个一级菜单 */
 const activeMenu = computed(() => {
@@ -44,6 +54,19 @@ const activeMenu = computed(() => {
   if (p.startsWith('/profile')) return '/profile'
   return p
 })
+
+/** 全局退出登录（导航栏底部固定入口）：确认 → 调后端撤销会话 → 清空本地登录信息 → 回登录页 */
+async function onLogout() {
+  await ElMessageBox.confirm('是否确认退出登录？', '提示', { type: 'warning' })
+  try {
+    await logout()
+  } catch {
+    /* 接口失败也继续本地登出 */
+  }
+  setToken(null)
+  userStore.setUserInfo(null)
+  router.push('/login')
+}
 </script>
 
 <style scoped>
@@ -68,6 +91,17 @@ const activeMenu = computed(() => {
 .side-menu {
   border-right: none;
   flex: 1;
+}
+.side-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  padding: 8px;
+}
+.side-footer .logout-btn {
+  width: 100%;
+  color: #d1d5db;
+}
+.side-footer .logout-btn:hover {
+  color: #f87171;
 }
 .side-menu .el-menu-item {
   height: 44px;

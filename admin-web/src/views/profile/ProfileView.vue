@@ -1,10 +1,7 @@
 <template>
   <!-- 原型图：08 个人主页（网页后台）——个人信息 + 修改密码 + 退出登录 -->
   <div class="page-main">
-    <div class="top-row">
-      <span class="page-title">个人主页</span>
-      <el-button size="small" @click="onLogout">退出登录</el-button>
-    </div>
+    <!-- 退出登录已迁移至左侧导航栏底部（DefaultLayout），本页不再放置按钮 -->
 
     <!-- 医生信息 -->
     <div class="prototype-card">
@@ -68,15 +65,9 @@
 
 <script setup lang="ts">
 import { onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
-import { changePassword, getMe, logout } from '@/api/auth'
+import { ElMessage } from 'element-plus'
+import { changePassword, getMe } from '@/api/auth'
 import type { MeInfo } from '@/api/auth'
-import { setToken } from '@/utils/auth'
-import { useUserStore } from '@/stores/user'
-
-const router = useRouter()
-const userStore = useUserStore()
 
 const me = ref<MeInfo | null>(null)
 
@@ -130,30 +121,9 @@ async function onOk() {
     return
   }
 }
-
-async function onLogout() {
-  await ElMessageBox.confirm('确定要退出登录吗？', '提示', { type: 'warning' })
-  try {
-    await logout()
-  } catch {
-    /* 即使接口失败也继续登出 */
-  }
-  setToken(null)
-  userStore.setUserInfo(null)
-  router.push('/login')
-}
 </script>
 
 <style scoped>
-.top-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-.page-title {
-  font-size: 15px;
-  font-weight: 600;
-}
 .profile-top {
   display: flex;
   gap: 12px;
