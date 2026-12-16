@@ -12,6 +12,9 @@ Page({
     countdown: 0, // 验证码倒计时（秒）
     bindToken: '', // 微信身份未绑定时下发的绑定令牌
     logging: false,
+    // 01-01 微信登录确认弹窗（功能文档：弹窗展示微信头像 + "确认使用该微信登录"按钮）
+    wechatModalVisible: false,
+    wechatAvatar: '', // 微信头像（getUserProfile 尽力获取，拿不到时用默认头像）
   },
   onUnload() {
     if (countdownTimer) clearInterval(countdownTimer)
@@ -22,8 +25,34 @@ Page({
   onCodeInput(e: any) {
     this.setData({ smsCode: e.detail.value })
   },
-  /** 01-01 微信登录按钮：按当前微信身份登录（已绑定直接进入；未绑定提示走验证码绑定） */
+  /** 01-01 微信登录按钮：先弹确认弹窗（微信头像 + 确认按钮），确认后才发起登录 */
   onWechatLogin() {
+    if (this.data.logging) return
+    // 尽力获取微信头像（新版本微信可能返回匿名数据或失败，失败时弹窗用默认头像）
+    try {
+      wx.getUserProfile({
+        desc: '用于展示微信登录确认信息',
+        success: (res) => {
+          this.setData({ wechatAvatar: (res.userInfo && res.userInfo.avatarUrl) || '' })
+          this.openWechatModal()
+        },
+        fail: () => {
+          this.openWechatModal()
+        },
+      })
+    } catch (e) {
+      this.openWechatModal()
+    }
+  },
+  openWechatModal() {
+    this.setData({ wechatModalVisible: true })
+  },
+  onWechatCancel() {
+    this.setData({ wechatModalVisible: false })
+  },
+  /** 弹窗确认：发起微信登录（已绑定直接进入；未绑定提示走验证码绑定） */
+  onWechatConfirm() {
+    this.setData({ wechatModalVisible: false })
     if (this.data.logging) return
     this.setData({ logging: true })
     wx.login({

@@ -24,12 +24,21 @@ Page({
     this.fetchAll()
   },
   onShow() {
-    // 从 09 删除返回时刷新历史记录
-    if (this.data.tab === 'history' && !this.data.loading) this.fetchSubmissions()
+    // 从 09 删除返回时刷新历史记录；从 08 返回时刷新量表列表（修复：首次进入不展示量表）
+    if (this.data.loading) return // onLoad 已拉取，避免重复
+    if (this.data.tab === 'history') {
+      this.fetchSubmissions()
+    } else {
+      getScaleList().then((scales) => this.setData({ scales })).catch(() => {})
+    }
   },
   fetchAll() {
     this.setData({ loading: true })
-    Promise.all([getScaleList(), this.fetchSubmissions()])
+    // 修复：原写法 Promise.all([getScaleList(), ...]) 丢弃了量表列表结果，导致首次进入"新建记录"面板不展示量表
+    Promise.all([
+      getScaleList().then((scales) => this.setData({ scales })),
+      this.fetchSubmissions(),
+    ])
       .catch(() => {})
       .finally(() => this.setData({ loading: false }))
   },

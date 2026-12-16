@@ -88,7 +88,9 @@ export function getDiaryRecordDetail(recordId: number, type: string) {
   return request<DiaryDetailResp>({ path: `/diary/records/${recordId}`, data: { type } })
 }
 export function deleteDiaryRecord(recordId: number, type: string) {
-  return request<void>({ path: `/diary/records/${recordId}`, method: 'DELETE', data: { type } })
+  // 修复：wx.request 对 DELETE 方法会把 data 放进请求体，后端 @RequestParam 只读 query
+  // 导致 type 缺失被兜底成 500；改为显式拼接 query string
+  return request<void>({ path: `/diary/records/${recordId}?type=${type}`, method: 'DELETE' })
 }
 
 // ---------- 自评量表（module-assessment，第 9~11 节） ----------

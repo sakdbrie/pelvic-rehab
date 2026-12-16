@@ -125,3 +125,92 @@ SELECT * FROM (
   SELECT '单次排尿量过少', '单次排尿量', '<', 100, 0, '提示', 1 UNION ALL
   SELECT '导尿量过大', '导尿量', '>', 400, 0, '警告', 1
 ) x WHERE NOT EXISTS (SELECT 1 FROM alert_rule ar WHERE ar.规则名称 = x.n);
+
+-- ---------- 5. 患者填写记录与训练打卡（可重复执行；用于 07/08/09/10/11/20 页测试数据） ----------
+-- 前置：数据库测试账号.sql（王丽=患者ID3、张伟=患者ID4）+ 本脚本第 1~2 节（GAD-7 题目与训练内容）
+
+-- 5.1 GAD-7 填写记录：王丽 2 条已提交（12-14 / 12-15）+ 1 条未完成草稿；张伟 1 条已提交（12-13）
+
+INSERT INTO `questionnaire_submission` (`患者ID`, `量表ID`, `填写时间`, `填写状态`, `总分`, `提交时间`)
+SELECT p.患者ID, q.量表ID, t.填写时间, t.状态, t.总分, t.提交时间
+FROM patient p
+JOIN questionnaire q ON q.量表编码 = 'S0008'
+JOIN (
+  SELECT 3 AS 患者ID, '2026-12-14 20:10:00' AS 填写时间, '已提交' AS 状态, 9.00 AS 总分, '2026-12-14 20:14:00' AS 提交时间 UNION ALL
+  SELECT 3, '2026-12-15 21:00:00', '已提交', 4.00, '2026-12-15 21:05:00' UNION ALL
+  SELECT 3, '2026-12-16 09:30:00', '未完成', NULL, NULL UNION ALL
+  SELECT 4, '2026-12-13 18:40:00', '已提交', 6.00, '2026-12-13 18:45:00'
+) t ON p.患者ID = t.患者ID
+WHERE NOT EXISTS (
+  SELECT 1 FROM questionnaire_submission s
+  WHERE s.患者ID = p.患者ID AND s.量表ID = q.量表ID AND s.填写时间 = t.填写时间
+);
+
+-- 5.2 答案与所选选项（已提交：7 题全答，各题得分之和 = 提交总分；草稿：答 4 题）
+
+INSERT INTO `questionnaire_answer` (`填写记录ID`, `题目ID`, `得分`, `文本或数值答案`)
+SELECT s.填写记录ID, qq.题目ID, a.得分, a.选项文字
+FROM questionnaire_submission s
+JOIN questionnaire_question qq ON qq.量表ID = s.量表ID
+JOIN (
+  -- 王丽 12-14 已提交，总分 9（2+1+1+1+2+1+1）
+  SELECT 3 AS 患者ID, '2026-12-14 20:10:00' AS 填写时间, '1' AS 题号, 2 AS 得分, '超过一半的日子' AS 选项文字 UNION ALL
+  SELECT 3, '2026-12-14 20:10:00', '2', 1, '有几天' UNION ALL
+  SELECT 3, '2026-12-14 20:10:00', '3', 1, '有几天' UNION ALL
+  SELECT 3, '2026-12-14 20:10:00', '4', 1, '有几天' UNION ALL
+  SELECT 3, '2026-12-14 20:10:00', '5', 2, '超过一半的日子' UNION ALL
+  SELECT 3, '2026-12-14 20:10:00', '6', 1, '有几天' UNION ALL
+  SELECT 3, '2026-12-14 20:10:00', '7', 1, '有几天' UNION ALL
+  -- 王丽 12-15 已提交，总分 4（1+0+1+0+1+1+0）
+  SELECT 3, '2026-12-15 21:00:00', '1', 1, '有几天' UNION ALL
+  SELECT 3, '2026-12-15 21:00:00', '2', 0, '完全没有' UNION ALL
+  SELECT 3, '2026-12-15 21:00:00', '3', 1, '有几天' UNION ALL
+  SELECT 3, '2026-12-15 21:00:00', '4', 0, '完全没有' UNION ALL
+  SELECT 3, '2026-12-15 21:00:00', '5', 1, '有几天' UNION ALL
+  SELECT 3, '2026-12-15 21:00:00', '6', 1, '有几天' UNION ALL
+  SELECT 3, '2026-12-15 21:00:00', '7', 0, '完全没有' UNION ALL
+  -- 张伟 12-13 已提交，总分 6（1+0+1+1+1+1+1）
+  SELECT 4, '2026-12-13 18:40:00', '1', 1, '有几天' UNION ALL
+  SELECT 4, '2026-12-13 18:40:00', '2', 0, '完全没有' UNION ALL
+  SELECT 4, '2026-12-13 18:40:00', '3', 1, '有几天' UNION ALL
+  SELECT 4, '2026-12-13 18:40:00', '4', 1, '有几天' UNION ALL
+  SELECT 4, '2026-12-13 18:40:00', '5', 1, '有几天' UNION ALL
+  SELECT 4, '2026-12-13 18:40:00', '6', 1, '有几天' UNION ALL
+  SELECT 4, '2026-12-13 18:40:00', '7', 1, '有几天' UNION ALL
+  -- 王丽 12-16 未完成草稿（答 4 题，供 20 草稿箱展示）
+  SELECT 3, '2026-12-16 09:30:00', '1', 1, '有几天' UNION ALL
+  SELECT 3, '2026-12-16 09:30:00', '2', 0, '完全没有' UNION ALL
+  SELECT 3, '2026-12-16 09:30:00', '3', 2, '超过一半的日子' UNION ALL
+  SELECT 3, '2026-12-16 09:30:00', '4', 1, '有几天'
+) a ON s.患者ID = a.患者ID AND s.填写时间 = a.填写时间 AND qq.题号 = a.题号
+WHERE s.量表ID = (SELECT 量表ID FROM questionnaire WHERE 量表编码 = 'S0008')
+  AND NOT EXISTS (SELECT 1 FROM questionnaire_answer x WHERE x.填写记录ID = s.填写记录ID AND x.题目ID = qq.题目ID);
+
+INSERT INTO `answer_option` (`答案ID`, `选项ID`)
+SELECT a.答案ID, o.选项ID
+FROM questionnaire_answer a
+JOIN questionnaire_option o ON o.题目ID = a.题目ID AND o.选项文字 = a.文本或数值答案
+WHERE NOT EXISTS (SELECT 1 FROM answer_option x WHERE x.答案ID = a.答案ID);
+
+-- 5.3 训练打卡：王丽 12-10~12-15 每天 1 条已完成（连续 6 天）+ 今天 1 条进行中；张伟 2 条已完成
+
+INSERT INTO `training_checkin` (`患者ID`, `内容ID`, `开始播放时间`, `完成时间`, `播放进度百分比`, `打卡状态`)
+SELECT t.患者ID, tc.内容ID, t.开始, t.完成, t.进度, t.状态
+FROM training_content tc
+JOIN (
+  SELECT 3 AS 患者ID, '凯格尔训练' AS 内容名, '2026-12-10 08:00:00' AS 开始, '2026-12-10 08:05:00' AS 完成, 100.00 AS 进度, '已完成' AS 状态 UNION ALL
+  SELECT 3, '凯格尔训练', '2026-12-11 08:00:00', '2026-12-11 08:05:00', 100.00, '已完成' UNION ALL
+  SELECT 3, '臀肌激活',   '2026-12-12 19:30:00', '2026-12-12 19:36:00', 100.00, '已完成' UNION ALL
+  SELECT 3, '臀肌激活',   '2026-12-13 19:30:00', '2026-12-13 19:36:00', 100.00, '已完成' UNION ALL
+  SELECT 3, '腹式呼吸',   '2026-12-14 07:50:00', '2026-12-14 07:55:00', 100.00, '已完成' UNION ALL
+  SELECT 3, '腹式呼吸',   '2026-12-15 07:50:00', '2026-12-15 07:55:00', 100.00, '已完成' UNION ALL
+  SELECT 3, '饮水计划',   '2026-12-16 10:00:00', NULL, 40.00, '进行中' UNION ALL
+  SELECT 4, '控尿咳嗽反射训练', '2026-12-12 09:00:00', '2026-12-12 09:05:00', 100.00, '已完成' UNION ALL
+  SELECT 4, '盆底肌肌筋膜放松', '2026-12-14 09:00:00', '2026-12-14 09:06:00', 100.00, '已完成'
+) t ON tc.内容名称 = t.内容名
+  -- 同一内容名称可能存在于多个分类（如"腹式呼吸"），取最小内容ID 保证唯一
+  AND tc.内容ID = (SELECT MIN(内容ID) FROM training_content WHERE 内容名称 = t.内容名)
+WHERE NOT EXISTS (
+  SELECT 1 FROM training_checkin c
+  WHERE c.患者ID = t.患者ID AND c.内容ID = tc.内容ID AND c.开始播放时间 = t.开始
+);

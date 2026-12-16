@@ -77,6 +77,11 @@ Page({
   onSave() {
     const d = this.data
     const num = (v: string) => (v === '' ? null : Number(v))
+    // 19-03 信息校验：所有输入项已填才能弹出确认弹窗（功能文档 19-03）
+    if (d.birthWeight === '' || d.preWeight === '' || d.preBirthWeight === '' || d.gainWeight === '') {
+      wx.showToast({ title: '请填写完整孕产信息', icon: 'none' })
+      return
+    }
     wx.showModal({
       title: '提示',
       content: '确认保存孕产情况？',

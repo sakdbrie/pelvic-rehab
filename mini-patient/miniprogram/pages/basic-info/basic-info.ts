@@ -104,6 +104,19 @@ Page({
   },
   onSave() {
     const { name, gender, year, month, day, height, weight, exercise, marriage, education, job, life } = this.data
+    // 17-03 信息校验：所有输入项已填才能弹出确认弹窗（功能文档 17-03）
+    if (!name.trim()) {
+      wx.showToast({ title: '请填写姓名', icon: 'none' })
+      return
+    }
+    if (height === '' || weight === '') {
+      wx.showToast({ title: '请填写身高体重', icon: 'none' })
+      return
+    }
+    if (!exercise.trim()) {
+      wx.showToast({ title: '请填写运动情况', icon: 'none' })
+      return
+    }
     const lifeVal = (n: string) => {
       const item = life.find((l) => l.name === n)
       const v = item ? Number(item.value) : 0

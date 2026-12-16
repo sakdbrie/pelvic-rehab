@@ -9,6 +9,7 @@ Page({
   data: {
     scaleId: 0,
     scaleName: '',
+    description: '',
     questions: [] as Question[],
     submissionId: 0, // 保存草稿后返回
     saving: false,
@@ -53,7 +54,7 @@ Page({
             open: false,
           }
         })
-        this.setData({ questions, scaleName: this.data.scaleName || detail.name })
+        this.setData({ questions, description: detail.description || '', scaleName: this.data.scaleName || detail.name })
       })
       .catch(() => {
         // 错误已由 request 层统一提示

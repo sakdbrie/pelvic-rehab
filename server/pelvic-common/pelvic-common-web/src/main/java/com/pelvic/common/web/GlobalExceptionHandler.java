@@ -10,11 +10,15 @@ import jakarta.servlet.http.HttpServletRequest;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
+import org.springframework.http.converter.HttpMessageNotReadableException;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -37,6 +41,30 @@ public class GlobalExceptionHandler {
         FieldError fe = e.getBindingResult().getFieldError();
         String message = fe != null ? fe.getDefaultMessage() : "参数校验失败";
         return Result.error(400, message);
+    }
+
+    /** 请求参数缺失（如 @RequestParam 未传）→ 400 而非兜底 500 */
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public Result<Void> handleMissingParam(MissingServletRequestParameterException e) {
+        return Result.error(400, "缺少请求参数：" + e.getParameterName());
+    }
+
+    /** 请求体不可读（JSON 解析失败/空 body）→ 400 而非兜底 500 */
+    @ExceptionHandler(HttpMessageNotReadableException.class)
+    public Result<Void> handleUnreadable(HttpMessageNotReadableException e) {
+        return Result.error(400, "请求体格式不正确");
+    }
+
+    /** 参数类型不匹配（如 ID 应为数字）→ 400 而非兜底 500 */
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public Result<Void> handleTypeMismatch(MethodArgumentTypeMismatchException e) {
+        return Result.error(400, "请求参数格式不正确：" + e.getName());
+    }
+
+    /** 请求方法不支持（如 GET 调了 POST 接口）→ 400 而非兜底 500 */
+    @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
+    public Result<Void> handleMethodNotSupported(HttpRequestMethodNotSupportedException e) {
+        return Result.error(400, "请求方式不支持");
     }
 
     @ExceptionHandler(Exception.class)

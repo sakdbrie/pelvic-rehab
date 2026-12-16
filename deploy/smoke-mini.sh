@@ -46,10 +46,25 @@ echo "== 6. 医生工作台 =="
 curl -s $API/doctor/v1/workbench/summary -H "Authorization: Bearer $DR_T" | grep -q '"doctorName":"陈医生"' && ok "摘要含陈医生" || bad "摘要异常"
 
 echo "== 7. 医生建分类与项目 =="
-CAT_ID=$(curl -s -X POST $API/doctor/v1/appointment/item-categories -H "Authorization: Bearer $DR_T" -H "Content-Type: application/json" -d "{\"name\":\"盆底治疗-$(date +%s)\"}" | grep -oE '"data":[0-9]+' | grep -oE '[0-9]+')
-[ -n "$CAT_ID" ] && ok "分类ID=$CAT_ID" || bad "建分类失败"
-ITEM_ID=$(curl -s -X POST $API/doctor/v1/appointment/items -H "Authorization: Bearer $DR_T" -H "Content-Type: application/json" -d "{\"categoryId\":$CAT_ID,\"name\":\"盆底肌筋膜手法\",\"durationMinutes\":20,\"reservationType\":\"单独预约\",\"capacity\":1}" | grep -oE '"data":[0-9]+' | grep -oE '[0-9]+')
-[ -n "$ITEM_ID" ] && ok "项目ID=$ITEM_ID" || bad "建项目失败"
+# 固定名称分类，避免每次运行产生"盆底治疗-<时间戳>"类脏数据（历史脏数据 2026-12-16 已停用清理）
+QSQL="docker exec pelvic_mysql mysql -uroot -p\"\$(grep MYSQL_ROOT_PASSWORD /opt/pelvic-rehab/.env | cut -d= -f2)\" --default-character-set=utf8mb4 pelvic_rehab -N"
+CAT_ID=$(eval "$QSQL -e \"SELECT 分类ID FROM treatment_item_category WHERE 分类名称='冒烟测试分类' LIMIT 1\"" 2>/dev/null)
+if [ -n "$CAT_ID" ]; then
+  # 复用：上次运行结束时已停用，本次先恢复启用
+  eval "$QSQL -e \"UPDATE treatment_item_category SET 是否启用=1 WHERE 分类ID=$CAT_ID\"" > /dev/null 2>&1
+  ok "分类ID=$CAT_ID（复用）"
+else
+  CAT_ID=$(curl -s -X POST $API/doctor/v1/appointment/item-categories -H "Authorization: Bearer $DR_T" -H "Content-Type: application/json" -d '{"name":"冒烟测试分类"}' | grep -oE '"data":[0-9]+' | grep -oE '[0-9]+')
+  [ -n "$CAT_ID" ] && ok "分类ID=$CAT_ID（新建）" || { bad "建分类失败"; exit 1; }
+fi
+ITEM_ID=$(eval "$QSQL -e \"SELECT 项目ID FROM treatment_item WHERE 分类ID=$CAT_ID AND 项目名称='冒烟测试项目' LIMIT 1\"" 2>/dev/null)
+if [ -n "$ITEM_ID" ]; then
+  eval "$QSQL -e \"UPDATE treatment_item SET 是否启用=1 WHERE 项目ID=$ITEM_ID\"" > /dev/null 2>&1
+  ok "项目ID=$ITEM_ID（复用）"
+else
+  ITEM_ID=$(curl -s -X POST $API/doctor/v1/appointment/items -H "Authorization: Bearer $DR_T" -H "Content-Type: application/json" -d "{\"categoryId\":$CAT_ID,\"name\":\"冒烟测试项目\",\"durationMinutes\":20,\"reservationType\":\"单独预约\",\"capacity\":1}" | grep -oE '"data":[0-9]+' | grep -oE '[0-9]+')
+  [ -n "$ITEM_ID" ] && ok "项目ID=$ITEM_ID（新建）" || { bad "建项目失败"; exit 1; }
+fi
 
 echo "== 8. 开放预约日 + 患者查时段 =="
 curl -s -X POST $API/doctor/v1/schedule/open-day -H "Authorization: Bearer $DR_T" -H "Content-Type: application/json" -d '{"date":"2026-12-14"}' | grep -q '"code":0' && ok "开放 2026-12-14" || bad "开放失败"
@@ -80,6 +95,9 @@ curl -s "$API/doctor/v1/patients?name=%E7%8E%8B%E4%B8%BD" -H "Authorization: Bea
 curl -s $API/doctor/v1/patients/3 -H "Authorization: Bearer $DR_T" | grep -q '"basic"' && ok "患者详情返回三组字段" || bad "详情异常"
 curl -s $API/patient/v1/training/stats -H "Authorization: Bearer $PAT_T" | grep -q '"days"' && ok "训练统计接口正常" || bad "统计异常"
 curl -s $API/patient/v1/assessment/scales -H "Authorization: Bearer $PAT_T" | grep -q '"code":0' && ok "量表列表接口正常" || bad "量表列表异常"
+
+echo "== 13. 冒烟数据收敛（停用冒烟分类与项目，避免污染患者端预约项目列表） =="
+eval "$QSQL -e \"UPDATE treatment_item_category SET 是否启用=0 WHERE 分类名称='冒烟测试分类'; UPDATE treatment_item ti JOIN treatment_item_category tc ON ti.分类ID=tc.分类ID SET ti.是否启用=0 WHERE tc.分类名称='冒烟测试分类';\"" > /dev/null 2>&1 && ok "已停用冒烟分类与项目（预约/时段历史保留）" || bad "停用失败"
 
 echo ""
 echo "======== 冒烟结果: 通过 $PASS / 失败 $FAIL ========"

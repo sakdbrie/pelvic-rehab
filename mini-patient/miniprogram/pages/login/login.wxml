@@ -21,4 +21,21 @@
     <view class="btn2 {{logging ? 'dis' : ''}}" bindtap="onWechatLogin">微信登录</view>
     <view class="btn {{logging ? 'dis' : ''}}" bindtap="onLogin">登 录</view>
   </view>
+
+  <!-- 01-01 微信登录确认弹窗：微信头像 + "确认使用该微信登录"按钮 -->
+  <view class="modal-bg" wx:if="{{wechatModalVisible}}">
+    <view class="modal">
+      <view class="mt">微信登录确认</view>
+      <view class="wx-confirm">
+        <image wx:if="{{wechatAvatar}}" class="wx-avatar" src="{{wechatAvatar}}" mode="aspectFill" />
+        <!-- 拿不到微信头像时用默认头像占位（TODO: 替换为图标资源） -->
+        <text wx:else class="wx-avatar-ph">👤</text>
+        <view class="wx-confirm-t">是否使用当前微信登录？</view>
+      </view>
+      <view class="modal-btns">
+        <view class="btn2" bindtap="onWechatCancel">取 消</view>
+        <view class="btn" bindtap="onWechatConfirm">确认使用该微信登录</view>
+      </view>
+    </view>
+  </view>
 </view>

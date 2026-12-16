@@ -7,3 +7,9 @@
 .code-row { display: flex; gap: 15rpx; }
 .code-row .inp { flex: 1; }
 .code-row .btn { flex-shrink: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
+
+/* 01-01 微信登录确认弹窗 */
+.wx-confirm { display: flex; flex-direction: column; align-items: center; gap: 18rpx; margin: 12rpx 0 28rpx; }
+.wx-avatar { width: 110rpx; height: 110rpx; border-radius: 50%; background: #F3F4F6; }
+.wx-avatar-ph { font-size: 80rpx; line-height: 1; }
+.wx-confirm-t { font-size: 27rpx; color: #374151; }

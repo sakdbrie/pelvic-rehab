@@ -78,8 +78,17 @@ public class AppointmentDoctorService {
 
     @Transactional(rollbackFor = Exception.class)
     public Long createCategory(String name) {
+        String trimmed = name == null ? "" : name.trim();
+        if (trimmed.isEmpty()) {
+            throw new BizException("分类名称不能为空");
+        }
+        // 重名检查：防止重复新增产生近似分类（如"盆底治疗-1797172970"这类脏数据）
+        List<TreatmentItemCategory> exists = categoryMapper.selectByName(trimmed);
+        if (!exists.isEmpty()) {
+            throw new BizException("已存在同名分类：" + trimmed);
+        }
         TreatmentItemCategory category = new TreatmentItemCategory();
-        category.setName(name.trim());
+        category.setName(trimmed);
         category.setSortNo(0);
         category.setEnabled(true);
         categoryMapper.insert(category);

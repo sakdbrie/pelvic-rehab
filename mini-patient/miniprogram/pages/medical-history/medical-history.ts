@@ -50,6 +50,11 @@ Page({
   },
   onSave() {
     const { menopause, cycle, duration, dysmenorrhea, menopauseAge, lastPeriod, stool, urine, sexFreq, sexFreqUnit, yeyou, surgery, history } = this.data
+    // 18-03 信息校验：所有输入项已填才能弹出确认弹窗（功能文档 18-03）
+    if (cycle === '' || duration === '' || menopauseAge === '' || lastPeriod === '') {
+      wx.showToast({ title: '请填写完整病史信息', icon: 'none' })
+      return
+    }
     wx.showModal({
       title: '提示',
       content: '确认保存病史？',
