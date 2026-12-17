@@ -3,6 +3,7 @@ package com.pelvic.auth.controller;
 import com.pelvic.auth.dto.BindPhoneRequest;
 import com.pelvic.auth.dto.MiniLoginResponse;
 import com.pelvic.auth.dto.SmsCodeRequest;
+import com.pelvic.auth.dto.SmsLoginRequest;
 import com.pelvic.auth.dto.WechatLoginRequest;
 import com.pelvic.auth.service.AccountSecurityService;
 import com.pelvic.auth.service.MiniAuthService;
@@ -35,14 +36,21 @@ public class PatientMiniAuthController {
         return Result.ok();
     }
 
-    /** 微信登录：已绑定→token；未绑定→needBind+bindToken */
+    /** 微信登录（契约 #1）：已绑定→token；未绑定→自动注册微信账号并登录（不再 needBind） */
     @PostMapping("/wechat/login")
     public Result<MiniLoginResponse> wechatLogin(@Valid @RequestBody WechatLoginRequest request, HttpServletRequest httpRequest) {
         return Result.ok(miniAuthService.patientWechatLogin(request.getCode(),
                 clientIp(httpRequest), httpRequest.getHeader("User-Agent")));
     }
 
-    /** 绑定手机号并登录（验证码校验 → 建号/复用 → 绑定微信身份） */
+    /** 验证码登录（契约 #2）：手机号 + 验证码直登手机号账号，不读不写微信绑定 */
+    @PostMapping("/login/sms")
+    public Result<MiniLoginResponse> smsLogin(@Valid @RequestBody SmsLoginRequest request, HttpServletRequest httpRequest) {
+        return Result.ok(miniAuthService.patientSmsLogin(request.getPhone(), request.getSmsCode(),
+                clientIp(httpRequest), httpRequest.getHeader("User-Agent")));
+    }
+
+    /** 绑定手机号并登录（已废弃，契约 #3：保留一版兼容旧包，新前端不再调用，删除前须 PM 确认） */
     @PostMapping("/bind-phone")
     public Result<MiniLoginResponse> bindPhone(@Valid @RequestBody BindPhoneRequest request, HttpServletRequest httpRequest) {
         return Result.ok(miniAuthService.patientBindBySms(request.getPhone(), request.getSmsCode(),

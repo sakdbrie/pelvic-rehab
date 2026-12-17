@@ -9,6 +9,8 @@ import com.pelvic.common.core.util.HmacSigner;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.security.SecureRandom;
 import java.time.LocalDateTime;
@@ -62,5 +64,15 @@ public class SmsCodeService {
         entity.setSendIp(ip);
         smsCodeMapper.insert(entity);
         smsSender.send(phone, code);
+    }
+
+    /**
+     * 记录验证码校验失败次数（REQUIRES_NEW 独立事务）：
+     * 调用方（如登录/绑定）整体在 @Transactional 内，校验失败会抛异常回滚主事务；
+     * 失败次数必须在独立事务中提交，否则"错误 5 次锁定"永远不生效。
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW, rollbackFor = Exception.class)
+    public void incrFailCount(Long smsCodeId) {
+        smsCodeMapper.incrFailCount(smsCodeId);
     }
 }

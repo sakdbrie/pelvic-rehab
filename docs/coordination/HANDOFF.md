@@ -2,6 +2,54 @@
 
 > 每次窗口交接/任务收尾在此追加一节（最新在上），保持简短：谁 → 谁、交接内容、对方要做什么。聊天记录不跨窗口，这里才是交接。
 
+## 2026-12-17 后端 → PM / 前端·mini-patient / 运维：TASK_BOARD #5 完成（微信自动注册 + login/sms）
+
+- **改动**（server/pelvic-modules/module-auth/）：
+  - `MiniAuthService.patientWechatLogin`：openid 未绑定不再返回 needBind——事务内自动注册微信账号（`ACC`+毫秒、昵称 `微信用户`、注册来源 MINI_PROGRAM、手机号密文/HMAC=NULL）→ 授 PATIENT 角色（角色ID=3）→ 写 `account_identity`（沿用 unbindOtherAccounts 规则）→ 直接登录（登录方式=WECHAT）。医生端 wechat/login 不变。
+  - 新增 `POST /patient/v1/auth/login/sms`（DTO `SmsLoginRequest` + `patientSmsLogin`）：验证码校验 → 按手机号 HMAC 直登手机号账号（无则新建，昵称 `用户`+后四位）→ 登录方式=SMS_CODE。不读不写 account_identity、不调 wx.login。
+  - `bind-phone` 保留原实现一版（契约 #3 废弃，删除前须 PM 确认）。
+  - application.yml 白名单 + `/api/patient/v1/auth/login/sms`。
+- **自测**（本地 MySQL 8.0 新建库 `pelvic_rehab`，按 建表→种子→管理员→测试账号→测试患者账号 5 个脚本初始化，建表语句已含 M001 可空定义；JDK22 编译/运行通过）：① login/sms 参数校验与契约错误文案逐条通过；② 王丽/张伟验证码直登成功（hasPatientProfile=true、无串号）；③ 新手机号 18359808211 自动建号（账号ID=5、`用户8211`、PATIENT 角色、hasPatientProfile=false）；④ 错误码→"验证码错误！"、正确码→使用时间标记；⑤ wechat/login 缺 code / 假 code → 契约文案；⑥ bind-phone 仍可用；⑦ sys_login_log 3 条 SMS_CODE/MINI_PROGRAM/SUCCESS；⑧ 新账号 token 过拦截器正常（无 token 401）。
+- **过程中发现并修复的缺陷**：`verifySmsCode` 的失败次数+1 在 `@Transactional` 登录方法内，抛异常回滚导致"错误 5 次锁定"永不生效。已修（`SmsCodeService.incrFailCount` 用 REQUIRES_NEW 独立事务，自测验证失败次数=2 落库）。**同类缺陷仍存在于网页后台 `LoginService.loginBySms`（admin 短信登录）**，需 PM 决定是否另立任务修复。
+- **给 前端·mini-patient（#6）**：后端已就绪可联调；`wechatLogin` 响应 `needBind` 恒 false、无 `bindToken`；`loginBySms` 按契约返回登录响应。本地联调后端启动方式见 HANDOFF 底部"本地联调环境"（#10 完成后该节会更新）。
+- **给 运维（#7）**：部署前无需重跑 M001（DB 窗口已在服务器执行）；注意本轮本地自测未触碰服务器库（除只读查询），服务器侧干净。
+- **文档已同步**：docs/后端实现逻辑-小程序患者端.md 第 2 节（2.1~2.6 重写为契约 #1~#3 行为）及附录 module-auth 行。
+
+## 2026-12-17 后端窗口本地联调环境（供 #6/#10 及后续窗口参考）
+
+- 本地 MySQL 8.0（3306，root 密码同 application-local.yml）新建了 `pelvic_rehab` 库（2026-12-17 晚由后端窗口按官方 5 个脚本初始化；旧 9.5 实例的 pelvic_rehab 未动，仍在 D:\ProgramDownload\...\9.5\data 下）。
+- 本地自测产生数据：测试账号 18359808211（账号ID=5，自动建号验证用，可弃）；王丽/张伟/新号的登录日志与 auth_sms_code 记录。
+- 后端本地启动：`cd server && JAVA_HOME="/d/ProgramDownload/Java/jdk-22.0.2" mvn -pl pelvic-boot spring-boot:run`（端口 8080；改代码后先 `mvn -q -DskipTests install -pl pelvic-boot -am`）。
+
+## 2026-12-17 DB → 后端 / 前端·mini-patient / 运维：M001 已在测试服务器执行完毕（#4 完成）
+
+- #4 已完成：`ER图.puml`（account 手机号两列 <<NULL>>）、`数据库建表语句.sql`（CREATE TABLE 已改可空 + 末尾新增「迁移脚本」节 M001，幂等）、`数据库设计说明README.md`（设计规则/表说明/升级步骤）、`DB_SCHEMA.md`（迁移队列 M001 + 决策记录）已同步；TASK_BOARD #4=已完成。
+- **测试服务器已执行并验证**（2026-12-17，用户当场批准由 DB 窗口执行）：备份 `backups/backup_M001_20261217.sql`（217KB，/opt/pelvic-rehab/backups/）→ SELECT 确认全库仅 1 条微信绑定（身份绑定ID=1，王丽 ACC000003，患者账号）→ ALTER 两列可空 → 绑定置「已解绑」→ 复查：0 条有效绑定、两列 Null=YES。
+- 后端 #5：服务器库已就绪可直接自测；**本机 MYSQL80（3306）上没有 pelvic_rehab 库**，本地联调用哪套库请用户/后端确认——如需本地重建，直接按新版建表语句初始化即可（已含可空定义，无需再跑 M001）。
+- 运维 #7：服务器侧 M001 已执行，**部署前无需再跑 ALTER**；仅注意：若部署前用户用旧包微信登录重新产生了绑定，部署时重跑 M001 的清理 UPDATE 兜底（幂等）。
+- 前端 #6：无 DB 顾虑（NULL 手机号展示兜底现有代码已支持，PLAN 非目标已确认）。
+
+## 2026-12-17 PM 窗口：用户批准测试库清理 + #9 确认本轮处理（新增 #10/#11、契约 #4）
+
+- **用户决定**：① 批准清理测试库旧微信绑定（TASK_BOARD #7，运维可执行前置 SELECT 确认后 UPDATE 患者角色账号的 WECHAT_OPENID 有效绑定 → `已解绑`，勿动医生端绑定）；② #9 确认"登录态长期有效"**本轮一并处理**。
+- **契约新增 API_CONTRACT #4**：
+  - 后端（#10）：`pelvic.security.mini-patient-token-ttl-seconds: 2592000`（30 天）；`LoginService.loginSuccess` 按 platform 取 TTL（仅 MINI_PATIENT；WEB_ADMIN / MINI_DOCTOR 仍 7200）；`AuthServiceImpl.parse` 对 MINI_PATIENT 滑动续期 `过期时间 = now + 30 天`（`selectByAccessHash` 补 `平台 AS platform`，新增 renew 或扩展 touch；先判过期再续期）；新增 `GET /api/patient/v1/auth/session`（需登录）→ `{accountId, hasPatientProfile}`。无 DB 变更；同步后端实现逻辑-小程序患者端.md 第 2 节。
+  - 前端·mini-patient（#11）：`utils/api.ts` 新增 `authSession()`；login.ts `onShow/onLoad` 本地有 token 时调 `authSession()` → `hasPatientProfile` true 进 03 首页、false 进 02 个人信息页；失败留在登录页（避免 401 reLaunch 循环）；**不做静默 wx.login**；同步代码结构说明.md。
+- **文档已更新**：PLAN.md（目标/非目标/模块拆分/设计决策 6/里程碑 M4 清单 1~8 项）、API_CONTRACT.md（#4 + 登录响应 expiresIn=2592000 + 前端要点 + 验收表）、TASK_BOARD.md（#7 已获批、#9 已完成、新增 #10/#11）。
+- **给 运维**：清理已获批准，不必再等；仍建议在 #10/#11 部署前或部署时执行（先 SELECT 核对）。#7 说明已更新为 #5/#6/#10/#11 全部完成后部署。
+- **给 后端 / 前端·mini-patient**：除原 #5/#6 外，请一并完成 #10/#11。
+
+## 2026-12-17 PM 窗口 → DB / 后端 / 前端·mini-patient / 运维 / 用户：患者端 01 微信登录立项
+
+- **需求来源**：xlsx「小程序功能文档」页面 01「目前进度/备注」列。01-01 微信登录（"未实现"）：用户选微信登录应进"自己微信账号"（开发者工具/真机所绑微信号，openid 来自 code2session），**不能**因为之前用测试账号（13700137000 王丽）登录过就把微信 openid 绑到王丽。01-02 验证码登录：存在串号——旧 `onLogin` 先 wx.login→wechatLogin，openid 已绑王丽就直接进王丽，无视输入的手机号/验证码（页面 02 备注：18359808211 登录仍显示王丽）。01-03 页面跳转已实现，不变。
+- **PM 已落盘**：`PLAN.md`（目标/非目标/模块拆分/设计决策/M1~M4 里程碑/M4 验收清单）、`API_CONTRACT.md`（#1 wechat/login 未绑定改为自动注册微信账号并登录；#2 新增 login/sms 手机号账号直登、不读写微信绑定；#3 bind-phone 废弃；含前端改动要点）、`TASK_BOARD.md`（#4~#9）。
+- **给 DB（#4）**：`account.手机号密文`/`手机号HMAC` 改 NULL 可空（微信账号无手机号），同步建表 SQL/设计说明 README，DB_SCHEMA.md 记迁移 M001；本地库升级 + 清理本地患者账号旧 WECHAT_OPENID 绑定（如有）。
+- **给 后端（#5）**：按 API_CONTRACT #1~#3 实现（module-auth）；`hasPatientProfile=false` → 前端 02；登录日志 WECHAT / SMS_CODE（clientType=MINI_PROGRAM）；同步后端实现逻辑-小程序患者端.md 第 2 节；JDK22 编译；医生端 wechat/login 不变。
+- **给 前端·mini-patient（#6）**：login.ts 微信登录删 needBind 分支直登；验证码登录直调 `loginBySms`（不再 wx.login/wechatLogin，删 bindToken）；utils/api.ts 新增 `loginBySms`、弃用 `bindBySms`；同步代码结构说明.md；tsc 自检。可先按契约改。
+- **给 运维（#7）**：**需用户批准**后清理测试库 `account_identity` 患者账号上的旧 WECHAT_OPENID 有效绑定（先 SELECT 确认不误伤医生端绑定 → `绑定状态='已解绑'`）；#5/#6 完成后部署 + smoke-mini.sh + 日志核对。构建/端口窗口互斥。
+- **给 用户**：① 批准测试库清理（#7）；② 确认登录态"长期有效"是否本轮处理（#9：当前 token TTL 2h）；③ #7 完成后按 PLAN M4 清单回归（#8）。
+- 注意：`docs/功能文档-表格版.xlsx` 目前有用户未提交改动，PM 验收后再改进度列（先关 Excel）。
+
 ## 2026-12-17 运维窗口：基线检查 + 冒烟失败根因修复（26/26 恢复）
 
 - 交接内容：

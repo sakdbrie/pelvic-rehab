@@ -23,8 +23,10 @@ import java.util.Base64;
 /**
  * 小程序登录（后端实现逻辑-小程序患者端.md 第 2 节 / 医生端第 1 节；开发方案 3.5）：
  * wx.login code → jscode2session → openid → account_identity 反查账号：
- *   - 已绑定：签发 token（客户端类型 MINI_PROGRAM，平台 MINI_PATIENT / MINI_DOCTOR）
- *   - 未绑定：返回 needBind + 绑定令牌（患者端凭验证码绑定手机号；医生端凭姓名+科室+医生ID 绑定）
+ *   - 患者端（2026-12-17 变更，契约 #1）：已绑定直接登录；未绑定自动注册"微信账号"（无手机号）并绑定登录
+ *   - 患者端验证码登录（契约 #2）：手机号 + 验证码直登手机号账号，不读不写微信绑定
+ *   - 医生端：已绑定登录；未绑定返回 needBind + 绑定令牌（凭姓名+科室+医生ID 绑定）
+ *   - bind-phone 已废弃（契约 #3）：保留一版兼容旧包，新前端不再调用
  */
 @Service
 public class MiniAuthService {
@@ -46,24 +48,42 @@ public class MiniAuthService {
     @Autowired
     private AuthSmsCodeMapper smsCodeMapper;
     @Autowired
+    private SmsCodeService smsCodeService;
+    @Autowired
     private HmacSigner hmacSigner;
     @Autowired
     private AesEncryptor aesEncryptor;
     @Autowired
     private LoginService loginService;
 
-    /** 患者端微信登录 */
+    /** 患者端微信登录：已绑定→登录；未绑定→自动注册微信账号（无手机号）并绑定登录（契约 #1） */
+    @Transactional(rollbackFor = Exception.class)
     public MiniLoginResponse patientWechatLogin(String code, String ip, String userAgent) {
         String appId = wechatProperties.requireApp(PLATFORM_PATIENT).getAppId();
         WechatCodeService.WechatSession session = wechatCodeService.code2session(PLATFORM_PATIENT, code);
         Account account = findAccountByOpenid(appId, session.openid());
         if (account == null) {
-            return MiniLoginResponse.needBind(issueBindToken(session.openid(), appId));
+            // 未绑定不再 needBind：openid 即当前实际登录微信的一等身份，直接注册并绑定
+            account = createWechatAccount();
+            bindOpenid(account.getId(), session.openid(), appId);
         }
-        return buildLoginSuccess(account, PLATFORM_PATIENT, ip, userAgent);
+        return buildLoginSuccess(account, "WECHAT", PLATFORM_PATIENT, ip, userAgent);
     }
 
-    /** 患者端绑定手机号（验证码校验 → 建号/复用 → 绑定微信身份 → 登录） */
+    /** 患者端验证码登录（契约 #2）：手机号 + 验证码直登手机号账号，不读不写微信绑定、不调 wx.login */
+    @Transactional(rollbackFor = Exception.class)
+    public MiniLoginResponse patientSmsLogin(String phone, String smsCode, String ip, String userAgent) {
+        verifySmsCode(phone, smsCode);
+        Account account = accountMapper.selectByPhoneHmac(hmacSigner.sign(phone));
+        if (account == null) {
+            account = createPatientAccount(phone);
+        } else {
+            checkStatus(account);
+        }
+        return buildLoginSuccess(account, "SMS_CODE", PLATFORM_PATIENT, ip, userAgent);
+    }
+
+    /** 患者端绑定手机号（已废弃，契约 #3：保留一版兼容旧包，新前端不再调用） */
     @Transactional(rollbackFor = Exception.class)
     public MiniLoginResponse patientBindBySms(String phone, String smsCode, String bindToken, String ip, String userAgent) {
         BindPayload payload = parseBindToken(bindToken);
@@ -75,10 +95,10 @@ public class MiniAuthService {
             checkStatus(account);
         }
         bindOpenid(account.getId(), payload.openid(), payload.appId());
-        return buildLoginSuccess(account, PLATFORM_PATIENT, ip, userAgent);
+        return buildLoginSuccess(account, "WECHAT", PLATFORM_PATIENT, ip, userAgent);
     }
 
-    /** 医生端微信登录（已绑定医生直接登录） */
+    /** 医生端微信登录（已绑定医生直接登录；未绑定仍返回 needBind + bindToken，本轮不变） */
     public MiniLoginResponse doctorWechatLogin(String code, String ip, String userAgent) {
         String appId = wechatProperties.requireApp(PLATFORM_DOCTOR).getAppId();
         WechatCodeService.WechatSession session = wechatCodeService.code2session(PLATFORM_DOCTOR, code);
@@ -86,7 +106,7 @@ public class MiniAuthService {
         if (account == null) {
             return MiniLoginResponse.needBind(issueBindToken(session.openid(), appId));
         }
-        return buildLoginSuccess(account, PLATFORM_DOCTOR, ip, userAgent);
+        return buildLoginSuccess(account, "WECHAT", PLATFORM_DOCTOR, ip, userAgent);
     }
 
     /** 医生端登录（功能文档 21：姓名+科室+医生ID 与后台一致 → 绑定微信身份 → 登录） */
@@ -102,7 +122,7 @@ public class MiniAuthService {
         Account account = accountMapper.selectById(accountId);
         checkStatus(account);
         bindOpenid(accountId, session.openid(), appId);
-        return buildLoginSuccess(account, PLATFORM_DOCTOR, ip, userAgent);
+        return buildLoginSuccess(account, "WECHAT", PLATFORM_DOCTOR, ip, userAgent);
     }
 
     // ---------- 内部方法 ----------
@@ -115,12 +135,12 @@ public class MiniAuthService {
         return accountMapper.selectById(identity.getAccountId());
     }
 
-    private MiniLoginResponse buildLoginSuccess(Account account, String platform, String ip, String userAgent) {
+    private MiniLoginResponse buildLoginSuccess(Account account, String loginType, String platform, String ip, String userAgent) {
         checkStatus(account);
         MiniLoginResponse response = new MiniLoginResponse();
         response.setNeedBind(false);
         // 复用通用登录成功流程（发 token、建会话、记日志），客户端类型=小程序
-        var base = loginService.loginSuccess(account, "WECHAT", "MINI_PROGRAM", platform, ip, userAgent);
+        var base = loginService.loginSuccess(account, loginType, "MINI_PROGRAM", platform, ip, userAgent);
         response.setAccessToken(base.getAccessToken());
         response.setRefreshToken(base.getRefreshToken());
         response.setExpiresIn(base.getExpiresIn());
@@ -163,6 +183,18 @@ public class MiniAuthService {
         return account;
     }
 
+    /** 自动注册微信账号（契约 #1）：无手机号（密文/HMAC 为 NULL，依赖 DB 迁移 M001 可空列），昵称固定"微信用户" */
+    private Account createWechatAccount() {
+        Account account = new Account();
+        account.setAccountNo("ACC" + System.currentTimeMillis());
+        account.setNickname("微信用户");
+        account.setStatus("NORMAL");
+        account.setRegisterSource("MINI_PROGRAM");
+        accountMapper.insert(account);
+        accountMapper.grantDefaultPatientRole(account.getId());
+        return account;
+    }
+
     private void checkStatus(Account account) {
         if (account == null || !"NORMAL".equals(account.getStatus())) {
             throw new BizException("账号不可用，请联系管理员");
@@ -182,7 +214,8 @@ public class MiniAuthService {
             throw new BizException("验证码错误次数过多，请重新获取");
         }
         if (!HashUtil.sha256Hex(smsCode).equals(sms.getCodeHash())) {
-            smsCodeMapper.incrFailCount(sms.getId());
+            // REQUIRES_NEW 独立事务记录失败次数：外层登录事务回滚（抛 400）时计数仍保留
+            smsCodeService.incrFailCount(sms.getId());
             throw new BizException("验证码错误！");
         }
         if (smsCodeMapper.markUsed(sms.getId()) == 0) {

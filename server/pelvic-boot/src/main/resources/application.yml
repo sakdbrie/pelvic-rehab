@@ -38,6 +38,7 @@ pelvic:
       # 患者端小程序登录（后端实现逻辑-小程序患者端.md 第 2 节）
       - /api/patient/v1/auth/sms-code
       - /api/patient/v1/auth/wechat/login
+      - /api/patient/v1/auth/login/sms
       - /api/patient/v1/auth/bind-phone
       # 医生端小程序登录（后端实现逻辑-小程序医生端.md 第 1 节）
       - /api/doctor/v1/auth/wechat/login
