@@ -1,9 +1,10 @@
 // 原型图：01 登录/注册页（患者端）
 // 行为依据：功能文档 01 + 开发方案 3.5 微信登录
 // （决策：00 角色选择页已删除；01-01 按功能文档备注改为显式"微信登录"按钮，不做静默自动登录）
-import { loginBySms, sendSmsCode, wechatLogin, WechatLoginResp } from '../../utils/api'
+import { authSession, loginBySms, sendSmsCode, wechatLogin, WechatLoginResp } from '../../utils/api'
 
 let countdownTimer: number | null = null
+let sessionChecking = false // 启动分流进行中标记（防 onShow 重复触发并发请求）
 
 Page({
   data: {
@@ -15,8 +16,30 @@ Page({
     wechatModalVisible: false,
     wechatAvatar: '', // 微信头像（getUserProfile 尽力获取，拿不到时用默认头像）
   },
+  onShow() {
+    this.tryAutoLogin()
+  },
   onUnload() {
     if (countdownTimer) clearInterval(countdownTimer)
+  },
+  /**
+   * 启动自动分流（登录态长期有效）：本地有缓存 token 时校验会话并自动进入首页/个人信息页。
+   * 不做静默 wx.login（仍由用户点按钮触发登录）；401 由 request 层清 token 回登录页，留在登录页不循环。
+   */
+  tryAutoLogin() {
+    if (sessionChecking) return
+    if (!wx.getStorageSync('token')) return
+    sessionChecking = true
+    authSession()
+      .then((resp) => {
+        wx.reLaunch({ url: resp.hasPatientProfile ? '/pages/home/home' : '/pages/personal-info/personal-info' })
+      })
+      .catch(() => {
+        // 401 已由 request 层清 token 并 reLaunch 登录页；网络等其它失败留在登录页
+      })
+      .finally(() => {
+        sessionChecking = false
+      })
   },
   onPhoneInput(e: any) {
     this.setData({ phone: e.detail.value })

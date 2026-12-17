@@ -22,6 +22,14 @@ export function loginBySms(phone: string, smsCode: string) {
 export function sendSmsCode(phone: string) {
   return request<void>({ path: '/auth/sms-code', method: 'POST', data: { phone, scene: 'LOGIN' }, needAuth: false })
 }
+export interface AuthSessionResp {
+  accountId: number
+  hasPatientProfile: boolean
+}
+export function authSession() {
+  // 登录态校验（登录页启动自动分流用）：需登录，401 由 request 层清 token 并回登录页
+  return request<AuthSessionResp>({ path: '/auth/session', needAuth: true })
+}
 export function logout() {
   // TODO: 联调后端接口 POST /patient/v1/auth/logout（撤销当前会话，功能文档 16-03）
   return request<void>({ path: '/auth/logout', method: 'POST' })
