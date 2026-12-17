@@ -1,7 +1,7 @@
 // 原型图：01 登录/注册页（患者端）
 // 行为依据：功能文档 01 + 开发方案 3.5 微信登录
 // （决策：00 角色选择页已删除；01-01 按功能文档备注改为显式"微信登录"按钮，不做静默自动登录）
-import { bindBySms, sendSmsCode, wechatLogin, WechatLoginResp } from '../../utils/api'
+import { loginBySms, sendSmsCode, wechatLogin, WechatLoginResp } from '../../utils/api'
 
 let countdownTimer: number | null = null
 
@@ -10,7 +10,6 @@ Page({
     phone: '',
     smsCode: '',
     countdown: 0, // 验证码倒计时（秒）
-    bindToken: '', // 微信身份未绑定时下发的绑定令牌
     logging: false,
     // 01-01 微信登录确认弹窗（功能文档：弹窗展示微信头像 + "确认使用该微信登录"按钮）
     wechatModalVisible: false,
@@ -50,7 +49,7 @@ Page({
   onWechatCancel() {
     this.setData({ wechatModalVisible: false })
   },
-  /** 弹窗确认：发起微信登录（已绑定直接进入；未绑定提示走验证码绑定） */
+  /** 弹窗确认：发起微信登录（未绑定的 openid 由后端自动注册微信账号并直登，前端无 needBind 分支） */
   onWechatConfirm() {
     this.setData({ wechatModalVisible: false })
     if (this.data.logging) return
@@ -58,14 +57,7 @@ Page({
     wx.login({
       success: (res) => {
         wechatLogin(res.code)
-          .then((resp) => {
-            if (resp.needBind) {
-              this.setData({ bindToken: resp.bindToken || '' })
-              wx.showToast({ title: '首次使用请通过验证码绑定手机号', icon: 'none' })
-              return
-            }
-            this.afterLogin(resp)
-          })
+          .then((resp) => this.afterLogin(resp))
           .catch(() => {
             // 错误已由 request 层统一提示
           })
@@ -100,9 +92,9 @@ Page({
         // 错误已由 request 层统一提示
       })
   },
-  /** 01-02 验证码登录：无绑定令牌时先取微信身份，再凭验证码绑定/登录 */
+  /** 01-02 验证码登录：手机号 + 验证码直接登录该手机号账号（不再先 wx.login / wechatLogin 取绑定令牌） */
   onLogin() {
-    const { phone, smsCode, bindToken } = this.data
+    const { phone, smsCode } = this.data
     if (!/^1[3-9]\d{9}$/.test(phone)) {
       wx.showToast({ title: '请输入正确的手机号格式', icon: 'none' })
       return
@@ -113,44 +105,12 @@ Page({
     }
     if (this.data.logging) return
     this.setData({ logging: true })
-    const doBind = (token: string) => {
-      return bindBySms(phone, smsCode, token)
-        .then((resp) => this.afterLogin(resp))
-        .catch(() => {
-          // 错误已由 request 层统一提示
-        })
-        .finally(() => this.setData({ logging: false }))
-    }
-    if (bindToken) {
-      doBind(bindToken)
-      return
-    }
-    // 尚未取得绑定令牌：先发起微信登录获取
-    wx.login({
-      success: (res) => {
-        wechatLogin(res.code)
-          .then((resp) => {
-            if (resp.needBind && resp.bindToken) {
-              this.setData({ bindToken: resp.bindToken })
-              doBind(resp.bindToken)
-              return
-            }
-            if (!resp.needBind && resp.accessToken) {
-              this.afterLogin(resp)
-              return
-            }
-            wx.showToast({ title: '微信登录异常，请重试', icon: 'none' })
-          })
-          .catch(() => {
-            // 错误已由 request 层统一提示
-          })
-          .finally(() => this.setData({ logging: false }))
-      },
-      fail: () => {
-        this.setData({ logging: false })
-        wx.showToast({ title: '微信登录失败', icon: 'none' })
-      },
-    })
+    loginBySms(phone, smsCode)
+      .then((resp) => this.afterLogin(resp))
+      .catch(() => {
+        // 错误已由 request 层统一提示
+      })
+      .finally(() => this.setData({ logging: false }))
   },
   /** 登录成功：存 token，按是否已建档分流（已建档→03 首页；未建档→02 个人信息页） */
   afterLogin(resp: WechatLoginResp) {

@@ -5,8 +5,8 @@ import { request } from './request'
 
 // ---------- 认证（module-auth，后端实现逻辑-小程序患者端.md 第 2 节） ----------
 export interface WechatLoginResp {
+  // needBind 后端 DTO 保留但恒 false（未绑定自动注册微信账号直登），前端不再依赖该分支
   needBind?: boolean
-  bindToken?: string
   accessToken?: string
   refreshToken?: string
   expiresIn?: number
@@ -15,11 +15,12 @@ export interface WechatLoginResp {
 export function wechatLogin(code: string) {
   return request<WechatLoginResp>({ path: '/auth/wechat/login', method: 'POST', data: { code }, needAuth: false })
 }
+export function loginBySms(phone: string, smsCode: string) {
+  // 验证码登录：手机号账号直登（不读不写微信绑定，不先 wx.login）
+  return request<WechatLoginResp>({ path: '/auth/login/sms', method: 'POST', data: { phone, smsCode }, needAuth: false })
+}
 export function sendSmsCode(phone: string) {
   return request<void>({ path: '/auth/sms-code', method: 'POST', data: { phone, scene: 'LOGIN' }, needAuth: false })
-}
-export function bindBySms(phone: string, smsCode: string, bindToken: string) {
-  return request<WechatLoginResp>({ path: '/auth/bind-phone', method: 'POST', data: { phone, smsCode, bindToken }, needAuth: false })
 }
 export function logout() {
   // TODO: 联调后端接口 POST /patient/v1/auth/logout（撤销当前会话，功能文档 16-03）
