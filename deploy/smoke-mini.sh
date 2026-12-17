@@ -67,12 +67,18 @@ else
 fi
 
 echo "== 8. 开放预约日 + 患者查时段 =="
-curl -s -X POST $API/doctor/v1/schedule/open-day -H "Authorization: Bearer $DR_T" -H "Content-Type: application/json" -d '{"date":"2026-12-14"}' | grep -q '"code":0' && ok "开放 2026-12-14" || bad "开放失败"
-curl -s "$API/patient/v1/appointment/slots?itemId=$ITEM_ID&date=2026-12-14" -H "Authorization: Bearer $PAT_T" | grep -q '"open":true' && ok "时段查询 open=true" || bad "时段异常"
+# 预约日期动态取「后天」：固定日期会随天数推移变过去、且该日 09:00 时段被历史预约占满
+# （已预约人数=可预约人数=1 不退名额），导致预约链路 5 项失败；见 HANDOFF.md 2026-12-17 运维排查
+DATE=$(date -d "+2 days" +%F)
+curl -s -X POST $API/doctor/v1/schedule/open-day -H "Authorization: Bearer $DR_T" -H "Content-Type: application/json" -d "{\"date\":\"$DATE\"}" | grep -q '"code":0' && ok "开放 $DATE" || bad "开放失败"
+curl -s "$API/patient/v1/appointment/slots?itemId=$ITEM_ID&date=$DATE" -H "Authorization: Bearer $PAT_T" | grep -q '"open":true' && ok "时段查询 open=true" || bad "时段异常"
+# 从已物化的时段里取一个未约满的（同日重复执行时自动顺延到下一个时段）
+SST=$(eval "$QSQL -e \"SELECT TIME_FORMAT(开始时间,'%H:%i') FROM appointment_slot WHERE 项目ID=$ITEM_ID AND 开始时间 >= '$DATE 00:00:00' AND 开始时间 < DATE_ADD('$DATE 00:00:00', INTERVAL 1 DAY) AND 已预约人数 < 可预约人数 AND 时段状态='开放' ORDER BY 开始时间 LIMIT 1\"" 2>/dev/null)
+[ -n "$SST" ] && echo "  取时段: $DATE $SST" || bad "未找到可用时段"
 
 echo "== 9. 患者预约 =="
-APPT_ID=$(curl -s -X POST $API/patient/v1/appointment -H "Authorization: Bearer $PAT_T" -H "Content-Type: application/json" -d "{\"itemId\":$ITEM_ID,\"date\":\"2026-12-14\",\"startTime\":\"09:00\",\"area\":\"东津院区\"}" | grep -oE '"data":[0-9]+' | grep -oE '[0-9]+')
-[ -n "$APPT_ID" ] && ok "预约ID=$APPT_ID" || bad "预约失败"
+APPT_ID=$(curl -s -X POST $API/patient/v1/appointment -H "Authorization: Bearer $PAT_T" -H "Content-Type: application/json" -d "{\"itemId\":$ITEM_ID,\"date\":\"$DATE\",\"startTime\":\"$SST\",\"area\":\"东津院区\"}" | grep -oE '"data":[0-9]+' | grep -oE '[0-9]+')
+[ -n "$APPT_ID" ] && ok "预约ID=$APPT_ID（$DATE $SST）" || bad "预约失败"
 curl -s $API/patient/v1/appointment/mine -H "Authorization: Bearer $PAT_T" | grep -q '"status":"待就诊"' && ok "我的预约含待就诊" || bad "我的预约异常"
 
 echo "== 10. 二维码令牌与医生核销 =="
