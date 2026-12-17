@@ -2,6 +2,7 @@ package com.pelvic.auth.service;
 
 import com.pelvic.auth.config.WechatProperties;
 import com.pelvic.auth.dto.MiniLoginResponse;
+import com.pelvic.auth.dto.SessionInfoResponse;
 import com.pelvic.auth.entity.Account;
 import com.pelvic.auth.entity.AccountIdentity;
 import com.pelvic.auth.entity.AuthSmsCode;
@@ -81,6 +82,11 @@ public class MiniAuthService {
             checkStatus(account);
         }
         return buildLoginSuccess(account, "SMS_CODE", PLATFORM_PATIENT, ip, userAgent);
+    }
+
+    /** 登录态校验与启动分流（契约 #4）：返回当前账号与建档状态，未登录由拦截器 401 */
+    public SessionInfoResponse patientSessionInfo(Long accountId) {
+        return new SessionInfoResponse(accountId, accountMapper.selectPatientId(accountId) != null);
     }
 
     /** 患者端绑定手机号（已废弃，契约 #3：保留一版兼容旧包，新前端不再调用） */

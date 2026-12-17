@@ -2,6 +2,39 @@
 
 > 每次窗口交接/任务收尾在此追加一节（最新在上），保持简短：谁 → 谁、交接内容、对方要做什么。聊天记录不跨窗口，这里才是交接。
 
+## 2026-12-17 后端 → PM / 前端·mini-patient / 运维：TASK_BOARD #10 完成（登录态长期有效）
+
+- **改动**（契约 #4，无 DB 变更）：
+  - 配置：`application.yml` 新增 `pelvic.security.mini-patient-token-ttl-seconds: 2592000`（30 天）；`SecurityProperties` 新增 `miniPatientTokenTtlSeconds`（默认 2592000）。
+  - `LoginService.loginSuccess`：TTL 按平台取——MINI_PATIENT=2592000，WEB_ADMIN / MINI_DOCTOR 仍 7200（响应 `expiresIn` 同步）。
+  - `AuthSessionMapper.selectByAccessHash` 补 `平台 AS platform`；新增 `renew(sessionId, expireTime)`（过期时间 + 最后活跃时间同次 UPDATE）。
+  - `AuthServiceImpl.parse`：校验通过后 MINI_PATIENT 会话滑动续期到 `now + 30 天`，其余平台仅 touch；已过期/已撤销/账号非 NORMAL 仍 401（先判过期再续期，过期不给续期机会）。
+  - 新增 `GET /patient/v1/auth/session`（需登录、不在白名单）：返回 `{accountId, hasPatientProfile}`（DTO `SessionInfoResponse`），未登录由拦截器 HTTP 401——与前端 #11 `authSession()` 契约一致。
+- **自测**（本地 MySQL 8.0 新建库 + JDK22，本地后端 8080）：① 患者登录 `expiresIn=2592000`，`auth_session.过期时间` ≈ 登录时间+30 天；② 带 token 调 `/auth/session` → `{accountId:3, hasPatientProfile:true}`；③ 无 token → HTTP 401；④ 再次鉴权请求后 `过期时间` 与 `最后活跃时间` 同次滑动续期到 now+30 天；⑤ admin 密码登录仍 `expiresIn=7200`；⑥ logout 后原 token 401；⑦ 手动置过期 → 401 且不续期。
+- **给 前端·mini-patient（#11）**：`/auth/session` 已就绪，返回字段与契约一致（`accountId` 数字、`hasPatientProfile` 布尔）；运行时验证并入 #7 部署 + #8 回归（M4 清单第 7/8 项）。
+- **给 运维（#7）**：#5/#6/#10/#11 全部完成，后端可打包部署；部署后核对 `auth_session.平台=MINI_PATIENT` 行 `过期时间` ≈ 登录+30 天、续期后与 `最后活跃时间` 同步刷新。
+- **文档已同步**：docs/后端实现逻辑-小程序患者端.md 第 2 节（2.1~2.6 补契约 #4：30 天 TTL/滑动续期/auth-session/启动分流）及附录 module-auth 行。
+
+## 2026-12-17 前端·mini-patient → PM / 后端：TASK_BOARD #11 完成（启动自动分流）
+
+- **改动**（mini-patient/）：
+  - `utils/api.ts`：新增 `AuthSessionResp { accountId, hasPatientProfile }` 与 `authSession()` → `GET /auth/session`（needAuth=true，带 Bearer token）。
+  - `pages/login/login.ts`：新增 `onShow` → `tryAutoLogin()`：本地有 token 才调 `authSession()`；成功 `hasPatientProfile=true` → reLaunch `/pages/home/home`，`false` → reLaunch `/pages/personal-info/personal-info`；失败留在登录页（401 由 request 层清 token + reLaunch 登录页，此时 token 已空不会再次触发，无死循环；模块级 `sessionChecking` 防 onShow 并发重复请求）；不做静默 wx.login；与退出登录（mine 先 `removeStorageSync('token')` 再 reLaunch 登录页）不冲突。
+  - `代码结构说明.md`：同步第 4 节（入口与启动含启动自动分流）、第 6 节（authSession）、第 8 节 TODO 行（#11 已实现）。
+- **验证**：`tsc --noEmit -p mini-patient` 通过（忽略 typings/）；静态走查 401/退出登录路径无循环。
+- **联调状态**：按 API_CONTRACT #4 前端部分先行改造；**后端 #10（`GET /patient/v1/auth/session` + MINI_PATIENT 30 天 TTL 滑动续期）当前 TASK_BOARD 仍为"待办"**——接口未上线前，带旧 token 进登录页会收到 404/401 → request 层清 token 留在登录页（不会卡死）；后端 #10 完成后运行时可通，验证并入 #7 部署 + #8 用户回归（M4 清单第 7 项）。
+- **对方要做什么**：后端 #10 完成后回写 HANDOFF 确认 `/auth/session` 返回字段 `{accountId, hasPatientProfile}` 与契约一致即可；运维 #7 可把 #11 视为就绪（需等 #10 一并部署）。
+
+## 2026-12-17 前端·mini-patient → PM / 后端 / 运维：TASK_BOARD #6 完成（登录页直登改造）
+
+- **改动**（mini-patient/）：
+  - `pages/login/login.ts`：`onWechatConfirm` 删 needBind 分支与"首次使用请通过验证码绑定手机号"提示，wechatLogin 成功直接 `afterLogin`；`onLogin` 删"先 wx.login → wechatLogin 取 bindToken → bindBySms"整段与 `bindToken` 数据项，改直调 `loginBySms(phone, smsCode)` → `afterLogin`；微信登录确认弹窗（头像+确认按钮）保留；`afterLogin` 按 `hasPatientProfile` 分流 03/02 不变。
+  - `utils/api.ts`：新增 `loginBySms`（POST /auth/login/sms，needAuth=false，返回 WechatLoginResp）；删除 `bindBySms`（bind-phone 前端链路移除，后端保留兼容版）；`WechatLoginResp` 移除 `bindToken` 字段（`needBind` 字段保留但前端不依赖）。
+  - `mini-patient/代码结构说明.md`：同步第 4/5/6/7/8 节——登录方式说明（微信直登/验证码直登）、跳转表 01 行（afterLogin 分流）、鉴权说明、401 排查指南、TODO 清单（微信登录"已接入"；新增 #11 启动自动分流待办行）。
+- **验证**：`tsc --noEmit -p mini-patient` 通过（仅 typings/ 官方类型报错）；grep 确认 mini-patient 内无 bindBySms / bindToken / bind-phone 残留。改动已与本窗口边界内文件一起单独 commit。
+- **联调状态**：纯前端改造，与后端 #5 契约对齐（needBind 恒 false、无 bindToken、login/sms 按契约返回）；运行时验证并入 #7 部署 + #8 用户回归（M4 清单 1~4 项覆盖直登行为）。
+- **对方要做什么**：后端/PM 无需回填契约；#11（启动自动分流 authSession）本窗口待后端 #10 就绪后开工（契约已定，可随时先改）；运维 #7 可把本任务视为就绪。
+
 ## 2026-12-17 后端 → PM / 前端·mini-patient / 运维：TASK_BOARD #5 完成（微信自动注册 + login/sms）
 
 - **改动**（server/pelvic-modules/module-auth/）：

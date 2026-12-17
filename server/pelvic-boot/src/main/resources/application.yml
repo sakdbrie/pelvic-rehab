@@ -28,8 +28,10 @@ mybatis-plus:
 
 pelvic:
   security:
-    # accessToken 有效期（秒）
+    # accessToken 有效期（秒）：网页后台 / 医生端小程序
     token-ttl-seconds: 7200
+    # 患者端小程序 accessToken 有效期（秒）：30 天，每次鉴权通过滑动续期（契约 #4）
+    mini-patient-token-ttl-seconds: 2592000
     # 免登录路径（前缀匹配）
     whitelist:
       - /api/admin/v1/auth/sms-code

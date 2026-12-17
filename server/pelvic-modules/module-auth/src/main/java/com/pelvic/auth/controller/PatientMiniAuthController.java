@@ -2,6 +2,7 @@ package com.pelvic.auth.controller;
 
 import com.pelvic.auth.dto.BindPhoneRequest;
 import com.pelvic.auth.dto.MiniLoginResponse;
+import com.pelvic.auth.dto.SessionInfoResponse;
 import com.pelvic.auth.dto.SmsCodeRequest;
 import com.pelvic.auth.dto.SmsLoginRequest;
 import com.pelvic.auth.dto.WechatLoginRequest;
@@ -9,9 +10,11 @@ import com.pelvic.auth.service.AccountSecurityService;
 import com.pelvic.auth.service.MiniAuthService;
 import com.pelvic.auth.service.SmsCodeService;
 import com.pelvic.common.core.result.Result;
+import com.pelvic.common.security.AuthContext;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -55,6 +58,13 @@ public class PatientMiniAuthController {
     public Result<MiniLoginResponse> bindPhone(@Valid @RequestBody BindPhoneRequest request, HttpServletRequest httpRequest) {
         return Result.ok(miniAuthService.patientBindBySms(request.getPhone(), request.getSmsCode(),
                 request.getBindToken(), clientIp(httpRequest), httpRequest.getHeader("User-Agent")));
+    }
+
+    /** 登录态校验与启动分流（契约 #4，需登录、不在白名单）：{accountId, hasPatientProfile} */
+    @GetMapping("/session")
+    public Result<SessionInfoResponse> session() {
+        Long accountId = AuthContext.require().getAccountId();
+        return Result.ok(miniAuthService.patientSessionInfo(accountId));
     }
 
     /** 退出登录（功能文档 16-03：撤销当前会话） */

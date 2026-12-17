@@ -157,7 +157,10 @@ public class LoginService {
         accountMapper.updateLastLoginTime(account.getId());
         String accessToken = TokenUtil.randomToken();
         String refreshToken = TokenUtil.randomToken();
-        long ttl = securityProperties.getTokenTtlSeconds();
+        // 患者端小程序会话 30 天长期有效（契约 #4）；网页后台 / 医生端仍 7200 秒
+        long ttl = MiniAuthService.PLATFORM_PATIENT.equals(platform)
+                ? securityProperties.getMiniPatientTokenTtlSeconds()
+                : securityProperties.getTokenTtlSeconds();
         AuthSession session = new AuthSession();
         session.setAccountId(account.getId());
         session.setClientType(clientType);
