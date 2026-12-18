@@ -22,30 +22,28 @@
     <view class="btn {{logging ? 'dis' : ''}}" bindtap="onLogin">登 录</view>
   </view>
 
-  <!-- 01-01 微信登录确认弹窗：头像（微信头像/相册）+ 昵称（一键填入微信昵称）+ "确认使用该微信登录"按钮 -->
+  <!-- 01-01 微信登录确认弹窗：头像（微信头像/相册）+ 昵称（一键填入微信昵称）+ "确认"按钮 -->
   <view class="modal-bg" wx:if="{{wechatModalVisible}}">
     <view class="modal">
       <view class="mt">微信登录确认</view>
       <view class="wx-confirm">
-        <!-- 模块2：微信头像 + 微信昵称 同一个 div 内横向排列（头像固定宽在左，昵称 flex:1 更宽在右，垂直居中） -->
-        <view class="wx-row">
-          <!-- 头像昵称填写能力：open-type="chooseAvatar" 可选"使用微信头像"/相册，选后持久化到本地缓存 wxAvatar -->
-          <button class="wx-avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
-            <image wx:if="{{wechatAvatar}}" class="wx-avatar" src="{{wechatAvatar}}" mode="aspectFill" />
-            <!-- 未选头像时占位（TODO: 替换为图标资源） -->
-            <text wx:else class="wx-avatar-ph">👤</text>
-          </button>
-          <!-- 头像昵称填写能力：type="nickname" 聚焦时键盘上方可一键填入微信昵称，失焦保存并缓存 wxNickname -->
-          <input class="wx-nickname-inp" type="nickname" placeholder="点击获取微信昵称" placeholder-class="input-ph" value="{{wxNickname}}" bindblur="onNicknameBlur" />
-        </view>
-        <!-- 「点击头像选择...」提示放在头像+昵称横向行的正下方（整行下方，不再夹在右侧列内） -->
+        <!-- 模块2：微信头像、微信昵称、「点击头像选择...」提示 三者纵向排列、横向居中 -->
+        <!-- 头像昵称填写能力：open-type="chooseAvatar" 可选"使用微信头像"/相册，选后持久化到本地缓存 wxAvatar -->
+        <button class="wx-avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+          <image wx:if="{{wechatAvatar}}" class="wx-avatar" src="{{wechatAvatar}}" mode="aspectFill" />
+          <!-- 未选头像时占位（TODO: 替换为图标资源） -->
+          <text wx:else class="wx-avatar-ph">👤</text>
+        </button>
+        <!-- 头像昵称填写能力：type="nickname" 聚焦时键盘上方可一键填入微信昵称，失焦保存并缓存 wxNickname -->
+        <input class="wx-nickname-inp" type="nickname" placeholder="点击获取微信昵称" placeholder-class="input-ph" value="{{wxNickname}}" bindblur="onNicknameBlur" />
         <view class="wx-avatar-tip">点击头像选择微信头像或相册图片</view>
         <!-- 模块3：「是否使用当前微信登录？」提示 -->
         <view class="wx-confirm-t">是否使用当前微信登录？</view>
       </view>
+      <!-- 模块4：底部「取 消」「确 认」两个按钮横向排列、等宽 -->
       <view class="modal-btns">
         <view class="btn2" bindtap="onWechatCancel">取 消</view>
-        <view class="btn" bindtap="onWechatConfirm">确认使用该微信登录</view>
+        <view class="btn" bindtap="onWechatConfirm">确 认</view>
       </view>
     </view>
   </view>
