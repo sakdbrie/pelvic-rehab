@@ -1,4 +1,5 @@
 /* 原型图：11 训练内容（患者端） */
+.pc-ic { width: 41rpx; height: 41rpx; }
 .p-meta { margin-top: -11rpx; padding: 0 4rpx; }
 .p-name { font-size: 28rpx; font-weight: 600; }
 .p-sub { font-size: 20rpx; color: #9CA3AF; margin-top: 4rpx; }

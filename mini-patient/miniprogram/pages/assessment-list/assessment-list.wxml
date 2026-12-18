@@ -57,8 +57,8 @@
 
       <view class="rows">
         <view class="row" wx:for="{{subFiltered}}" wx:key="id" data-id="{{item.id}}" bindtap="onSubTap">
-          <!-- TODO: 替换为图标资源 -->
-          <text class="row-ic">📄</text>
+          <!-- 原型 07 页记录行图标：doc（.row svg 20px≈38rpx，#1E9E8F） -->
+          <view class="row-ic svg-ic svg-doc"></view>
           <view class="grow">
             <view>{{item.title}}</view>
             <view class="s">{{item.sub}}</view>

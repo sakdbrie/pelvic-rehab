@@ -1,7 +1,7 @@
 <!-- 原型图：02 个人信息页（患者端） -->
 <view class="page">
   <view class="hd">
-    <view class="back" bindtap="onBack">‹</view>
+    <view class="back" bindtap="onBack"><view class="svg-ic svg-back"></view></view>
     <view class="t">个人信息</view>
     <view class="ph"></view>
   </view>

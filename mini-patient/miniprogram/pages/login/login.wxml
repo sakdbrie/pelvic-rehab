@@ -7,8 +7,8 @@
   </view>
   <view class="ct login-ct">
     <view class="login-logo">
-      <!-- 原型 shield-check SVG（data URI 渲染，WXML 不支持 svg 标签）：#1E9E8F，stroke-width 1.6，97rpx -->
-      <image class="logo-ic" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMiAzbDcgM3Y1LjVjMCA0LjgtMyA3LjgtNyA5LjUtNC0xLjctNy00LjctNy05LjVWNnoiLz48cGF0aCBkPSJNOSAxMmwyIDIgNC00Ii8+PC9zdmc+" mode="aspectFit" />
+      <!-- 原型 shield-check 图标：SVG 图标表（app.wxss .svg-shield，data URI），#1E9E8F，stroke-width 1.6，97rpx -->
+      <view class="logo-ic svg-ic svg-shield"></view>
       <text class="logo-t">康复管理小程序</text>
       <text class="logo-s">盆底康复</text>
     </view>
@@ -31,8 +31,8 @@
         <!-- 头像昵称填写能力：open-type="chooseAvatar" 可选"使用微信头像"/相册，选后持久化到本地缓存 wxAvatar -->
         <button class="wx-avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
           <image wx:if="{{wechatAvatar}}" class="wx-avatar" src="{{wechatAvatar}}" mode="aspectFill" />
-          <!-- 未选头像时占位（TODO: 替换为图标资源） -->
-          <text wx:else class="wx-avatar-ph">👤</text>
+          <!-- 未选头像时占位：原型 user 图标（灰 #9CA3AF） -->
+          <view wx:else class="wx-avatar-ph svg-ic svg-user-gray"></view>
         </button>
         <!-- 头像昵称填写能力：type="nickname" 聚焦时键盘上方可一键填入微信昵称，失焦保存并缓存 wxNickname -->
         <input class="wx-nickname-inp" type="nickname" placeholder="点击获取微信昵称" placeholder-class="wx-nickname-ph" value="{{wxNickname}}" bindblur="onNicknameBlur" />

@@ -8,11 +8,10 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #9CA3AF;
-  font-size: 48rpx;
   flex-shrink: 0;
 }
+.avatar-ic { width: 49rpx; height: 49rpx; }
 .p-name { font-weight: 600; font-size: 28rpx; }
 .p-phone { font-size: 20rpx; color: #6B7280; margin-top: 4rpx; }
-.row-ic { font-size: 37rpx; flex-shrink: 0; }
+.row-ic { width: 38rpx; height: 38rpx; flex-shrink: 0; }
 .row-arw { color: #9CA3AF; font-size: 30rpx; }

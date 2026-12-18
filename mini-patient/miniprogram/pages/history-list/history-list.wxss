@@ -2,5 +2,5 @@
 .filter-row { display: flex; gap: 15rpx; }
 .filter-col { flex: 1; min-width: 0; }
 .filter-col label { display: block; font-size: 22rpx; color: #6B7280; margin-bottom: 9rpx; }
-.row-ic { font-size: 37rpx; flex-shrink: 0; }
+.row-ic { width: 38rpx; height: 38rpx; flex-shrink: 0; }
 .empty-tip { text-align: center; font-size: 24rpx; color: #9CA3AF; padding: 56rpx 0; }

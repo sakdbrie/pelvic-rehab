@@ -70,7 +70,8 @@
           bindtouchend="onTouchEnd"
         >
           <view class="row swipe-row" style="transform: translateX({{item.offset}}rpx)">
-            <text class="row-ic">📅</text>
+            <!-- 原型 12 页预约记录行图标：calendar（.row svg 20px≈38rpx，#1E9E8F） -->
+            <view class="row-ic svg-ic svg-calendar"></view>
             <view class="grow" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="onApptTap">
               <view>{{item.title}}</view>
               <view class="s">{{item.sub}}</view>

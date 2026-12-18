@@ -4,14 +4,15 @@
 // 修复记录：原用 wx.redirectTo 只替换栈顶——测试中从二级页直接切 tab 时
 // 被钻入的页面会留在栈底，长时间操作后栈满 10 层，之后所有 wx.navigateTo
 // 静默失败（表现为 10→11、12→13/14、16→17/18/19/20 点击无法跳转）。
-// TODO: 图标为 emoji 占位，后续替换为设计图标资源
+// 图标：原型 nav 6 图标（home / doc / play-circle / calendar / bell / user），
+// 以 SVG data URI 形式写在 tab-bar.wxss（.ic-<icon> 未选灰、.nv.on .ic-<icon> 选中绿），样式隔离不能复用 app.wxss
 const TABS = [
-  { key: 'home', name: '首页', icon: '🏠', url: '/pages/home/home' },
-  { key: 'assessment', name: '自评表', icon: '📝', url: '/pages/assessment-list/assessment-list' },
-  { key: 'training', name: '训练', icon: '🏋️', url: '/pages/training-checkin/training-checkin' },
-  { key: 'appointment', name: '预约', icon: '📅', url: '/pages/appointment/appointment' },
-  { key: 'messages', name: '消息', icon: '🔔', url: '/pages/messages/messages' },
-  { key: 'mine', name: '个人', icon: '👤', url: '/pages/mine/mine' },
+  { key: 'home', name: '首页', icon: 'home', url: '/pages/home/home' },
+  { key: 'assessment', name: '自评表', icon: 'doc-lines', url: '/pages/assessment-list/assessment-list' },
+  { key: 'training', name: '训练', icon: 'play-circle', url: '/pages/training-checkin/training-checkin' },
+  { key: 'appointment', name: '预约', icon: 'calendar', url: '/pages/appointment/appointment' },
+  { key: 'messages', name: '消息', icon: 'bell', url: '/pages/messages/messages' },
+  { key: 'mine', name: '个人', icon: 'user', url: '/pages/mine/mine' },
 ]
 
 Component({

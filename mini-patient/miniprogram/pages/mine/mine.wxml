@@ -3,7 +3,8 @@
   <view class="hd"><view class="ph"></view><view class="t">个人中心</view><view class="ph"></view></view>
   <view class="ct">
     <view class="card profile-card">
-      <view class="avatar"><!-- TODO: 替换为图标资源 -->👤</view>
+      <!-- 原型 16 页头像占位：user 图标（灰 #9CA3AF，26px≈49rpx） -->
+      <view class="avatar"><view class="svg-ic svg-user-gray avatar-ic"></view></view>
       <view class="grow">
         <view class="p-name">{{name}}</view>
         <view class="p-phone">{{phoneMask}}</view>
@@ -11,29 +12,29 @@
     </view>
     <view class="rows">
       <view class="row" bindtap="goBasicInfo">
-        <!-- TODO: 替换为图标资源 -->
-        <text class="row-ic">👤</text>
+        <!-- 原型 16 页行图标：user（.row svg 20px≈38rpx，#1E9E8F） -->
+        <view class="row-ic svg-ic svg-user"></view>
         <view class="grow">基本信息</view>
         <text class="row-arw">›</text>
       </view>
       <view class="row" bindtap="goMedicalHistory">
-        <text class="row-ic">📄</text>
+        <view class="row-ic svg-ic svg-doc"></view>
         <view class="grow">病史</view>
         <text class="row-arw">›</text>
       </view>
       <view class="row" wx:if="{{gender === '女'}}" bindtap="goPregnancy">
-        <text class="row-ic">❤️</text>
+        <view class="row-ic svg-ic svg-heart"></view>
         <view class="grow">孕产情况</view>
         <text class="row-arw">›</text>
       </view>
       <view class="row" bindtap="goDraftBox">
-        <text class="row-ic">📝</text>
+        <view class="row-ic svg-ic svg-doc-lines"></view>
         <view class="grow">草稿箱</view>
         <text class="row-arw">›</text>
       </view>
-      <!-- 功能文档 16-03：退出登录（原型图无此入口，按功能文档新增） -->
+      <!-- 功能文档 16-03：退出登录（原型图无此入口，按功能文档新增；图标为同风格 logout SVG） -->
       <view class="row" bindtap="onLogout">
-        <text class="row-ic">🚪</text>
+        <view class="row-ic svg-ic svg-logout"></view>
         <view class="grow">退出登录</view>
         <text class="row-arw">›</text>
       </view>

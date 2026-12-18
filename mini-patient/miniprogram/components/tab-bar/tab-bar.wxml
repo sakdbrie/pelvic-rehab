@@ -7,7 +7,7 @@
     data-url="{{item.url}}"
     bindtap="onTap"
   >
-    <text class="ic">{{item.icon}}</text>
+    <view class="ic ic-{{item.icon}}"></view>
     <text>{{item.name}}</text>
   </view>
 </view>

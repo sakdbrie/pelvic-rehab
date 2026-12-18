@@ -4,8 +4,8 @@
   <view class="ct">
     <view class="rows">
       <view class="row" wx:for="{{messages}}" wx:key="id" data-title="{{item.title}}" bindtap="onRowTap">
-        <!-- TODO: 替换为图标资源 -->
-        <text class="row-ic">{{item.title === '预约提醒' ? '📅' : (item.title === '训练提醒' ? '🔔' : '⚠️')}}</text>
+        <!-- 原型 15 页行图标：预约提醒 calendar / 训练提醒 bell / 其余（异常提醒等）alert（.row svg 20px≈38rpx，#1E9E8F） -->
+        <view class="row-ic svg-ic {{item.title === '预约提醒' ? 'svg-calendar' : (item.title === '训练提醒' ? 'svg-bell' : 'svg-alert')}}"></view>
         <view class="grow">
           <view class="row-t">{{item.title}}</view>
           <view class="s msg-content">{{item.content}}</view>
