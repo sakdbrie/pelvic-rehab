@@ -27,7 +27,7 @@
     <view class="modal">
       <view class="mt">微信登录确认</view>
       <view class="wx-confirm">
-        <!-- 模块2：微信头像 + 微信昵称 横向排列（头像在左、昵称输入框在右 flex:1 垂直居中） -->
+        <!-- 模块2：微信头像 + 微信昵称 同一个 div 内横向排列（头像固定宽在左，昵称 flex:1 更宽在右，垂直居中） -->
         <view class="wx-row">
           <!-- 头像昵称填写能力：open-type="chooseAvatar" 可选"使用微信头像"/相册，选后持久化到本地缓存 wxAvatar -->
           <button class="wx-avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
@@ -35,13 +35,11 @@
             <!-- 未选头像时占位（TODO: 替换为图标资源） -->
             <text wx:else class="wx-avatar-ph">👤</text>
           </button>
-          <view class="wx-row-info">
-            <!-- 头像昵称填写能力：type="nickname" 聚焦时键盘上方可一键填入微信昵称，失焦保存并缓存 wxNickname -->
-            <input class="wx-nickname-inp" type="nickname" placeholder="点击获取微信昵称" placeholder-class="input-ph" value="{{wxNickname}}" bindblur="onNicknameBlur" />
-            <!-- 小字提示保留在昵称输入框下方，不破坏横向布局 -->
-            <view class="wx-avatar-tip">点击头像选择微信头像或相册图片</view>
-          </view>
+          <!-- 头像昵称填写能力：type="nickname" 聚焦时键盘上方可一键填入微信昵称，失焦保存并缓存 wxNickname -->
+          <input class="wx-nickname-inp" type="nickname" placeholder="点击获取微信昵称" placeholder-class="input-ph" value="{{wxNickname}}" bindblur="onNicknameBlur" />
         </view>
+        <!-- 「点击头像选择...」提示放在头像+昵称横向行的正下方（整行下方，不再夹在右侧列内） -->
+        <view class="wx-avatar-tip">点击头像选择微信头像或相册图片</view>
         <!-- 模块3：「是否使用当前微信登录？」提示 -->
         <view class="wx-confirm-t">是否使用当前微信登录？</view>
       </view>
