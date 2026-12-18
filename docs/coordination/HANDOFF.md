@@ -2,6 +2,40 @@
 
 > 每次窗口交接/任务收尾在此追加一节（最新在上），保持简短：谁 → 谁、交接内容、对方要做什么。聊天记录不跨窗口，这里才是交接。
 
+## 2026-12-18 运维 → PM / 用户：TASK_BOARD #7 完成（部署新后端 + 冒烟 26/26 + 核对通过）
+
+- **部署**：基于分支 head 87ce778（含 #5 8feca9c、#10 33ec12f、#6 cbe9da3、#11 9bffda0、#12 87ce778）用 JDK22 打包 `pelvic-boot-1.0.0-SNAPSHOT.jar` → 上传 `/opt/pelvic-rehab/app.jar` → `docker compose up -d --build app` 重建（14:39 启动，Tomcat 8080 context-path /api 正常）。服务器上 `smoke-mini.sh` 即昨日修复版，未再改动。
+- **测试库清理兜底**：部署前后两次查 `account_identity` 患者账号有效 WECHAT_OPENID 绑定均为 0；`account.手机号密文/手机号HMAC` IS_NULLABLE=YES（M001 已生效）→ 旧包未新产生绑定，**无需重跑清理 UPDATE**。
+- **冒烟**：`deploy/smoke-mini.sh` **26/26 全通过**（预约日 2026-12-20，记录ID 17/19 等新数据）。
+- **契约核对**：
+  - 契约 #2 `/api/patient/v1/auth/login/sms`（13700137000 真实验证码）：`code=0, expiresIn=2592000, needBind=false, hasPatientProfile=true`；`sys_login_log` #66 = SMS_CODE / MINI_PROGRAM / SUCCESS。
+  - 契约 #4 `/api/patient/v1/auth/session`：`{accountId:3, hasPatientProfile:true}`；`auth_session` #64 = MINI_PATIENT，创建 2026-12-18 14:42:19 → 过期 2027-01-17 14:42:20（剩余 30 天）。
+  - 契约 #1 `/api/patient/v1/auth/wechat/login`：路由已生效且能连通微信 `jscode2session`（用无效 code 探测返回业务错误"微信登录失败：invalid code"，不落 sys_error_log）；新代码路径 `MiniAuthService.patientWechatLogin` 未绑定 openid 直接自动注册无手机号账号并绑定（无 needBind 分支）。**真实 wx.login code 的端到端验证待用户 #8 回归**（回归时产生 WECHAT/MINI_PROGRAM/SUCCESS 登录行与新的 auto-register 账号 + account_identity 有效绑定属预期）。
+  - `sys_error_log`：部署后无新增业务 500；#5~#9 均为外网扫描器探测（`/api/mcp`、`/api/.env`、`/api/command`、`/api/`）。
+- **对方要做什么**：用户用开发者工具重新导入 mini-patient 最新包编译后按 PLAN 第二轮验收清单回归（#8）；"跳 02 约 1 秒弹回 01" 的根因（旧 jar 未部署）已消除。PM 验收后翻 xlsx 01-01。TASK_BOARD #7 状态已改为「已完成」（未提交，随 coordination 文件由 PM 统一提交）。
+
+## 2026-12-18 前端·mini-patient → PM / 运维 / 用户：TASK_BOARD #12 完成（确认弹窗头像昵称填写能力 + 空 token 守卫）
+
+- **改动**（mini-patient/miniprogram/pages/login/）：
+  - `login.wxml`：确认弹窗头像改为 `<button open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">`（内含头像 image / 占位 👤），下方提示"点击头像选择微信头像或相册图片"；新增 `<input type="nickname" placeholder="点击获取微信昵称" bindblur="onNicknameBlur">`；保留"确认使用该微信登录"按钮与取消。
+  - `login.ts`：移除 `wx.getUserProfile`（自 2022-11-08 只返回匿名数据）；`onWechatLogin` 直接打开弹窗；`openWechatModal` 从本地缓存 `wxAvatar`/`wxNickname` 回显；`onChooseAvatar` 用 `wx.getFileSystemManager().saveFile` 持久化临时头像路径写入 `wxAvatar`（顺带清理上一份旧保存文件；saveFile 失败兜底写临时路径仅本次会话有效）；`onNicknameBlur` trim 后写 `wxNickname`（空值清缓存）；`afterLogin` 空 token 守卫：`resp.accessToken` 为空 → toast「微信登录失败，请重试」并停留 01 页（不写 token、不跳 02）。
+  - `login.wxss`：新增 `.wx-avatar-btn`（去 button 默认边框/背景、圆形裁剪）、`.wx-avatar-tip`、`.wx-nickname-inp`（显式 height/line-height 76rpx，适配原生 input 真机）。
+  - `代码结构说明.md`：第 4 节补充弹窗头像昵称填写能力、缓存键、空 token 守卫说明。
+- **验证**：`tsc --noEmit -p mini-patient` 通过（忽略 typings/）；grep 确认无 `wx.getUserProfile` 调用残留（仅注释说明）。
+- **联调状态**：无接口变更（API_CONTRACT「第二轮补充」）；弹窗头像/昵称需用户主动点选一次（平台不允许静默获取），选后缓存下次默认展示；确认登录不强制先选。运行时验证并入 #7 部署 + #8 用户回归（PLAN「第二轮验收清单（01-01）」1~5 项）。
+- **对方要做什么**：运维 #7 部署新后端（#5/#10）+ 前端最新包即可消除"跳 02 约 1 秒弹回 01"；用户重新导入 mini-patient 编译后按 PLAN 第二轮验收清单回归；PM 验收后翻 xlsx 01-01。
+
+## 2026-12-18 PM 窗口：用户更新 01-01 描述/备注 → 聚焦 01-01 收尾（新增 #12；#7 可部署）
+
+- **用户输入**：xlsx 01-01「功能描述」改为结构化（前置条件/触发方式/预期结果 1~4/异常分支/是否需要数据库/验收标准）；「目前进度/备注」反馈：① 弹窗头像空白（默认头像）、无昵称 → 期望默认展示当前用户微信头像与昵称；② 点确认后快速跳 02、约 1 秒后弹回 01；期望按预期结果。要求本轮**只专注 01-01**。
+- **PM 诊断**：
+  - **跳 02 后弹回 01 = #7 运维部署未执行**，测试服务器仍是旧 jar。旧 `wechat/login` 对未绑定 openid 返回 `needBind=true` 且无 `accessToken`；新前端 #6 已删 needBind 分支 → 写入空 token → reLaunch 02 → 02 页 `getMyProfile()` 401 → `request.ts` 清 token 回 01。部署新后端（8feca9c / 33ec12f）即消除；前端加空 token 守卫兜底（#12）。
+  - **头像/昵称 = 微信平台限制**：`wx.getUserProfile` 自 2022-11-08（基础库 2.27.1+）只返回匿名数据（默认灰头像 + "微信用户"），无法静默获取；须改用官方「头像昵称填写能力」：`button open-type="chooseAvatar"` + `input type="nickname"`（用户在弹窗点选一次，之后本地缓存默认展示）。
+- **文档已更新**：PLAN.md（顶部状态 + 设计决策 5 修订 + 非目标 + 文末「第二轮」含验收清单）、API_CONTRACT.md（「第二轮补充」：无接口变更）、TASK_BOARD.md（#7 可部署说明、#8 回归项、新增 #12）、本 HANDOFF。
+- **给 前端·mini-patient（#12）**：按 TASK_BOARD #12 / PLAN 第二轮改 `login.wxml/wxss/ts` + `mini-patient/代码结构说明.md`；tsc 自检；改完 HANDOFF 回写。
+- **给 运维（#7）**：DB 的 M001+清理已在测试服务器执行（见 DB HANDOFF）；后端 #5/#10、前端 #6/#11 已完成并提交，**可直接构建部署 + smoke-mini.sh**；部署后核对 wechat/login 返回 accessToken（不再 needBind）、sys_login_log、sys_error_log、auth_session，并 HANDOFF 回写。
+- **给 用户**：等 #12 + #7 完成后重新导入 mini-patient（开发者工具编译）按 PLAN「第二轮验收清单（01-01）」回归。注意：① 头像/昵称需在弹窗里点一下头像按钮/昵称输入框才能拿到微信的，选过一次后下次打开默认展示（平台不允许静默获取）；② 弹回 01 是后端未部署导致，不是前端改坏；本次不涉接口变更。
+
 ## 2026-12-17 后端 → PM / 前端·mini-patient / 运维：TASK_BOARD #10 完成（登录态长期有效）
 
 - **改动**（契约 #4，无 DB 变更）：
