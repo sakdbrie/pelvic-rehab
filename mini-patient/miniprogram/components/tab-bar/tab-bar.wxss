@@ -1,6 +1,9 @@
 /* 底部导航栏：微信自定义组件样式隔离，app.wxss 公共类不会生效，样式必须写在组件内 */
 .nav {
-  height: 116rpx;
+  /* 根因：app.wxss 的标签选择器 `view { box-sizing: border-box }` 会渗入自定义组件，
+     height 会把 padding-bottom(safe-area) 也算进去 → iPhone 全面屏上内容区只剩 116-68≈48rpx，
+     flex 把图标压到比文字还小（之前 41→52→64→72rpx 都不见效）。改为 内容高度 + safe-area（同 .hd 写法） */
+  height: calc(116rpx + env(safe-area-inset-bottom));
   background: #fff;
   border-top: 1rpx solid #E5E7EB;
   display: flex;
@@ -17,8 +20,8 @@
   color: #9CA3AF;
 }
 /* 底部导航图标：原型 nav 6 图标（stroke-width 1.8）；未选 #9CA3AF / 选中 #1E9E8F，两种颜色各一份 data URI（样式隔离，需写在组件 wxss 内） */
-/* 图标尺寸：原型 22px≈41rpx，但 24×24 viewBox 四周有留白（约留 30%）；按用户三次反馈放大 41→52→64→72rpx，导航栏高度同步 108→116rpx */
-.ic { width: 72rpx; height: 72rpx; margin-bottom: 2rpx; background-repeat: no-repeat; background-position: center; background-size: contain; }
+/* 图标尺寸：用户要求与 03 首页「排尿日记」入口图标（.entry2 .ic 45rpx）一样大；flex-shrink:0 防止任何情况下被压缩 */
+.ic { flex-shrink: 0; width: 45rpx; height: 45rpx; margin-bottom: 6rpx; background-repeat: no-repeat; background-position: center; background-size: contain; }
 .ic-home { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM5Q0EzQUYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik00IDExLjVMMTIgNC41bDggNyIvPjxwYXRoIGQ9Ik01LjUgMTAuNVYxOWExIDEgMCAwIDAgMSAxaDExYTEgMSAwIDAgMCAxLTF2LTguNSIvPjwvc3ZnPg=="); }
 .ic-doc-lines { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM5Q0EzQUYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik02IDMuNWg4LjVMMTkgOHYxMmExIDEgMCAwIDEtMSAxSDZhMSAxIDAgMCAxLTEtMXYtMTZhMSAxIDAgMCAxIDEtMXoiLz48cGF0aCBkPSJNMTQuNSAzLjVWOEgxOSIvPjxwYXRoIGQ9Ik05IDEyLjVoNk05IDE2aDUiLz48L3N2Zz4="); }
 .ic-play-circle { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM5Q0EzQUYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTIiIHI9IjguNSIvPjxwYXRoIGQ9Ik0xMCA4LjhsNS41IDMuMi01LjUgMy4yeiIvPjwvc3ZnPg=="); }
