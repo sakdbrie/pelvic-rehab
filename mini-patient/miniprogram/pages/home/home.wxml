@@ -5,18 +5,18 @@
     <view class="sub">今天也要坚持康复训练哦</view>
     <view class="grid2">
       <view class="entry2" bindtap="goUrinationDiary">
-        <!-- TODO: 替换为图标资源 -->
-        <text class="ic">💧</text>
+        <!-- 原型入口图标 SVG（data URI 渲染，WXML 不支持 svg 标签）：水滴，#1E9E8F，stroke-width 1.8，45rpx -->
+        <image class="ic" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMiAzLjVjMy41IDQuOCA2IDcuNiA2IDEwLjVhNiA2IDAgMCAxLTEyIDBjMC0yLjkgMi41LTUuNyA2LTEwLjV6Ii8+PC9zdmc+" mode="aspectFit" />
         <text class="n">排尿日记</text>
         <text class="d">排尿量 · 进水量 · 导尿量</text>
       </view>
       <view class="entry2" bindtap="goDefecationDiary">
-        <text class="ic">🚽</text>
+        <image class="ic" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik01LjUgMTAuNWgxM3Y1LjVhNCA0IDAgMCAxLTQgNGgtNWE0IDQgMCAwIDEtNC00di01LjV6Ii8+PHBhdGggZD0iTTcuNSA0aDl2Ni41aC05eiIvPjwvc3ZnPg==" mode="aspectFit" />
         <text class="n">排便日记</text>
         <text class="d">大便类型 · 排便速度 · 排便量</text>
       </view>
       <view class="entry2" bindtap="goHistory">
-        <text class="ic">🕐</text>
+        <image class="ic" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTIiIHI9IjguNSIvPjxwYXRoIGQ9Ik0xMiA3LjVWMTJsMyAyIi8+PC9zdmc+" mode="aspectFit" />
         <text class="n">历史记录</text>
         <text class="d">查看全部历史记录</text>
       </view>

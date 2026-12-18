@@ -7,8 +7,8 @@
   </view>
   <view class="ct login-ct">
     <view class="login-logo">
-      <!-- TODO: 替换为图标资源 -->
-      <text class="logo-ic">🛡️</text>
+      <!-- 原型 shield-check SVG（data URI 渲染，WXML 不支持 svg 标签）：#1E9E8F，stroke-width 1.6，97rpx -->
+      <image class="logo-ic" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMiAzbDcgM3Y1LjVjMCA0LjgtMyA3LjgtNyA5LjUtNC0xLjctNy00LjctNy05LjVWNnoiLz48cGF0aCBkPSJNOSAxMmwyIDIgNC00Ii8+PC9zdmc+" mode="aspectFit" />
       <text class="logo-t">康复管理小程序</text>
       <text class="logo-s">盆底康复</text>
     </view>

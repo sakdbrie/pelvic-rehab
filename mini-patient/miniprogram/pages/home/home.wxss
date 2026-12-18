@@ -3,3 +3,6 @@
 
 /* 真机适配：首页无标题栏，内容区顶部避让状态栏 */
 .ct { padding-top: calc(22rpx + env(safe-area-inset-top)); }
+
+/* 入口图标改为原型 SVG（image 组件默认 320x240，需显式尺寸：24px ≈ 45rpx） */
+.entry2 .ic { width: 45rpx; height: 45rpx; display: block; }
