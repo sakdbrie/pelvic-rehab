@@ -8,12 +8,18 @@
 .code-row .inp { flex: 1; }
 .code-row .btn { flex-shrink: 0; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
 
-/* 01-01 微信登录确认弹窗（头像昵称填写能力） */
+/* 01-01 微信登录确认弹窗（4 模块：标题 / 头像+昵称横向 / 提示 / 底部按钮横向） */
 .wx-confirm { display: flex; flex-direction: column; align-items: center; gap: 18rpx; margin: 12rpx 0 28rpx; width: 100%; }
-.wx-avatar-btn { display: flex; align-items: center; justify-content: center; width: 110rpx; height: 110rpx; padding: 0; margin: 0; background: transparent; border: none; border-radius: 50%; overflow: hidden; line-height: normal; }
+/* 模块2：头像在左、昵称（含小字提示）在右，横向一行垂直居中 */
+.wx-row { display: flex; flex-direction: row; align-items: center; gap: 20rpx; width: 100%; }
+.wx-row-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 10rpx; }
+.wx-avatar-btn { flex-shrink: 0; display: flex; align-items: center; justify-content: center; width: 110rpx; height: 110rpx; padding: 0; margin: 0; background: transparent; border: none; border-radius: 50%; overflow: hidden; line-height: normal; }
 .wx-avatar-btn::after { border: none; }
 .wx-avatar { display: block; width: 110rpx; height: 110rpx; border-radius: 50%; background: #F3F4F6; }
 .wx-avatar-ph { font-size: 80rpx; line-height: 1; }
-.wx-avatar-tip { font-size: 22rpx; color: #9CA3AF; }
-.wx-nickname-inp { width: 100%; height: 76rpx; line-height: 76rpx; padding: 0 20rpx; border: 1rpx solid #E5E7EB; border-radius: 15rpx; font-size: 26rpx; color: #111827; text-align: center; background: #F9FAFB; box-sizing: border-box; }
+.wx-avatar-tip { font-size: 22rpx; color: #9CA3AF; line-height: 1.4; }
+.wx-nickname-inp { width: 100%; height: 76rpx; line-height: 76rpx; padding: 0 20rpx; border: 1rpx solid #E5E7EB; border-radius: 15rpx; font-size: 26rpx; color: #111827; text-align: left; background: #F9FAFB; box-sizing: border-box; }
 .wx-confirm-t { font-size: 27rpx; color: #374151; }
+/* 模块4：底部按钮横向排列，按钮间距 20rpx，与上方内容/弹窗边缘留间距 */
+.modal-btns { display: flex; gap: 20rpx; width: 100%; margin-top: 6rpx; }
+.modal-btns .btn2, .modal-btns .btn { flex: 1; width: auto; min-width: 0; }
