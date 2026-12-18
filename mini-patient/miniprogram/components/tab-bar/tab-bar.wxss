@@ -17,8 +17,8 @@
   color: #9CA3AF;
 }
 /* 底部导航图标：原型 nav 6 图标（stroke-width 1.8）；未选 #9CA3AF / 选中 #1E9E8F，两种颜色各一份 data URI（样式隔离，需写在组件 wxss 内） */
-/* 图标尺寸：原型 22px≈41rpx，但 24×24 viewBox 四周有留白，实际可见线条偏小；按用户反馈放大到 52rpx（视觉约 37rpx） */
-.ic { width: 52rpx; height: 52rpx; margin-bottom: 4rpx; background-repeat: no-repeat; background-position: center; background-size: contain; }
+/* 图标尺寸：原型 22px≈41rpx，但 24×24 viewBox 四周有留白（约留 30%），52rpx 时可见线条仍偏小；按用户反馈放大到 64rpx（视觉约 45rpx，明显大于文字 19rpx） */
+.ic { width: 64rpx; height: 64rpx; margin-bottom: 2rpx; background-repeat: no-repeat; background-position: center; background-size: contain; }
 .ic-home { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM5Q0EzQUYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik00IDExLjVMMTIgNC41bDggNyIvPjxwYXRoIGQ9Ik01LjUgMTAuNVYxOWExIDEgMCAwIDAgMSAxaDExYTEgMSAwIDAgMCAxLTF2LTguNSIvPjwvc3ZnPg=="); }
 .ic-doc-lines { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM5Q0EzQUYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik02IDMuNWg4LjVMMTkgOHYxMmExIDEgMCAwIDEtMSAxSDZhMSAxIDAgMCAxLTEtMXYtMTZhMSAxIDAgMCAxIDEtMXoiLz48cGF0aCBkPSJNMTQuNSAzLjVWOEgxOSIvPjxwYXRoIGQ9Ik05IDEyLjVoNk05IDE2aDUiLz48L3N2Zz4="); }
 .ic-play-circle { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM5Q0EzQUYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTIiIHI9IjguNSIvPjxwYXRoIGQ9Ik0xMCA4LjhsNS41IDMuMi01LjUgMy4yeiIvPjwvc3ZnPg=="); }
