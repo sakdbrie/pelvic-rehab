@@ -1,5 +1,7 @@
 /* 原型图：29 排班管理页面（医生端） */
 .sm-scan { display: flex; align-items: center; justify-content: center; gap: 15rpx; }
+/* 扫码图标：原型 29 页按钮内 scan svg（白色 #fff，18px≈34rpx；app.wxss .svg-scan-white） */
+.sm-scan-ic { width: 34rpx; height: 34rpx; }
 .sm-cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15rpx; }
 .sm-cal-title { font-weight: 600; font-size: 24rpx; }
 .sm-cal-nav { color: #6B7280; }

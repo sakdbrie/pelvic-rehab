@@ -62,7 +62,8 @@ view, text, input, textarea, button, scroll-view { box-sizing: border-box; }
 .entry .ic { font-size: 44rpx; color: #1E9E8F; }
 .grid2 { display: flex; flex-wrap: wrap; justify-content: space-between; }
 .entry2 { display: flex; flex-direction: column; align-items: flex-start; gap: 11rpx; width: calc((100% - 19rpx)/2); margin-bottom: 19rpx; padding: 26rpx 22rpx; background: #fff; border: 1rpx solid #E5E7EB; border-radius: 22rpx; }
-.entry2 .ic { font-size: 41rpx; color: #1E9E8F; }
+/* entry2 图标：原型 .entry2 svg 24px≈45rpx，SVG 图标表（app.wxss .svg-ic + .svg-*） */
+.entry2 .ic { width: 45rpx; height: 45rpx; }
 .entry2 .n { font-size: 24rpx; font-weight: 600; }
 .entry2 .d { font-size: 20rpx; color: #9CA3AF; }
 
@@ -122,3 +123,58 @@ textarea.ph-color { color: #9CA3AF; }
 /* ---------- 可滑动删除行（预约"右滑取消"） ---------- */
 .swipe-row { position: relative; overflow: hidden; }
 .swipe-row .del { position: absolute; right: 0; top: 0; bottom: 0; width: 150rpx; background: #DC2626; color: #fff; display: flex; align-items: center; justify-content: center; font-size: 24rpx; }
+
+/* ===== 原型 SVG 图标表（WXML 不支持 <svg>，统一用 background-image + base64 data URI；颜色/描边按原型固定，不做动态换色） ===== */
+.svg-ic { display: inline-block; background-repeat: no-repeat; background-position: center; background-size: contain; flex-shrink: 0; }
+/* 21 登录 logo：shield-check（stroke-width 1.6，#1E9E8F，52px≈97rpx） */
+.svg-shield { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS42IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMiAzbDcgM3Y1LjVjMCA0LjgtMyA3LjgtNyA5LjUtNC0xLjctNy00LjctNy05LjVWNnoiLz48cGF0aCBkPSJNOSAxMmwyIDIgNC00Ii8+PC9zdmc+"); }
+/* 返回箭头：原型 .hd .back 内 svg（#111827，20px≈38rpx） */
+.svg-back { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxMTE4MjciIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xNSAxOGwtNi02IDYtNiIvPjwvc3ZnPg=="); }
+/* 22 工作台·训练内容管理（#1E9E8F，24px≈45rpx） */
+.svg-upload { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMiAxNVY1TTcuNSA5LjVMMTIgNWw0LjUgNC41Ii8+PHBhdGggZD0iTTQuNSAxOWgxNSIvPjwvc3ZnPg=="); }
+/* 22 工作台·量表管理 */
+.svg-clipboard { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxyZWN0IHg9IjUiIHk9IjQiIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNiIgcng9IjIiLz48cGF0aCBkPSJNOSA0VjNoNnYxIi8+PHBhdGggZD0iTTkgMTBoNk05IDE0aDQiLz48L3N2Zz4="); }
+/* 22 工作台·患者管理 / 33 成员管理 */
+.svg-users { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxjaXJjbGUgY3g9IjkiIGN5PSI4IiByPSIzIi8+PHBhdGggZD0iTTMgMTljLjgtMyAzLTQuNSA2LTQuNXM1LjIgMS41IDYgNC41Ii8+PHBhdGggZD0iTTE3IDcuNWEyLjUgMi41IDAgMSAxIDAgNSIvPjxwYXRoIGQ9Ik0xOC41IDE5Yy0uMy0xLjYtLjktMi44LTEuOC0zLjciLz48L3N2Zz4="); }
+/* 22 排班管理 / 28 预约记录行 / 32 预约提醒行（.row svg 20px≈38rpx） */
+.svg-calendar { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxyZWN0IHg9IjQiIHk9IjUuNSIgd2lkdGg9IjE2IiBoZWlnaHQ9IjE0LjUiIHJ4PSIyIi8+PHBhdGggZD0iTTQgMTBoMTZNOC41IDMuNXY0TTE1LjUgMy41djQiLz48L3N2Zz4="); }
+/* 22 工作台·预约管理 */
+.svg-scan { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik00LjUgOFY1LjVBMSAxIDAgMCAxIDUuNSA0LjVIOE0xNiA0LjVoMi41YTEgMSAwIDAgMSAxIDFWOE0xOS41IDE2djIuNWExIDEgMCAwIDEtMSAxSDE2TTggMTkuNUg1LjVhMSAxIDAgMCAxLTEtMVYxNiIvPjxwYXRoIGQ9Ik00LjUgMTJoMTUiLz48L3N2Zz4="); }
+/* 22 工作台·消息提醒 */
+.svg-bell-ring { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xOCA4YTYgNiAwIDEgMC0xMiAwYzAgNy0zIDgtMyA4aDE4cy0zLTEtMy04Ii8+PHBhdGggZD0iTTEzLjcgMjFhMiAyIDAgMCAxLTMuNCAwIi8+PC9zdmc+"); }
+/* 22 工作台·物品交接 / 33 物品清单 */
+.svg-box { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik00IDhsOC00IDggNC04IDR6Ii8+PHBhdGggZD0iTTQgOHY4bDggNCA4LTRWOCIvPjxwYXRoIGQ9Ik0xMiAxMnY4Ii8+PC9zdmc+"); }
+/* 24 训练内容编辑：播放（白填充 #fff，22px≈41rpx） */
+.svg-play-white { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSIjZmZmIj48cGF0aCBkPSJNOCA1LjV2MTNsMTEtNi41eiIvPjwvc3ZnPg=="); }
+/* 24 训练内容编辑：暂停（白填充 #fff，22px≈41rpx） */
+.svg-pause-white { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSIjZmZmIj48cmVjdCB4PSI3IiB5PSI1LjUiIHdpZHRoPSIzLjYiIGhlaWdodD0iMTMiIHJ4PSIxIi8+PHJlY3QgeD0iMTMuNCIgeT0iNS41IiB3aWR0aD0iMy42IiBoZWlnaHQ9IjEzIiByeD0iMSIvPjwvc3ZnPg=="); }
+/* 24 训练内容编辑：重新上传视频（白描边 #fff，14px≈26rpx） */
+.svg-upload-tray { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMiAxNlY0Ii8+PHBhdGggZD0iTTcgOWw1LTUgNSA1Ii8+PHBhdGggZD0iTTQgMTZ2M2ExIDEgMCAwIDAgMSAxaDE0YTEgMSAwIDAgMCAxLTF2LTMiLz48L3N2Zz4="); }
+/* 26 量表编辑：删除题目/选项（.del-icon，#1E9E8F，16px≈30rpx） */
+.svg-trash { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0zIDZoMThNOCA2VjRhMSAxIDAgMCAxIDEtMWg2YTEgMSAwIDAgMSAxIDF2Mk02IDZsMSAxNGExIDEgMCAwIDAgMSAxaDhhMSAxIDAgMCAwIDEtMWwxLTE0TTEwIDExdjZNMTQgMTF2NiIvPjwvc3ZnPg=="); }
+/* 26 量表编辑：新增选项（.add-icon，stroke-width 2.2，#1E9E8F） */
+.svg-plus { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMi4yIiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMiA1djE0TTUgMTJoMTQiLz48L3N2Zz4="); }
+/* 27 患者管理：搜索框（#9CA3AF，stroke-width 2，16px≈30rpx） */
+.svg-search { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiM5Q0EzQUYiIHN0cm9rZS13aWR0aD0iMiIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIiBzdHJva2UtbGluZWpvaW49InJvdW5kIj48Y2lyY2xlIGN4PSIxMSIgY3k9IjExIiByPSI3Ii8+PHBhdGggZD0iTTIwIDIwbC0zLjUtMy41Ii8+PC9zdmc+"); }
+/* 27 患者行 / 28 患者详情头像（26px≈49rpx）（#1E9E8F） */
+.svg-user { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxjaXJjbGUgY3g9IjEyIiBjeT0iOCIgcj0iMy41Ii8+PHBhdGggZD0iTTUuNSAyMGMxLjUtMy41IDMuOC01IDYuNS01czUgMS41IDYuNSA1Ii8+PC9zdmc+"); }
+/* 28 患者详情：排尿记录行 / 膀胱监测行（.row svg 20px≈38rpx） */
+.svg-droplet { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMiAzLjVjMy41IDQuOCA2IDcuNiA2IDEwLjVhNiA2IDAgMCAxLTEyIDBjMC0yLjkgMi41LTUuNyA2LTEwLjV6Ii8+PC9zdmc+"); }
+/* 28 患者详情：排便记录行（.row svg 20px≈38rpx） */
+.svg-stool { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik03IDIwaDEwYTQgNCAwIDAgMCAwLTggNSA1IDAgMCAwLTkuNi0xLjNBMy41IDMuNSAwIDAgMCA3IDIweiIvPjwvc3ZnPg=="); }
+/* 29 排班管理：扫码核销按钮内（白色 #fff，18px≈34rpx） */
+.svg-scan-white { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiNmZmYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik00LjUgOFY1LjVBMSAxIDAgMCAxIDUuNSA0LjVIOE0xNiA0LjVoMi41YTEgMSAwIDAgMSAxIDFWOE0xOS41IDE2djIuNWExIDEgMCAwIDEtMSAxSDE2TTggMTkuNUg1LjVhMSAxIDAgMCAxLTEtMVYxNiIvPjxwYXRoIGQ9Ik00LjUgMTJoMTUiLz48L3N2Zz4="); }
+/* 32 消息提醒：异常提醒行（.row svg 20px≈38rpx） */
+.svg-alert { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMiA0bDkgMTUuNUgzeiIvPjxwYXRoIGQ9Ik0xMiAxMHY0TTEyIDE3di41Ii8+PC9zdmc+"); }
+/* 32 消息提醒：系统通知行（.row svg 20px≈38rpx） */
+.svg-bell { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik02IDE2LjV2LTUuNWE2IDYgMCAwIDEgMTIgMHY1LjVsMS41IDIuNWgtMTVMNiAxNi41eiIvPjxwYXRoIGQ9Ik0xMCAyMS41aDQiLz48L3N2Zz4="); }
+/* 33 物品交接：科室文档（.entry2 svg 24px≈45rpx） */
+.svg-doc { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik02IDMuNWg4bDQgNFYyMGExIDEgMCAwIDEtMSAxSDZhMSAxIDAgMCAxLTEtMVY0LjVhMSAxIDAgMCAxIDEtMXoiLz48cGF0aCBkPSJNMTQgMy41VjhoNCIvPjxwYXRoIGQ9Ik04LjUgMTIuNWg3TTguNSAxNmg1Ii8+PC9zdmc+"); }
+/* 33 物品交接：出入库记录 */
+.svg-archive { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik00IDdoMTYiLz48cGF0aCBkPSJNNi41IDdWNS41YTEgMSAwIDAgMSAxLTFoOWExIDEgMCAwIDEgMSAxVjciLz48cGF0aCBkPSJNNiA3djExYTEgMSAwIDAgMCAxIDFoMTBhMSAxIDAgMCAwIDEtMVY3Ii8+PHBhdGggZD0iTTEyIDExdjVNOS41IDEzLjVMMTIgMTZsMi41LTIuNSIvPjwvc3ZnPg=="); }
+/* 33 物品交接：交接表 */
+.svg-clipcheck { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxyZWN0IHg9IjUiIHk9IjQiIHdpZHRoPSIxNCIgaGVpZ2h0PSIxNiIgcng9IjIiLz48cGF0aCBkPSJNOSA0VjNoNnYxIi8+PHBhdGggZD0iTTguNSAxMGwxLjUgMS41TDEzIDguNSIvPjxwYXRoIGQ9Ik0xNSAxNEg5TTE1IDE3SDkiLz48L3N2Zz4="); }
+/* 33 物品交接：库存预警 */
+.svg-warning { background-image: url("data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIyNCIgaGVpZ2h0PSIyNCIgdmlld0JveD0iMCAwIDI0IDI0IiBmaWxsPSJub25lIiBzdHJva2U9IiMxRTlFOEYiIHN0cm9rZS13aWR0aD0iMS44IiBzdHJva2UtbGluZWNhcD0icm91bmQiIHN0cm9rZS1saW5lam9pbj0icm91bmQiPjxwYXRoIGQ9Ik0xMiA0LjVMMjEgMTlIM3oiLz48cGF0aCBkPSJNMTIgMTB2NCIvPjxjaXJjbGUgY3g9IjEyIiBjeT0iMTYuNiIgcj0iMC42IiBmaWxsPSIjMUU5RThGIiBzdHJva2U9Im5vbmUiLz48L3N2Zz4="); }
+/* 返回箭头尺寸：原型 .hd .back 内 svg 20px≈38rpx */
+.hd .back .svg-ic { width: 38rpx; height: 38rpx; }

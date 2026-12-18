@@ -7,7 +7,7 @@
   </view>
   <view class="ct login-ct">
     <view class="login-brand">
-      <text class="login-logo">🛡️</text>
+      <view class="login-logo svg-ic svg-shield"></view>
       <text class="login-app">康复管理小程序</text>
       <text class="login-sub">盆底康复 · 医生端</text>
     </view>

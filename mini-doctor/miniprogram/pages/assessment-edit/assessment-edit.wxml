@@ -1,6 +1,6 @@
 <view class="page">
   <view class="hd">
-    <view class="back" bindtap="onBack">‹</view>
+    <view class="back" bindtap="onBack"><view class="svg-ic svg-back"></view></view>
     <view class="t">{{mode === 'new' ? '新建量表' : '量表编辑'}}</view>
     <view class="ph"></view>
   </view>
@@ -26,21 +26,21 @@
       <view class="card ae-q-card" wx:for="{{questions}}" wx:key="index" data-qindex="{{index}}">
         <view class="ae-q-head">
           <text class="cap">第 {{index + 1}} 题</text>
-          <text class="ae-del" bindtap="delQuestion" data-qindex="{{index}}">🗑️</text>
+          <view class="ae-del svg-ic svg-trash" bindtap="delQuestion" data-qindex="{{index}}"></view>
         </view>
         <view class="ae-q-title-row">
           <text class="ae-label">标题</text>
           <input class="inp ae-flex" placeholder="请输入题目内容" value="{{item.title}}" data-qindex="{{index}}" bindinput="onQTitleInput" />
         </view>
         <view class="ae-opt-area">
-          <view class="ae-add-icon" bindtap="openOptModal" data-qindex="{{index}}">＋</view>
+          <view class="ae-add-icon" bindtap="openOptModal" data-qindex="{{index}}"><view class="ae-add-ic svg-ic svg-plus"></view></view>
           <view class="ae-opt-list">
             <view class="ae-opt-row" wx:for="{{item.options}}" wx:for-item="opt" wx:key="optIndex" wx:for-index="optIndex">
               <text class="ae-label">选项</text>
               <input class="inp ae-flex" placeholder="请输入选项" value="{{opt.text}}" data-qindex="{{index}}" data-optindex="{{optIndex}}" bindinput="onOptTextInput" />
               <text class="ae-label">分值</text>
               <input class="inp ae-score" type="number" placeholder="0" value="{{opt.score}}" data-qindex="{{index}}" data-optindex="{{optIndex}}" bindinput="onOptScoreInput" />
-              <text class="ae-del" bindtap="delOption" data-qindex="{{index}}" data-optindex="{{optIndex}}">🗑️</text>
+              <view class="ae-del svg-ic svg-trash" bindtap="delOption" data-qindex="{{index}}" data-optindex="{{optIndex}}"></view>
             </view>
           </view>
         </view>

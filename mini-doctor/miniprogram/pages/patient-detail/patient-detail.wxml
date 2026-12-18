@@ -1,6 +1,6 @@
 <view class="page">
   <view class="hd">
-    <view class="back" bindtap="onBack">‹</view>
+    <view class="back" bindtap="onBack"><view class="svg-ic svg-back"></view></view>
     <view class="t">患者管理</view>
     <view class="ph"></view>
   </view>
@@ -8,7 +8,7 @@
 
     <!-- 患者基本信息（固定） -->
     <view class="pd-header">
-      <view class="pd-avatar">👤</view>
+      <view class="pd-avatar"><view class="pd-avatar-ic svg-ic svg-user"></view></view>
       <view class="pd-header-info">
         <view class="pd-name">{{patient.name}}</view>
         <view class="pd-phone">{{patient.phone}}</view>
@@ -168,7 +168,7 @@
         </view>
         <view class="rows">
           <view class="row" wx:for="{{filteredBladderLogs}}" wx:key="index">
-            <text class="pd-row-icon">{{item.type === 'stool' ? '💩' : '💧'}}</text>
+            <view class="pd-row-icon svg-ic {{item.type === 'stool' ? 'svg-stool' : 'svg-droplet'}}"></view>
             <view class="grow">
               <view>{{item.title}}</view>
               <view class="s">{{item.sub}}</view>
@@ -224,7 +224,7 @@
         </view>
         <view class="rows">
           <view class="row" wx:for="{{filteredAppointments}}" wx:key="index">
-            <text class="pd-row-icon">📅</text>
+            <view class="pd-row-icon svg-ic svg-calendar"></view>
             <view class="grow">
               <view>{{item.title}}</view>
               <view class="s">{{item.sub}}</view>

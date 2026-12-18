@@ -1,6 +1,6 @@
 <view class="page">
   <view class="hd">
-    <view class="back" bindtap="onBack">‹</view>
+    <view class="back" bindtap="onBack"><view class="svg-ic svg-back"></view></view>
     <view class="t">患者管理</view>
     <view class="ph"></view>
   </view>
@@ -8,7 +8,7 @@
     <!-- 搜索框 -->
     <view class="card pm-search-card">
       <view class="pm-search-row">
-        <text class="pm-search-icon">🔍</text>
+        <view class="pm-search-icon svg-ic svg-search"></view>
         <input class="pm-search-input" placeholder="搜索患者姓名" value="{{keyword}}" bindinput="onSearchInput" />
       </view>
     </view>
@@ -16,7 +16,7 @@
     <view class="cap">全部患者（{{filtered.length}}）</view>
     <view class="rows">
       <view class="row" wx:for="{{filtered}}" wx:key="id" bindtap="goDetail" data-index="{{index}}">
-        <text class="pm-row-avatar">👤</text>
+        <view class="pm-row-avatar svg-ic svg-user"></view>
         <view class="grow">
           <view>{{item.name}}</view>
           <view class="s">{{item.patientNo}} · {{item.gender}} · {{item.phoneMask}}</view>

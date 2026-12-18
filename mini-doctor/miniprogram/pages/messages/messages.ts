@@ -13,8 +13,8 @@ Page({
   loadMessages() {
     getDoctorMessages()
       .then((rows) => {
-        // 按 type 映射图标：预约提醒📅 / 异常提醒⚠️ / 其他🔔（emoji 占位，TODO: 替换图标资源）
-        const messages = rows.map((r) => ({ ...r, icon: r.type === '预约提醒' ? '📅' : r.type === '异常提醒' ? '⚠️' : '🔔', nav: r.type !== '系统通知' }))
+        // 按 type 映射图标（原型 32 页 svg，类名见 app.wxss SVG 图标表）：预约提醒 calendar / 异常提醒 alert / 系统通知 bell
+        const messages = rows.map((r) => ({ ...r, icon: r.type === '预约提醒' ? 'svg-calendar' : r.type === '异常提醒' ? 'svg-alert' : 'svg-bell', nav: r.type !== '系统通知' }))
         this.setData({ messages, loading: false })
       })
       .catch(() => this.setData({ loading: false }))

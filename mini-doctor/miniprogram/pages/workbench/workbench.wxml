@@ -10,32 +10,32 @@
     <view class="sub" wx:else>康复医学科 · 东津院区</view>
     <view class="grid2">
       <view class="entry2" bindtap="goTrainingManage">
-        <text class="ic">🎬</text>
+        <view class="ic svg-ic svg-upload"></view>
         <text class="n">训练内容管理</text>
         <text class="d">上传视频/音频、分类管理</text>
       </view>
       <view class="entry2" bindtap="goAssessmentManage">
-        <text class="ic">📝</text>
+        <view class="ic svg-ic svg-clipboard"></view>
         <text class="n">量表管理</text>
         <text class="d">量表题目维护、新增量表</text>
       </view>
       <view class="entry2" bindtap="goPatientManage">
-        <text class="ic">👥</text>
+        <view class="ic svg-ic svg-users"></view>
         <text class="n">患者管理</text>
         <text class="d">患者档案、信息与分组管理</text>
       </view>
       <view class="entry2" bindtap="goScheduleManage">
-        <text class="ic">🗓️</text>
+        <view class="ic svg-ic svg-calendar"></view>
         <text class="n">排班管理</text>
         <text class="d">自定义工作时间、开放预约、扫码核销</text>
       </view>
       <view class="entry2" bindtap="goAppointmentManage">
-        <text class="ic">📅</text>
+        <view class="ic svg-ic svg-scan"></view>
         <text class="n">预约管理</text>
         <text class="d">查看与管理预约项目</text>
       </view>
       <view class="entry2 wb-msg" bindtap="goMessages">
-        <text class="ic">🔔</text>
+        <view class="ic svg-ic svg-bell-ring"></view>
         <view class="wb-msg-name">
           <text class="n">消息提醒</text>
           <text class="tag red" wx:if="{{unread > 0}}">{{unread}}</text>
@@ -43,7 +43,7 @@
         <text class="d">查看系统通知与待办提醒</text>
       </view>
       <view class="entry2" bindtap="goInventory">
-        <text class="ic">📦</text>
+        <view class="ic svg-ic svg-box"></view>
         <text class="n">物品交接</text>
         <text class="d">物品记录、到期提醒</text>
       </view>

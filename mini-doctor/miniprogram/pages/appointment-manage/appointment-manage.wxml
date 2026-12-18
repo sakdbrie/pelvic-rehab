@@ -1,6 +1,6 @@
 <view class="page">
   <view class="hd">
-    <view class="back" bindtap="onBack">‹</view>
+    <view class="back" bindtap="onBack"><view class="svg-ic svg-back"></view></view>
     <view class="t">预约管理</view>
     <view class="ph"></view>
   </view>
