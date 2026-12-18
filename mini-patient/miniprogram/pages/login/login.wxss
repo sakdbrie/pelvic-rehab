@@ -15,7 +15,8 @@
 .wx-avatar-btn::after { border: none; }
 .wx-avatar { display: block; width: 110rpx; height: 110rpx; border-radius: 50%; background: #F3F4F6; }
 .wx-avatar-ph { font-size: 80rpx; line-height: 1; }
-.wx-nickname-inp { width: 100%; height: 76rpx; line-height: 76rpx; padding: 0 20rpx; border: 1rpx solid #E5E7EB; border-radius: 15rpx; font-size: 26rpx; color: #111827; text-align: left; background: #F9FAFB; box-sizing: border-box; }
+.wx-nickname-inp { width: 100%; height: 76rpx; line-height: 76rpx; padding: 0 20rpx; border: 1rpx solid #E5E7EB; border-radius: 15rpx; font-size: 26rpx; color: #111827; text-align: center; background: #F9FAFB; box-sizing: border-box; }
+.wx-nickname-ph { color: #9CA3AF; text-align: center; }
 .wx-avatar-tip { font-size: 22rpx; color: #9CA3AF; line-height: 1.4; text-align: center; }
 .wx-confirm-t { font-size: 27rpx; color: #374151; }
 /* 模块4：底部「取 消」「确 认」按钮横向排列、等宽（固定宽度 220rpx）、整行居中、间距 24rpx；取消按钮 2rpx 边框防 1rpx 取整消失 */

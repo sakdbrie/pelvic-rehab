@@ -35,7 +35,7 @@
           <text wx:else class="wx-avatar-ph">👤</text>
         </button>
         <!-- 头像昵称填写能力：type="nickname" 聚焦时键盘上方可一键填入微信昵称，失焦保存并缓存 wxNickname -->
-        <input class="wx-nickname-inp" type="nickname" placeholder="点击获取微信昵称" placeholder-class="input-ph" value="{{wxNickname}}" bindblur="onNicknameBlur" />
+        <input class="wx-nickname-inp" type="nickname" placeholder="点击获取微信昵称" placeholder-class="wx-nickname-ph" value="{{wxNickname}}" bindblur="onNicknameBlur" />
         <view class="wx-avatar-tip">点击头像选择微信头像或相册图片</view>
         <!-- 模块3：「是否使用当前微信登录？」提示 -->
         <view class="wx-confirm-t">是否使用当前微信登录？</view>
