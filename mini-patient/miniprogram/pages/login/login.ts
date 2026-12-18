@@ -12,9 +12,10 @@ Page({
     smsCode: '',
     countdown: 0, // 验证码倒计时（秒）
     logging: false,
-    // 01-01 微信登录确认弹窗（功能文档：弹窗展示微信头像 + "确认使用该微信登录"按钮）
+    // 01-01 微信登录确认弹窗（功能文档：弹窗展示微信头像/昵称 + "确认使用该微信登录"按钮）
     wechatModalVisible: false,
-    wechatAvatar: '', // 微信头像（getUserProfile 尽力获取，拿不到时用默认头像）
+    wechatAvatar: '', // 头像（头像昵称填写能力：chooseAvatar 选择后持久化缓存，键 wxAvatar）
+    wxNickname: '', // 昵称（头像昵称填写能力：type="nickname" 一键填入，失焦缓存，键 wxNickname）
   },
   onShow() {
     this.tryAutoLogin()
@@ -47,27 +48,57 @@ Page({
   onCodeInput(e: any) {
     this.setData({ smsCode: e.detail.value })
   },
-  /** 01-01 微信登录按钮：先弹确认弹窗（微信头像 + 确认按钮），确认后才发起登录 */
+  /** 01-01 微信登录按钮：先弹确认弹窗（头像/昵称 + 确认按钮），确认后才发起登录 */
   onWechatLogin() {
     if (this.data.logging) return
-    // 尽力获取微信头像（新版本微信可能返回匿名数据或失败，失败时弹窗用默认头像）
-    try {
-      wx.getUserProfile({
-        desc: '用于展示微信登录确认信息',
-        success: (res) => {
-          this.setData({ wechatAvatar: (res.userInfo && res.userInfo.avatarUrl) || '' })
-          this.openWechatModal()
-        },
-        fail: () => {
-          this.openWechatModal()
-        },
-      })
-    } catch (e) {
-      this.openWechatModal()
-    }
+    // 平台限制：wx.getUserProfile 自 2022-11-08 起只返回匿名数据，改为「头像昵称填写能力」由用户点选后本地缓存
+    this.openWechatModal()
   },
   openWechatModal() {
-    this.setData({ wechatModalVisible: true })
+    // 弹窗打开时优先展示本地缓存的头像/昵称（用户选择过一次后下次默认展示）
+    this.setData({
+      wechatAvatar: wx.getStorageSync('wxAvatar') || '',
+      wxNickname: wx.getStorageSync('wxNickname') || '',
+      wechatModalVisible: true,
+    })
+  },
+  /** 头像昵称填写能力：选择微信头像/相册图片 → saveFile 持久化后写入缓存 wxAvatar */
+  onChooseAvatar(e: any) {
+    const tempPath: string = (e.detail && e.detail.avatarUrl) || ''
+    if (!tempPath) return
+    this.setData({ wechatAvatar: tempPath })
+    const fsm = wx.getFileSystemManager()
+    const oldPath: string = wx.getStorageSync('wxAvatar') || ''
+    fsm.saveFile({
+      tempFilePath: tempPath,
+      success: (res: any) => {
+        const savedFilePath: string = res.savedFilePath
+        this.setData({ wechatAvatar: savedFilePath })
+        wx.setStorageSync('wxAvatar', savedFilePath)
+        // 清理上一次保存的旧头像文件，避免本地存储累积
+        if (oldPath && oldPath !== savedFilePath && oldPath.indexOf('wxfile://usr') === 0) {
+          try {
+            fsm.removeSavedFile({ filePath: oldPath, fail: () => {} })
+          } catch (err) {
+            // 忽略清理失败
+          }
+        }
+      },
+      fail: () => {
+        // 持久化失败时仍展示本次选择的临时路径（本次会话有效）
+        wx.setStorageSync('wxAvatar', tempPath)
+      },
+    })
+  },
+  /** 头像昵称填写能力：昵称输入框失焦时保存并缓存 wxNickname（空值清除缓存） */
+  onNicknameBlur(e: any) {
+    const nickname: string = ((e.detail && e.detail.value) || '').trim()
+    this.setData({ wxNickname: nickname })
+    if (nickname) {
+      wx.setStorageSync('wxNickname', nickname)
+    } else {
+      wx.removeStorageSync('wxNickname')
+    }
   },
   onWechatCancel() {
     this.setData({ wechatModalVisible: false })
@@ -137,7 +168,13 @@ Page({
   },
   /** 登录成功：存 token，按是否已建档分流（已建档→03 首页；未建档→02 个人信息页） */
   afterLogin(resp: WechatLoginResp) {
-    wx.setStorageSync('token', resp.accessToken || '')
+    const token = resp.accessToken || ''
+    if (!token) {
+      // 空 token 守卫：异常响应（如旧后端 needBind=true 无 token）停留登录页，避免空 token 跳 02 后被 401 弹回 01
+      wx.showToast({ title: '微信登录失败，请重试', icon: 'none' })
+      return
+    }
+    wx.setStorageSync('token', token)
     if (resp.hasPatientProfile === true) {
       wx.reLaunch({ url: '/pages/home/home' })
     } else {

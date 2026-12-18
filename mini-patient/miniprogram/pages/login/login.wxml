@@ -22,14 +22,20 @@
     <view class="btn {{logging ? 'dis' : ''}}" bindtap="onLogin">登 录</view>
   </view>
 
-  <!-- 01-01 微信登录确认弹窗：微信头像 + "确认使用该微信登录"按钮 -->
+  <!-- 01-01 微信登录确认弹窗：头像（微信头像/相册）+ 昵称（一键填入微信昵称）+ "确认使用该微信登录"按钮 -->
   <view class="modal-bg" wx:if="{{wechatModalVisible}}">
     <view class="modal">
       <view class="mt">微信登录确认</view>
       <view class="wx-confirm">
-        <image wx:if="{{wechatAvatar}}" class="wx-avatar" src="{{wechatAvatar}}" mode="aspectFill" />
-        <!-- 拿不到微信头像时用默认头像占位（TODO: 替换为图标资源） -->
-        <text wx:else class="wx-avatar-ph">👤</text>
+        <!-- 头像昵称填写能力：open-type="chooseAvatar" 可选"使用微信头像"/相册，选后持久化到本地缓存 wxAvatar -->
+        <button class="wx-avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+          <image wx:if="{{wechatAvatar}}" class="wx-avatar" src="{{wechatAvatar}}" mode="aspectFill" />
+          <!-- 未选头像时占位（TODO: 替换为图标资源） -->
+          <text wx:else class="wx-avatar-ph">👤</text>
+        </button>
+        <view class="wx-avatar-tip">点击头像选择微信头像或相册图片</view>
+        <!-- 头像昵称填写能力：type="nickname" 聚焦时键盘上方可一键填入微信昵称，失焦保存并缓存 wxNickname -->
+        <input class="wx-nickname-inp" type="nickname" placeholder="点击获取微信昵称" placeholder-class="input-ph" value="{{wxNickname}}" bindblur="onNicknameBlur" />
         <view class="wx-confirm-t">是否使用当前微信登录？</view>
       </view>
       <view class="modal-btns">
