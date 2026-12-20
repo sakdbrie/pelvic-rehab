@@ -7,6 +7,7 @@ import com.pelvic.common.web.audit.ErrorLogRecord;
 import com.pelvic.common.web.audit.ErrorLogWriter;
 import com.pelvic.common.web.audit.OperateLogBodyFilter;
 import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.validation.FieldError;
@@ -32,7 +33,11 @@ public class GlobalExceptionHandler {
     private ErrorLogWriter errorLogWriter;
 
     @ExceptionHandler(BizException.class)
-    public Result<Void> handleBiz(BizException e) {
+    public Result<Void> handleBiz(BizException e, HttpServletResponse response) {
+        if (e.getCode() == 401) {
+            // 与鉴权拦截器 401 口径一致：HTTP 401 + body code=401（前端 request 层据此清 token 回登录页）
+            response.setStatus(401);
+        }
         return Result.error(e.getCode(), e.getMessage());
     }
 

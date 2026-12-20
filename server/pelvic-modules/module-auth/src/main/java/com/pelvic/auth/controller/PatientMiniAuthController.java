@@ -13,6 +13,7 @@ import com.pelvic.auth.service.MiniAuthService;
 import com.pelvic.auth.service.SmsCodeService;
 import com.pelvic.common.core.result.Result;
 import com.pelvic.common.security.AuthContext;
+import com.pelvic.common.security.AuthService;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.validation.Valid;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -33,15 +34,18 @@ public class PatientMiniAuthController {
     private MiniAuthService miniAuthService;
     @Autowired
     private AccountSecurityService accountSecurityService;
+    @Autowired
+    private AuthService authService;
 
-    /** 发送验证码（复用网页后台验证码服务，场景 LOGIN） */
+    /** 发送验证码（复用网页后台验证码服务；scene 不传默认 LOGIN，契约 #C） */
     @PostMapping("/sms-code")
     public Result<Void> sendSmsCode(@Valid @RequestBody SmsCodeRequest request, HttpServletRequest httpRequest) {
-        smsCodeService.send(request.getPhone(), request.getScene(), clientIp(httpRequest));
+        String scene = request.getScene() == null || request.getScene().isBlank() ? "LOGIN" : request.getScene();
+        smsCodeService.send(request.getPhone(), scene, clientIp(httpRequest));
         return Result.ok();
     }
 
-    /** 微信登录（契约 #1）：已绑定→token；未绑定→自动注册微信账号并登录（不再 needBind） */
+    /** 微信登录（契约 #E）：已绑定→token；未绑定→needBind=true+bindToken（10 分钟，绑定前置 01 页，不再自动注册临时账号） */
     @PostMapping("/wechat/login")
     public Result<MiniLoginResponse> wechatLogin(@Valid @RequestBody WechatLoginRequest request, HttpServletRequest httpRequest) {
         return Result.ok(miniAuthService.patientWechatLogin(request.getCode(),
@@ -55,11 +59,17 @@ public class PatientMiniAuthController {
                 clientIp(httpRequest), httpRequest.getHeader("User-Agent")));
     }
 
-    /** 绑定手机号并登录（已废弃，契约 #3：保留一版兼容旧包，新前端不再调用，删除前须 PM 确认） */
+    /**
+     * 绑定手机号（契约 #B 双模式，白名单路径）：
+     * bindToken 模式=01 页新用户绑定/合并（未登录）；登录 token 模式=02 页重新绑定换绑（白名单路径拦截器不解析，
+     * 此处手动解析 Bearer token；无 token 或失效时服务内 401）。
+     */
     @PostMapping("/bind-phone")
     public Result<MiniLoginResponse> bindPhone(@Valid @RequestBody BindPhoneRequest request, HttpServletRequest httpRequest) {
+        String bearer = bearerToken(httpRequest);
+        AuthContext ctx = bearer == null ? null : authService.parse(bearer);
         return Result.ok(miniAuthService.patientBindBySms(request.getPhone(), request.getSmsCode(),
-                request.getBindToken(), clientIp(httpRequest), httpRequest.getHeader("User-Agent")));
+                request.getPhoneCode(), request.getBindToken(), ctx, clientIp(httpRequest), httpRequest.getHeader("User-Agent")));
     }
 
     /** getPhoneNumber code 换手机号（契约 #A，需登录、不在白名单）：完整手机号 + 是否已被其他账号占用 */
@@ -88,5 +98,13 @@ public class PatientMiniAuthController {
             return forwarded.split(",")[0].trim();
         }
         return request.getRemoteAddr();
+    }
+
+    private String bearerToken(HttpServletRequest request) {
+        String authorization = request.getHeader("Authorization");
+        if (authorization != null && authorization.startsWith("Bearer ")) {
+            return authorization.substring(7);
+        }
+        return null;
     }
 }

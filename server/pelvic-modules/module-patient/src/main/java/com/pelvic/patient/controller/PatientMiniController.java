@@ -33,7 +33,7 @@ public class PatientMiniController {
         return Result.ok(profileService.get(AuthContext.require().getAccountId()));
     }
 
-    /** 02 个人信息页保存：新增患者档案 */
+    /** 02 个人信息页保存（02-03/02-04 转正 2026-12-20）：新档案=CREATE；已建档=更新不拒绝（操作日志按实际 CREATE/UPDATE） */
     @OperateLog(module = "患者档案", resourceType = "患者档案", action = "CREATE")
     @PostMapping
     public Result<Void> savePersonalInfo(@Valid @RequestBody PersonalInfoRequest request) {

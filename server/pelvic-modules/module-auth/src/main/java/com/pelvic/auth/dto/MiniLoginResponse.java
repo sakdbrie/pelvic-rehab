@@ -17,6 +17,9 @@ public class MiniLoginResponse extends LoginResponse {
     /** 当前账号是否已有患者档案（患者端据此决定进首页还是 02 个人信息页） */
     private Boolean hasPatientProfile;
 
+    /** 绑定/换绑结果（契约 #B）：true=已并入已有账号，前端提示「已绑定到已有账号」 */
+    private Boolean merged;
+
     public static MiniLoginResponse needBind(String bindToken) {
         MiniLoginResponse response = new MiniLoginResponse();
         response.setNeedBind(true);

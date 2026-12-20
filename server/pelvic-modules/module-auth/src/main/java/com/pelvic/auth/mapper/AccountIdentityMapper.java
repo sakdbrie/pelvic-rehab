@@ -28,4 +28,13 @@ public interface AccountIdentityMapper extends BaseMapper<AccountIdentity> {
     @Select("SELECT COUNT(1) FROM account_identity WHERE 账号ID = #{accountId} AND 身份类型 = 'WECHAT_OPENID' "
             + "AND 小程序AppID = #{appId} AND 绑定状态 = '有效'")
     int countWechatBinding(Long accountId, String appId);
+
+    /** 该账号全部有效身份绑定数（合并前校验「仅一条 openid 绑定」） */
+    @Select("SELECT COUNT(1) FROM account_identity WHERE 账号ID = #{accountId} AND 绑定状态 = '有效'")
+    int countBindings(Long accountId);
+
+    /** 账号合并：把原账号的全部有效身份绑定转移到目标账号 */
+    @Update("UPDATE account_identity SET 账号ID = #{toAccountId}, 更新时间 = NOW() "
+            + "WHERE 账号ID = #{fromAccountId} AND 绑定状态 = '有效'")
+    int transferBindings(Long fromAccountId, Long toAccountId);
 }

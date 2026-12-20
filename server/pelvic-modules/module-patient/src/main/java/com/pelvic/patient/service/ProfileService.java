@@ -2,6 +2,7 @@ package com.pelvic.patient.service;
 
 import com.pelvic.common.core.exception.BizException;
 import com.pelvic.common.core.util.AesEncryptor;
+import com.pelvic.common.web.audit.OperateLogActionOverride;
 import com.pelvic.patient.dto.BasicInfoRequest;
 import com.pelvic.patient.dto.MedicalHistoryRequest;
 import com.pelvic.patient.dto.PersonalInfoRequest;
@@ -74,15 +75,24 @@ public class ProfileService {
         return response;
     }
 
-    /** 02 保存：新增患者档案 + 健康档案（已建档时报错，避免重复创建） */
+    /**
+     * 02 保存（2026-12-20 改造，02-03/02-04 转正，PLAN 决策 8）：
+     * 已建档不再拒绝 → 更新 patient/patient_health_profile（修改该账户记录、不新增账号）；
+     * 账号无手机号 → 400「请先完成手机号绑定」（落库只发生在 bind 接口，本接口不落未验证手机号）。
+     * 操作日志按实际行为：新档案 CREATE、已建档 UPDATE（OperateLogActionOverride 覆盖注解默认值）。
+     */
     @Transactional(rollbackFor = Exception.class)
     public void savePersonalInfo(Long accountId, PersonalInfoRequest request) {
-        if (patientMapper.selectByAccountId(accountId) != null) {
-            throw new BizException("患者档案已存在");
+        if (patientMapper.selectPhoneCipherByAccountId(accountId) == null) {
+            throw new BizException("请先完成手机号绑定");
         }
-        Patient patient = new Patient();
-        patient.setAccountId(accountId);
-        patient.setPatientNo(generatePatientNo());
+        Patient patient = patientMapper.selectByAccountId(accountId);
+        boolean created = patient == null;
+        if (patient == null) {
+            patient = new Patient();
+            patient.setAccountId(accountId);
+            patient.setPatientNo(generatePatientNo());
+        }
         patient.setName(request.getName().trim());
         patient.setGender(request.getGender());
         patient.setBirthYearMonth(request.getBirthday() == null ? null : request.getBirthday().substring(0, 7));
@@ -92,13 +102,20 @@ public class ProfileService {
         patient.setMarriage(request.getMarriage());
         patient.setEducation(request.getEducation());
         patient.setJob(request.getJob());
-        patientMapper.insert(patient);
-
-        PatientHealthProfile profile = new PatientHealthProfile();
-        profile.setId(patient.getId());
-        profile.setPatientId(patient.getId());
-        profile.setExerciseHistory(request.getExercise());
-        healthProfileMapper.insert(profile);
+        if (created) {
+            patientMapper.insert(patient);
+            PatientHealthProfile profile = new PatientHealthProfile();
+            profile.setId(patient.getId());
+            profile.setPatientId(patient.getId());
+            profile.setExerciseHistory(request.getExercise());
+            healthProfileMapper.insert(profile);
+        } else {
+            patientMapper.updateById(patient);
+            PatientHealthProfile profile = requireHealthProfile(patient.getId());
+            profile.setExerciseHistory(request.getExercise());
+            healthProfileMapper.updateById(profile);
+        }
+        OperateLogActionOverride.set(created ? "CREATE" : "UPDATE");
     }
 
     /** 17 基本信息：更新患者表 + 健康档案生活习惯 */

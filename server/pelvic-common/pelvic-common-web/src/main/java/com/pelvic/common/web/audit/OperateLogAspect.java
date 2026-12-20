@@ -61,6 +61,8 @@ public class OperateLogAspect {
             if (shouldLog) {
                 fillRecord(record, annotation, ctx);
                 auditLogWriter.write(record);
+            } else {
+                OperateLogActionOverride.clear();
             }
         }
     }
@@ -80,7 +82,9 @@ public class OperateLogAspect {
         record.setAccountId(ctx.getAccountId());
         record.setModule(annotation.module());
         record.setResourceType(annotation.resourceType());
-        record.setAction(annotation.action());
+        // 动态覆盖优先（同一接口按实际行为记录 CREATE/UPDATE），默认用注解值
+        String actionOverride = OperateLogActionOverride.getAndClear();
+        record.setAction(actionOverride != null ? actionOverride : annotation.action());
         if (request != null) {
             record.setMethod(request.getMethod());
             record.setPath(request.getRequestURI());

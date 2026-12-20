@@ -19,6 +19,11 @@ public interface AccountMapper extends BaseMapper<Account> {
     @Update("UPDATE account SET 最后登录时间 = NOW() WHERE 账号ID = #{accountId}")
     int updateLastLoginTime(Long accountId);
 
+    /** 换绑改号：更新手机号密文/HMAC（并发由唯一索引 uk_account_phone_hmac 兜底） */
+    @Update("UPDATE account SET 手机号密文 = #{phoneCipher}, 手机号HMAC = #{phoneHmac}, 更新时间 = NOW() "
+            + "WHERE 账号ID = #{accountId}")
+    int updatePhone(Long accountId, String phoneCipher, String phoneHmac);
+
     /** 医生/患者业务身份（登录响应 user.userId 用） */
     @Select("SELECT 医生ID FROM doctor WHERE 账号ID = #{accountId} LIMIT 1")
     Long selectDoctorId(Long accountId);
