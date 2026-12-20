@@ -28,7 +28,7 @@
 .modal-btns .btn2 { padding-top: 16rpx; padding-bottom: 16rpx; border-width: 2rpx; }
 .modal-btns .btn { padding-top: 18rpx; padding-bottom: 18rpx; }
 
-/* #22 绑定手机号弹窗（needBind / 换绑）：提示小字 + 手机号/验证码两行 */
+/* #24 确认弹窗内手机号项（needBind 绑定 / rebind 换绑）：提示小字 + 手机号/验证码两行 */
 .bind-hint { font-size: 22rpx; color: #9CA3AF; line-height: 1.5; text-align: center; }
 .bind-body { display: flex; flex-direction: column; gap: 16rpx; width: 100%; }
 .bind-row { display: flex; align-items: center; gap: 12rpx; }

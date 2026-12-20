@@ -24,9 +24,11 @@ export function sendSmsCode(phone: string, scene: 'LOGIN' | 'BIND_PHONE' = 'LOGI
   // scene：LOGIN 登录（默认）/ BIND_PHONE 绑定手机号（契约 #C，不强制登录态）
   return request<void>({ path: '/auth/sms-code', method: 'POST', data: { phone, scene }, needAuth: false })
 }
-/** #A：微信 getPhoneNumber 选号 code 换手机号（需登录；真机选号/未认证小程序报错走手动输入兜底） */
-export function getPhoneByCode(code: string) {
-  return request<{ phone: string; phoneTaken: boolean }>({ path: '/auth/phone', method: 'POST', data: { code } })
+/** #A：微信 getPhoneNumber 选号 code 换手机号（双凭证 #25：登录 token 或 needBind bindToken 二选一，白名单路径；真机选号/未认证小程序报错走手动输入兜底） */
+export function getPhoneByCode(code: string, bindToken?: string) {
+  const data: { code: string; bindToken?: string } = { code }
+  if (bindToken) data.bindToken = bindToken
+  return request<{ phone: string; phoneTaken: boolean }>({ path: '/auth/phone', method: 'POST', data })
 }
 /** #B：绑定/合并/换绑手机号（双模式：bindToken=未登录绑定；登录 token=02 页换绑；白名单路径） */
 export interface BindPhoneResp {
