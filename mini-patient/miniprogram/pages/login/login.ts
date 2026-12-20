@@ -57,10 +57,12 @@ Page({
   },
   /**
    * 启动自动分流（登录态长期有效）：本地有缓存 token 时校验会话并自动进入首页/个人信息页。
-   * 分流按环境区分（02-01）：测试环境一律 02 个人信息页，生产按 hasPatientProfile。
+   * 分流按环境区分（02-01）：**仅生产环境（release）启动自动分流**——按 hasPatientProfile 自动进 03/02；
+   * 测试环境（develop/trial）启动不自动分流、停留 01 登录页（登录后才进 02，02 返回 01 也不再被弹回，TASK_BOARD #23）。
    * 不做静默 wx.login（仍由用户点按钮触发登录）；401 由 request 层清 token 回登录页，留在登录页不循环。
    */
   tryAutoLogin() {
+    if (!IS_PROD) return // 测试环境启动不自动分流（#23）；onShow 中 rebind=1 绑定弹窗判断保持优先
     if (sessionChecking) return
     if (!wx.getStorageSync('token')) return
     sessionChecking = true
