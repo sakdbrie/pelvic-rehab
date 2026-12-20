@@ -27,3 +27,13 @@
 .modal-btns .btn2, .modal-btns .btn { flex: none; width: 220rpx; white-space: nowrap; padding-left: 0; padding-right: 0; box-sizing: border-box; overflow: visible; }
 .modal-btns .btn2 { padding-top: 16rpx; padding-bottom: 16rpx; border-width: 2rpx; }
 .modal-btns .btn { padding-top: 18rpx; padding-bottom: 18rpx; }
+
+/* #22 绑定手机号弹窗（needBind / 换绑）：提示小字 + 手机号/验证码两行 */
+.bind-hint { font-size: 22rpx; color: #9CA3AF; line-height: 1.5; text-align: center; }
+.bind-body { display: flex; flex-direction: column; gap: 16rpx; width: 100%; }
+.bind-row { display: flex; align-items: center; gap: 12rpx; }
+.bind-row .inp { flex: 1; }
+/* 微信选号按钮：open-type="getPhoneNumber" 原生 button，样式对齐「获取验证码」小按钮（70rpx 高） */
+.bind-wx-btn { flex: none; height: 70rpx; line-height: 70rpx; padding: 0 22rpx; margin: 0; font-size: 22rpx; background: #fff; border: 1rpx solid #1E9E8F; color: #1E9E8F; border-radius: 11rpx; white-space: nowrap; }
+.bind-wx-btn::after { border: none; }
+.bind-row .btn.sm { flex-shrink: 0; height: 70rpx; padding: 0 24rpx; display: flex; align-items: center; justify-content: center; white-space: nowrap; }

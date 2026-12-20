@@ -5,8 +5,9 @@ import { request } from './request'
 
 // ---------- 认证（module-auth，后端实现逻辑-小程序患者端.md 第 2 节） ----------
 export interface WechatLoginResp {
-  // needBind 后端 DTO 保留但恒 false（未绑定自动注册微信账号直登），前端不再依赖该分支
+  // #20 一人一号：openid 未绑定时 needBind=true + bindToken（前端弹绑定手机号弹窗，契约 #E）；已绑定直登
   needBind?: boolean
+  bindToken?: string
   accessToken?: string
   refreshToken?: string
   expiresIn?: number
@@ -19,8 +20,24 @@ export function loginBySms(phone: string, smsCode: string) {
   // 验证码登录：手机号账号直登（不读不写微信绑定，不先 wx.login）
   return request<WechatLoginResp>({ path: '/auth/login/sms', method: 'POST', data: { phone, smsCode }, needAuth: false })
 }
-export function sendSmsCode(phone: string) {
-  return request<void>({ path: '/auth/sms-code', method: 'POST', data: { phone, scene: 'LOGIN' }, needAuth: false })
+export function sendSmsCode(phone: string, scene: 'LOGIN' | 'BIND_PHONE' = 'LOGIN') {
+  // scene：LOGIN 登录（默认）/ BIND_PHONE 绑定手机号（契约 #C，不强制登录态）
+  return request<void>({ path: '/auth/sms-code', method: 'POST', data: { phone, scene }, needAuth: false })
+}
+/** #A：微信 getPhoneNumber 选号 code 换手机号（需登录；真机选号/未认证小程序报错走手动输入兜底） */
+export function getPhoneByCode(code: string) {
+  return request<{ phone: string; phoneTaken: boolean }>({ path: '/auth/phone', method: 'POST', data: { code } })
+}
+/** #B：绑定/合并/换绑手机号（双模式：bindToken=未登录绑定；登录 token=02 页换绑；白名单路径） */
+export interface BindPhoneResp {
+  accessToken?: string
+  refreshToken?: string
+  expiresIn?: number
+  merged?: boolean
+  hasPatientProfile?: boolean
+}
+export function bindPhone(data: { phone: string; smsCode: string; phoneCode?: string; bindToken?: string }) {
+  return request<BindPhoneResp>({ path: '/auth/bind-phone', method: 'POST', data })
 }
 export interface AuthSessionResp {
   accountId: number

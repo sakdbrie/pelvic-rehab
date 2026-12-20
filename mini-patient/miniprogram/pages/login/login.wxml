@@ -48,4 +48,40 @@
       </view>
     </view>
   </view>
+
+  <!-- #22 绑定手机号弹窗（needBind 流程必选步骤 / 02 页「重新绑定」换绑）：微信选号（真机）或手动输入 + 短信验证码 -->
+  <view class="modal-bg" wx:if="{{bindModalVisible}}">
+    <view class="modal">
+      <view class="mt">{{rebindMode ? '重新绑定手机号' : '绑定手机号'}}</view>
+      <view class="bind-hint">微信登录需先绑定手机号：获取当前微信绑定手机号或手动输入，短信验证通过后完成绑定</view>
+      <view class="bind-body">
+        <view class="bind-row">
+          <input class="inp" type="number" placeholder="请输入手机号" placeholder-class="input-ph" value="{{bindPhone}}" bindinput="onBindPhoneInput" />
+          <!-- 微信手机号快速验证组件（需已认证主体开通权限，真机可用；不可用时手动输入兜底）。
+               换绑模式（已登录）自动换号展示号码；needBind 模式（未登录，#A 需登录）code 仅作后端换号校验 -->
+          <button class="bind-wx-btn" open-type="getPhoneNumber" bindgetphonenumber="onGetPhoneNumber">微信选号</button>
+        </view>
+        <view class="bind-row">
+          <input class="inp" type="number" placeholder="请输入验证码" placeholder-class="input-ph" value="{{bindSmsCode}}" bindinput="onBindCodeInput" />
+          <view class="btn sm {{bindCountdown > 0 ? 'dis' : ''}}" bindtap="onBindGetCode">{{bindCountdown > 0 ? bindCountdown + 's' : '获取验证码'}}</view>
+        </view>
+      </view>
+      <view class="modal-btns">
+        <view class="btn2" bindtap="onBindModalCancel">取 消</view>
+        <view class="btn {{bindLoading ? 'dis' : ''}}" bindtap="onBindConfirm">绑 定</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- #22 选号命中已注册账号：确认并入该账号（一人一号合并，确认后继续验证码流程） -->
+  <view class="modal-bg" wx:if="{{bindTakenVisible}}">
+    <view class="modal">
+      <view class="mt">该手机号已注册</view>
+      <view class="bind-hint">该手机号已注册，将并入该账号</view>
+      <view class="modal-btns">
+        <view class="btn2" bindtap="onBindTakenCancel">取 消</view>
+        <view class="btn" bindtap="onBindTakenConfirm">确 认</view>
+      </view>
+    </view>
+  </view>
 </view>

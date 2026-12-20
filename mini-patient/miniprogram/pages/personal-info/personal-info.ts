@@ -123,4 +123,8 @@ Page({
   onBack() {
     wx.redirectTo({ url: '/pages/login/login' })
   },
+  /** #22 重新绑定：跳 01 页 ?rebind=1（跳过 tryAutoLogin 直接弹绑定弹窗，登录 token 模式换绑） */
+  onRebind() {
+    wx.navigateTo({ url: '/pages/login/login?rebind=1' })
+  },
 })

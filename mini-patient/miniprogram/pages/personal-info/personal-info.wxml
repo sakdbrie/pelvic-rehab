@@ -64,8 +64,11 @@
 
       <view class="fld">
         <label>联系方式 *</label>
-        <!-- 02-02：联系方式只读回填（登录流程已绑定，改号需返回 01 页重新绑定，入口属 #22） -->
-        <view class="inp">{{phone}}</view>
+        <!-- 02-02：联系方式只读回填（登录流程已绑定）；#22：改号入口=「重新绑定」→ 01?rebind=1 换绑 -->
+        <view class="phone-row">
+          <view class="inp">{{phone}}</view>
+          <view class="rebind" bindtap="onRebind">重新绑定</view>
+        </view>
       </view>
 
     </view>

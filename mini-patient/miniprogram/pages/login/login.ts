@@ -1,10 +1,11 @@
 // 原型图：01 登录/注册页（患者端）
 // 行为依据：功能文档 01 + 开发方案 3.5 微信登录
 // （决策：00 角色选择页已删除；01-01 按功能文档备注改为显式"微信登录"按钮，不做静默自动登录）
-import { authSession, loginBySms, sendSmsCode, wechatLogin, WechatLoginResp } from '../../utils/api'
+import { authSession, bindPhone, BindPhoneResp, getPhoneByCode, loginBySms, sendSmsCode, wechatLogin, WechatLoginResp } from '../../utils/api'
 import { IS_PROD } from '../../utils/config'
 
 let countdownTimer: number | null = null
+let bindCountdownTimer: number | null = null
 let sessionChecking = false // 启动分流进行中标记（防 onShow 重复触发并发请求）
 
 /**
@@ -26,12 +27,33 @@ Page({
     wechatModalVisible: false,
     wechatAvatar: '', // 头像（头像昵称填写能力：chooseAvatar 选择后持久化缓存，键 wxAvatar）
     wxNickname: '', // 昵称（头像昵称填写能力：type="nickname" 一键填入，失焦缓存，键 wxNickname）
+    // #22 绑定手机号弹窗（needBind 流程 / 02 页「重新绑定」换绑，一人一号设计决策 2、4）
+    rebindMode: false, // ?rebind=1（02 页跳入）：跳过 tryAutoLogin 直接弹绑定弹窗，登录 token 模式换绑
+    bindModalVisible: false,
+    bindToken: '', // wechat/login needBind 返回（10 分钟有效，bindToken 模式必填）
+    bindPhone: '', // 手机号（微信选号回填或手动输入）
+    bindPhoneCode: '', // 微信选号一次性 code（后端换号校验与 phone 一致；手动修改号码后清空）
+    bindPhoneTaken: false, // 选号命中已注册账号（弹确认：并入该账号）
+    bindTakenVisible: false,
+    bindSmsCode: '',
+    bindCountdown: 0,
+    bindLoading: false,
+  },
+  onLoad(options: Record<string, string | undefined>) {
+    // 02 页「重新绑定」入口带 ?rebind=1：换绑模式（登录 token 模式），onShow 直接弹绑定弹窗
+    this.setData({ rebindMode: !!(options && options.rebind === '1') })
   },
   onShow() {
+    if (this.data.rebindMode) {
+      // 换绑模式：跳过启动自动分流（有 token 也不会被弹回 02），直接打开绑定弹窗
+      this.openBindModal()
+      return
+    }
     this.tryAutoLogin()
   },
   onUnload() {
     if (countdownTimer) clearInterval(countdownTimer)
+    if (bindCountdownTimer) clearInterval(bindCountdownTimer)
   },
   /**
    * 启动自动分流（登录态长期有效）：本地有缓存 token 时校验会话并自动进入首页/个人信息页。
@@ -114,7 +136,7 @@ Page({
   onWechatCancel() {
     this.setData({ wechatModalVisible: false })
   },
-  /** 弹窗确认：发起微信登录（未绑定的 openid 由后端自动注册微信账号并直登，前端无 needBind 分支） */
+  /** 弹窗确认：发起微信登录（#20 一人一号：openid 未绑定→needBind+绑定弹窗；已绑定直登） */
   onWechatConfirm() {
     this.setData({ wechatModalVisible: false })
     if (this.data.logging) return
@@ -122,7 +144,19 @@ Page({
     wx.login({
       success: (res) => {
         wechatLogin(res.code)
-          .then((resp) => this.afterLogin(resp))
+          .then((resp) => {
+            if (resp.needBind) {
+              // #22：openid 未绑定 → 绑定手机号弹窗（绑定是微信登录的必选步骤，01-01）
+              if (!resp.bindToken) {
+                wx.showToast({ title: '微信登录失败，请重试', icon: 'none' })
+                return
+              }
+              this.setData({ bindToken: resp.bindToken })
+              this.openBindModal()
+              return
+            }
+            this.afterLogin(resp)
+          })
           .catch(() => {
             // 错误已由 request 层统一提示
           })
@@ -194,6 +228,151 @@ Page({
       wx.setStorageSync('loginPhone', phone)
     } else {
       wx.removeStorageSync('loginPhone')
+    }
+    routeAfterAuth(resp.hasPatientProfile)
+  },
+
+  // ---------- #22 绑定手机号弹窗（needBind 流程 / 02 页「重新绑定」换绑） ----------
+  /** 打开绑定弹窗（清空上次状态；needBind 模式 bindToken 已由 wechat/login 返回，换绑模式用登录 token） */
+  openBindModal() {
+    this.setData({
+      bindModalVisible: true,
+      bindPhone: '',
+      bindPhoneCode: '',
+      bindPhoneTaken: false,
+      bindTakenVisible: false,
+      bindSmsCode: '',
+      bindCountdown: 0,
+    })
+  },
+  /** 取消绑定：needBind 流程停留 01 页；换绑模式返回 02 个人信息页 */
+  onBindModalCancel() {
+    this.setData({ bindModalVisible: false })
+    if (this.data.rebindMode) {
+      wx.navigateBack({
+        fail: () => {
+          // 兜底：页面栈无上一页时回 02 页
+          wx.redirectTo({ url: '/pages/personal-info/personal-info' })
+        },
+      })
+    }
+  },
+  onBindPhoneInput(e: any) {
+    // 手动修改号码后，选号 code 失效（后端会校验换号与 phone 一致），转为纯手动输入路径
+    this.setData({ bindPhone: e.detail.value || '', bindPhoneCode: '', bindPhoneTaken: false })
+  },
+  /** 微信选号（getPhoneNumber 快速验证组件）：换绑模式（已登录）→ #A 换号接口展示号码、命中已注册号弹确认；needBind 模式（未登录）只保留 code 作后端换号校验 */
+  onGetPhoneNumber(e: any) {
+    const code: string = (e.detail && e.detail.code) || ''
+    if (!code) {
+      // 用户拒绝授权或组件不可用（开发者工具/未认证主体）：手动输入路径兜底
+      wx.showToast({ title: '请手动输入手机号', icon: 'none' })
+      return
+    }
+    // #A 需登录（未入白名单）：needBind 模式无 token，调 #A 必 401 且触发全局 reLaunch 打断弹窗——
+    // 不调 #A，仅保留 code：bind-phone 后端用 phoneCode 换号并校验与填写号码一致（防篡改挪用背书）
+    if (!this.data.rebindMode || !wx.getStorageSync('token')) {
+      this.setData({ bindPhoneCode: code, bindPhoneTaken: false, bindTakenVisible: false })
+      wx.showToast({ title: '已选择微信绑定手机号，请填写该号码', icon: 'none' })
+      return
+    }
+    wx.showLoading({ title: '获取中', mask: true })
+    getPhoneByCode(code)
+      .then((resp) => {
+        this.setData({
+          bindPhone: resp.phone || '',
+          bindPhoneCode: code,
+          bindPhoneTaken: !!resp.phoneTaken,
+          bindTakenVisible: !!resp.phoneTaken,
+        })
+      })
+      .catch(() => {
+        // 错误已由 request 层统一提示（如未认证小程序 61021 等），手动输入兜底
+      })
+      .finally(() => {
+        wx.hideLoading()
+      })
+  },
+  /** phoneTaken 确认：保留号码继续验证码流程（确认后并入已有账号） */
+  onBindTakenConfirm() {
+    this.setData({ bindTakenVisible: false })
+  },
+  /** phoneTaken 取消：清空选号，手动输入或重新选号 */
+  onBindTakenCancel() {
+    this.setData({ bindTakenVisible: false, bindPhone: '', bindPhoneCode: '', bindPhoneTaken: false })
+  },
+  onBindCodeInput(e: any) {
+    this.setData({ bindSmsCode: e.detail.value })
+  },
+  /** 获取验证码（scene=BIND_PHONE，契约 #C：不强制登录态，频控沿用） */
+  onBindGetCode() {
+    const { bindPhone, bindCountdown } = this.data
+    if (!/^1[3-9]\d{9}$/.test(bindPhone)) {
+      wx.showToast({ title: '请输入正确的手机号格式', icon: 'none' })
+      return
+    }
+    if (bindCountdown > 0) return
+    sendSmsCode(bindPhone, 'BIND_PHONE')
+      .then(() => {
+        this.setData({ bindCountdown: 60 })
+        bindCountdownTimer = setInterval(() => {
+          const next = this.data.bindCountdown - 1
+          if (next <= 0 && bindCountdownTimer) clearInterval(bindCountdownTimer)
+          this.setData({ bindCountdown: Math.max(next, 0) })
+        }, 1000) as unknown as number
+        wx.showToast({ title: '验证码已发送', icon: 'none' })
+      })
+      .catch(() => {
+        // 错误已由 request 层统一提示
+      })
+  },
+  /** 绑定确认：needBind 模式带 bindToken（未登录）；换绑模式省略（用登录 token，白名单路径 + Bearer 头） */
+  onBindConfirm() {
+    const { bindPhone: phoneVal, bindSmsCode, bindPhoneCode, bindToken, rebindMode, bindLoading } = this.data
+    if (bindLoading) return
+    if (!/^1[3-9]\d{9}$/.test(phoneVal)) {
+      wx.showToast({ title: '请输入正确的手机号格式', icon: 'none' })
+      return
+    }
+    if (!bindSmsCode) {
+      wx.showToast({ title: '请输入验证码', icon: 'none' })
+      return
+    }
+    const payload: { phone: string; smsCode: string; phoneCode?: string; bindToken?: string } = {
+      phone: phoneVal,
+      smsCode: bindSmsCode,
+    }
+    if (bindPhoneCode) payload.phoneCode = bindPhoneCode
+    if (!rebindMode && bindToken) payload.bindToken = bindToken
+    this.setData({ bindLoading: true })
+    bindPhone(payload)
+      .then((resp) => this.onBindSuccess(resp))
+      .catch(() => {
+        // 错误已由 request 层统一提示
+      })
+      .finally(() => {
+        this.setData({ bindLoading: false })
+      })
+  },
+  /** 绑定成功：存新 token（换绑/合并会重签）与 loginPhone；merged=true 提示并入已有账号；换绑完成回 03 */
+  onBindSuccess(resp: BindPhoneResp) {
+    const token = resp.accessToken || ''
+    if (token) {
+      wx.setStorageSync('token', token)
+    }
+    wx.setStorageSync('loginPhone', this.data.bindPhone)
+    this.setData({ bindModalVisible: false })
+    if (resp.merged === true) {
+      wx.showToast({ title: '已绑定到已有账号', icon: 'none' })
+    }
+    if (this.data.rebindMode) {
+      wx.reLaunch({ url: '/pages/home/home' })
+      return
+    }
+    if (!token) {
+      // 契约 #B：bindToken 模式必有 token；异常守卫，停留 01 页
+      wx.showToast({ title: '绑定失败，请重试', icon: 'none' })
+      return
     }
     routeAfterAuth(resp.hasPatientProfile)
   },

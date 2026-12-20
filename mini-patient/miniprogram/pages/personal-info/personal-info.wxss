@@ -4,3 +4,7 @@
 .fld-flex { flex: 1; }
 .dd-wide { flex: 1.4; }
 .flex-row .dd { flex: 1; min-width: 0; }
+/* #22 联系方式行：只读号码 + 「重新绑定」入口（跳 01?rebind=1 换绑） */
+.phone-row { display: flex; align-items: center; gap: 15rpx; }
+.phone-row .inp { flex: 1; min-width: 0; }
+.rebind { flex-shrink: 0; font-size: 22rpx; color: #1E9E8F; background: #fff; border: 1rpx solid #1E9E8F; border-radius: 11rpx; padding: 10rpx 22rpx; white-space: nowrap; }
