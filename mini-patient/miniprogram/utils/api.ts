@@ -12,6 +12,7 @@ export interface WechatLoginResp {
   refreshToken?: string
   expiresIn?: number
   hasPatientProfile?: boolean
+  hasPhone?: boolean // #26：账号是否已有手机号（wechat/login 直登返回；needBind 恒 false）——直登无手机号时确认弹窗同样显示手机号项（#27）
 }
 export function wechatLogin(code: string) {
   return request<WechatLoginResp>({ path: '/auth/wechat/login', method: 'POST', data: { code }, needAuth: false })

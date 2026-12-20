@@ -23,7 +23,7 @@
     <view class="btn2 {{logging ? 'dis' : ''}}" bindtap="onWechatLogin">微信登录</view>
   </view>
 
-  <!-- 01-01 微信登录确认弹窗（#24：needBind/换绑时并入「手机号」项——选号/手动输入 + 短信验证码；直登无手机号项） -->
+  <!-- 01-01 微信登录确认弹窗（#24/#27：needBind、换绑、直登无手机号时并入「手机号」项——选号/手动输入 + 短信验证码；直登有手机号无手机号项） -->
   <view class="modal-bg" wx:if="{{wechatModalVisible}}">
     <view class="modal">
       <view class="mt">{{rebindMode ? '重新绑定手机号' : '微信登录确认'}}</view>
@@ -38,14 +38,14 @@
         <!-- 头像昵称填写能力：type="nickname" 聚焦时键盘上方可一键填入微信昵称，失焦保存并缓存 wxNickname -->
         <input class="wx-nickname-inp" type="nickname" placeholder="点击获取微信昵称" placeholder-class="wx-nickname-ph" value="{{wxNickname}}" bindblur="onNicknameBlur" />
         <view class="wx-avatar-tip">点击头像选择微信头像或相册图片</view>
-        <!-- #24 手机号项（needBind 绑定 / rebind 换绑；直登不显示）：插昵称行下方，选号/手动输入 + BIND_PHONE 验证码 -->
-        <block wx:if="{{rebindMode || needBindMode}}">
+        <!-- #24/#27 手机号项（needBind 绑定 / rebind 换绑 / 直登无手机号；直登有手机号不显示）：插昵称行下方，选号/手动输入 + BIND_PHONE 验证码 -->
+        <block wx:if="{{rebindMode || needBindMode || directBindMode}}">
           <view class="bind-hint">获取当前微信绑定手机号或手动输入，短信验证通过后完成绑定</view>
           <view class="bind-body">
             <view class="bind-row">
               <input class="inp" type="number" placeholder="请输入手机号" placeholder-class="input-ph" value="{{bindPhone}}" bindinput="onBindPhoneInput" />
               <!-- 微信手机号快速验证组件（需已认证主体开通权限，真机可用；不可用时手动输入兜底）。
-                   #25 双凭证：needBind 用 bindToken、换绑用登录 token 调 #A 展示号码 -->
+                   #25 双凭证：needBind 用 bindToken、换绑/直登无手机号用登录 token 调 #A 展示号码 -->
               <button class="bind-wx-btn" open-type="getPhoneNumber" bindgetphonenumber="onGetPhoneNumber">微信选号</button>
             </view>
             <view class="bind-row">

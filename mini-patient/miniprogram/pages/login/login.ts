@@ -29,7 +29,8 @@ Page({
     wechatAvatar: '', // 头像（头像昵称填写能力：chooseAvatar 选择后持久化缓存，键 wxAvatar）
     wxNickname: '', // 昵称（头像昵称填写能力：type="nickname" 一键填入，失焦缓存，键 wxNickname）
     needBindMode: false, // wechat/login 返回 needBind：确认弹窗显示手机号项，确认时走 bindPhone（bindToken 模式）
-    pendingLogin: null as WechatLoginResp | null, // 直登（openid 已绑定）时暂存的登录响应，确认后 afterLogin
+    directBindMode: false, // #27：直登但账号无手机号（hasPhone===false，存量微信临时账号）——确认弹窗同样显示手机号项，已存直登 token，走登录 token 模式 bindPhone
+    pendingLogin: null as WechatLoginResp | null, // 直登（openid 已绑定）时暂存的登录响应，确认（或绑定成功）后 afterLogin
     // 绑定手机号项状态（#24 并入确认弹窗）
     rebindMode: false, // ?rebind=1（02 页跳入）：跳过 tryAutoLogin 直接弹确认弹窗（标题「重新绑定手机号」），登录 token 模式换绑
     bindToken: '', // wechat/login needBind 返回（10 分钟有效，bindToken 模式必填）
@@ -85,7 +86,7 @@ Page({
   onCodeInput(e: any) {
     this.setData({ smsCode: e.detail.value })
   },
-  /** 01-01 微信登录按钮（#24）：先静默 wx.login + wechat/login 分支，再弹确认弹窗——needBind 弹窗含手机号项，直登无手机号项 */
+  /** 01-01 微信登录按钮（#24/#27）：先静默 wx.login + wechat/login 分支，再弹确认弹窗——needBind/直登无手机号含手机号项，直登有手机号不含 */
   onWechatLogin() {
     if (this.data.logging) return
     // 平台限制：wx.getUserProfile 自 2022-11-08 起只返回匿名数据，改为「头像昵称填写能力」由用户点选后本地缓存
@@ -101,10 +102,15 @@ Page({
                 wx.showToast({ title: '微信登录失败，请重试', icon: 'none' })
                 return
               }
-              this.setData({ bindToken: resp.bindToken, needBindMode: true, pendingLogin: null })
+              this.setData({ bindToken: resp.bindToken, needBindMode: true, directBindMode: false, pendingLogin: null })
+            } else if (resp.hasPhone === false) {
+              // #27：直登但账号无手机号（存量微信临时账号）→ 弹窗同样显示手机号项；先存直登 token，
+              // 选号（#A）/ bindPhone 均走登录 token 模式（Bearer 头由 request 层从 storage 注入）
+              wx.setStorageSync('token', resp.accessToken || '')
+              this.setData({ bindToken: '', needBindMode: false, directBindMode: true, pendingLogin: resp })
             } else {
-              // 直登：暂存登录响应，确认弹窗无手机号项，确认后 afterLogin
-              this.setData({ needBindMode: false, pendingLogin: resp })
+              // 直登（有手机号）：暂存登录响应，确认弹窗无手机号项，确认后 afterLogin
+              this.setData({ bindToken: '', needBindMode: false, directBindMode: false, pendingLogin: resp })
             }
             this.openWechatModal()
           })
@@ -177,7 +183,11 @@ Page({
   },
   /** 取 消：直登/needBind 停留 01 页；换绑模式返回 02 个人信息页 */
   onWechatCancel() {
-    this.setData({ wechatModalVisible: false, needBindMode: false, pendingLogin: null })
+    if (this.data.directBindMode) {
+      // #27 直登无手机号取消：丢弃刚才存入的直登 token（未完成绑定，保持未登录状态）
+      wx.removeStorageSync('token')
+    }
+    this.setData({ wechatModalVisible: false, needBindMode: false, directBindMode: false, pendingLogin: null })
     if (this.data.rebindMode) {
       wx.navigateBack({
         fail: () => {
@@ -187,9 +197,14 @@ Page({
       })
     }
   },
-  /** 确认：needBind/换绑 → 校验手机号项并 bindPhone；直登 → 确认即登录（afterLogin 暂存响应） */
+  /** 确认：needBind/换绑/直登无手机号 → 校验手机号项并 bindPhone；直登有手机号 → 确认即登录（afterLogin 暂存响应） */
   onWechatConfirm() {
-    if (this.data.needBindMode || this.data.rebindMode) {
+    if (this.data.needBindMode || this.data.rebindMode || this.data.directBindMode) {
+      // #27：直登无手机号时跳过手机号项点确认 → 明确提示（不放过）
+      if (this.data.directBindMode && (!this.data.bindPhone || !this.data.bindSmsCode)) {
+        wx.showToast({ title: '请先获取并验证手机号', icon: 'none' })
+        return
+      }
       this.onBindConfirm()
       return
     }
@@ -323,9 +338,9 @@ Page({
         // 错误已由 request 层统一提示
       })
   },
-  /** 绑定确认：needBind 模式带 bindToken（未登录）；换绑模式省略（用登录 token，白名单路径 + Bearer 头） */
+  /** 绑定确认：needBind 模式带 bindToken（未登录）；换绑/直登无手机号模式省略（用登录 token，白名单路径 + Bearer 头） */
   onBindConfirm() {
-    const { bindPhone: phoneVal, bindSmsCode, bindPhoneCode, bindToken, rebindMode, bindLoading } = this.data
+    const { bindPhone: phoneVal, bindSmsCode, bindPhoneCode, bindToken, needBindMode, bindLoading } = this.data
     if (bindLoading) return
     if (!/^1[3-9]\d{9}$/.test(phoneVal)) {
       wx.showToast({ title: '请输入正确的手机号格式', icon: 'none' })
@@ -340,7 +355,8 @@ Page({
       smsCode: bindSmsCode,
     }
     if (bindPhoneCode) payload.phoneCode = bindPhoneCode
-    if (!rebindMode && bindToken) payload.bindToken = bindToken
+    // 仅 needBind 模式带 bindToken（否则后端会走 bindWithToken）；直登无手机号/换绑模式由 Bearer 登录 token 鉴权
+    if (needBindMode && bindToken) payload.bindToken = bindToken
     this.setData({ bindLoading: true })
     bindPhone(payload)
       .then((resp) => this.onBindSuccess(resp))
@@ -351,26 +367,20 @@ Page({
         this.setData({ bindLoading: false })
       })
   },
-  /** 绑定成功：存新 token（换绑/合并会重签）与 loginPhone；merged=true 提示并入已有账号；换绑完成回 03 */
+  /** 绑定成功：存新 token（换绑/合并会重签）与 loginPhone；merged=true 提示并入已有账号；换绑完成回 03，其余 afterLogin 分流 */
   onBindSuccess(resp: BindPhoneResp) {
-    const token = resp.accessToken || ''
-    if (token) {
-      wx.setStorageSync('token', token)
-    }
-    wx.setStorageSync('loginPhone', this.data.bindPhone)
-    this.setData({ wechatModalVisible: false, needBindMode: false, pendingLogin: null })
+    this.setData({ wechatModalVisible: false, needBindMode: false, directBindMode: false, pendingLogin: null })
     if (resp.merged === true) {
       wx.showToast({ title: '已绑定到已有账号', icon: 'none' })
     }
     if (this.data.rebindMode) {
+      const token = resp.accessToken || ''
+      if (token) wx.setStorageSync('token', token)
+      wx.setStorageSync('loginPhone', this.data.bindPhone)
       wx.reLaunch({ url: '/pages/home/home' })
       return
     }
-    if (!token) {
-      // 契约 #B：bindToken 模式必有 token；异常守卫，停留 01 页
-      wx.showToast({ title: '绑定失败，请重试', icon: 'none' })
-      return
-    }
-    routeAfterAuth(resp.hasPatientProfile)
+    // needBind / 直登无手机号：bindPhone 响应即登录响应——新 token 覆盖，afterLogin 存 token + loginPhone + 按环境分流
+    this.afterLogin(resp, this.data.bindPhone)
   },
 })
