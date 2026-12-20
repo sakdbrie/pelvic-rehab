@@ -39,7 +39,8 @@ export interface BindPhoneResp {
   merged?: boolean
   hasPatientProfile?: boolean
 }
-export function bindPhone(data: { phone: string; smsCode: string; phoneCode?: string; bindToken?: string }) {
+export function bindPhone(data: { phone: string; smsCode: string; bindToken?: string }) {
+  // #28：不再传 phoneCode——选号 code 一次性，选号时已被 #A 消耗，后端 phoneCode 可空即跳过换号校验；归属由短信验证码证明
   return request<BindPhoneResp>({ path: '/auth/bind-phone', method: 'POST', data })
 }
 export interface AuthSessionResp {

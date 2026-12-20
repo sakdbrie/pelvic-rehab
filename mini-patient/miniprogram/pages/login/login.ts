@@ -35,7 +35,6 @@ Page({
     rebindMode: false, // ?rebind=1（02 页跳入）：跳过 tryAutoLogin 直接弹确认弹窗（标题「重新绑定手机号」），登录 token 模式换绑
     bindToken: '', // wechat/login needBind 返回（10 分钟有效，bindToken 模式必填）
     bindPhone: '', // 手机号（微信选号回填或手动输入）
-    bindPhoneCode: '', // 微信选号一次性 code（后端换号校验与 phone 一致；手动修改号码后清空）
     bindPhoneTaken: false, // 选号命中已注册账号（弹确认：并入该账号）
     bindTakenVisible: false,
     bindSmsCode: '',
@@ -135,7 +134,6 @@ Page({
       wechatAvatar: wx.getStorageSync('wxAvatar') || '',
       wxNickname: wx.getStorageSync('wxNickname') || '',
       bindPhone: '',
-      bindPhoneCode: '',
       bindPhoneTaken: false,
       bindTakenVisible: false,
       bindSmsCode: '',
@@ -277,10 +275,15 @@ Page({
 
   // ---------- 绑定手机号项（#24 并入微信登录确认弹窗：needBind 绑定 / 02 页「重新绑定」换绑） ----------
   onBindPhoneInput(e: any) {
-    // 手动修改号码后，选号 code 失效（后端会校验换号与 phone 一致），转为纯手动输入路径
-    this.setData({ bindPhone: e.detail.value || '', bindPhoneCode: '', bindPhoneTaken: false })
+    // 手动修改号码：清空选号命中状态（转纯手动输入路径，归属由短信验证码证明）
+    this.setData({ bindPhone: e.detail.value || '', bindPhoneTaken: false })
   },
-  /** 微信选号（getPhoneNumber 快速验证组件）：code → #A 换号接口展示号码、命中已注册号弹确认（#25 双凭证：needBind 用 bindToken、换绑用登录 token） */
+  /**
+   * 微信选号（getPhoneNumber 快速验证组件）：code → #A 换号接口展示号码、命中已注册号弹确认
+   * （#25 双凭证：needBind 用 bindToken、换绑/直登无手机号用登录 token）。
+   * #28：微信 code 一次性，选号时 #A 已消耗——bindPhone 不再传 phoneCode（否则后端二次换号必 40029）；
+   * 手机号归属由短信验证码（发到该号）证明。
+   */
   onGetPhoneNumber(e: any) {
     const code: string = (e.detail && e.detail.code) || ''
     if (!code) {
@@ -293,7 +296,6 @@ Page({
       .then((resp) => {
         this.setData({
           bindPhone: resp.phone || '',
-          bindPhoneCode: code,
           bindPhoneTaken: !!resp.phoneTaken,
           bindTakenVisible: !!resp.phoneTaken,
         })
@@ -311,7 +313,7 @@ Page({
   },
   /** phoneTaken 取消：清空选号，手动输入或重新选号 */
   onBindTakenCancel() {
-    this.setData({ bindTakenVisible: false, bindPhone: '', bindPhoneCode: '', bindPhoneTaken: false })
+    this.setData({ bindTakenVisible: false, bindPhone: '', bindPhoneTaken: false })
   },
   onBindCodeInput(e: any) {
     this.setData({ bindSmsCode: e.detail.value })
@@ -338,9 +340,9 @@ Page({
         // 错误已由 request 层统一提示
       })
   },
-  /** 绑定确认：needBind 模式带 bindToken（未登录）；换绑/直登无手机号模式省略（用登录 token，白名单路径 + Bearer 头） */
+  /** 绑定确认：needBind 模式带 bindToken（未登录）；换绑/直登无手机号模式省略（用登录 token，白名单路径 + Bearer 头）；#28 不传 phoneCode（选号 code 已被 #A 消耗） */
   onBindConfirm() {
-    const { bindPhone: phoneVal, bindSmsCode, bindPhoneCode, bindToken, needBindMode, bindLoading } = this.data
+    const { bindPhone: phoneVal, bindSmsCode, bindToken, needBindMode, bindLoading } = this.data
     if (bindLoading) return
     if (!/^1[3-9]\d{9}$/.test(phoneVal)) {
       wx.showToast({ title: '请输入正确的手机号格式', icon: 'none' })
@@ -350,11 +352,10 @@ Page({
       wx.showToast({ title: '请输入验证码', icon: 'none' })
       return
     }
-    const payload: { phone: string; smsCode: string; phoneCode?: string; bindToken?: string } = {
+    const payload: { phone: string; smsCode: string; bindToken?: string } = {
       phone: phoneVal,
       smsCode: bindSmsCode,
     }
-    if (bindPhoneCode) payload.phoneCode = bindPhoneCode
     // 仅 needBind 模式带 bindToken（否则后端会走 bindWithToken）；直登无手机号/换绑模式由 Bearer 登录 token 鉴权
     if (needBindMode && bindToken) payload.bindToken = bindToken
     this.setData({ bindLoading: true })
