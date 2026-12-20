@@ -20,10 +20,14 @@ public class MiniLoginResponse extends LoginResponse {
     /** 绑定/换绑结果（契约 #B）：true=已并入已有账号，前端提示「已绑定到已有账号」 */
     private Boolean merged;
 
+    /** 账号是否有手机号（账号 手机号HMAC 非空；2026-12-20 #26 新增，直登/needBind 均返回，needBind 恒 false） */
+    private Boolean hasPhone;
+
     public static MiniLoginResponse needBind(String bindToken) {
         MiniLoginResponse response = new MiniLoginResponse();
         response.setNeedBind(true);
         response.setBindToken(bindToken);
+        response.setHasPhone(false);
         return response;
     }
 }

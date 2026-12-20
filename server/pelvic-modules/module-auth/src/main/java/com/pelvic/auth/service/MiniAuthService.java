@@ -271,6 +271,8 @@ public class MiniAuthService {
         checkStatus(account);
         MiniLoginResponse response = new MiniLoginResponse();
         response.setNeedBind(false);
+        // 账号是否有手机号（存量微信临时账号 手机号HMAC 为 NULL → false，前端弹窗显示手机号项供绑定，#26）
+        response.setHasPhone(account.getPhoneHmac() != null && !account.getPhoneHmac().isBlank());
         // 复用通用登录成功流程（发 token、建会话、记日志），客户端类型=小程序
         var base = loginService.loginSuccess(account, loginType, "MINI_PROGRAM", platform, ip, userAgent);
         response.setAccessToken(base.getAccessToken());
