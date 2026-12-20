@@ -16,6 +16,12 @@ public class WechatProperties {
     /** code2session 接口地址 */
     private String code2sessionUrl = "https://api.weixin.qq.com/sns/jscode2session";
 
+    /** access_token 获取地址（getPhoneNumber 换号用，契约 #A） */
+    private String tokenUrl = "https://api.weixin.qq.com/cgi-bin/token";
+
+    /** getuserphonenumber 接口地址（getPhoneNumber 换号用，契约 #A） */
+    private String phoneNumberUrl = "https://api.weixin.qq.com/wxa/business/getuserphonenumber";
+
     /** 小程序配置：key 为平台（MINI_PATIENT / MINI_DOCTOR） */
     private Map<String, App> apps = new HashMap<>();
 

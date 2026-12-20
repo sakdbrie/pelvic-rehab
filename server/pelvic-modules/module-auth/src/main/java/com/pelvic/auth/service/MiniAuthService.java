@@ -2,6 +2,7 @@ package com.pelvic.auth.service;
 
 import com.pelvic.auth.config.WechatProperties;
 import com.pelvic.auth.dto.MiniLoginResponse;
+import com.pelvic.auth.dto.PhoneExchangeResponse;
 import com.pelvic.auth.dto.SessionInfoResponse;
 import com.pelvic.auth.entity.Account;
 import com.pelvic.auth.entity.AccountIdentity;
@@ -40,6 +41,8 @@ public class MiniAuthService {
 
     @Autowired
     private WechatCodeService wechatCodeService;
+    @Autowired
+    private WechatPhoneService wechatPhoneService;
     @Autowired
     private WechatProperties wechatProperties;
     @Autowired
@@ -87,6 +90,17 @@ public class MiniAuthService {
     /** 登录态校验与启动分流（契约 #4）：返回当前账号与建档状态，未登录由拦截器 401 */
     public SessionInfoResponse patientSessionInfo(Long accountId) {
         return new SessionInfoResponse(accountId, accountMapper.selectPatientId(accountId) != null);
+    }
+
+    /** getPhoneNumber code 换手机号（契约 #A，需登录）：返回完整手机号与「是否已被其他账号占用」 */
+    public PhoneExchangeResponse exchangePhone(String code, Long currentAccountId) {
+        WechatPhoneService.PhoneResult result = wechatPhoneService.exchange(PLATFORM_PATIENT, code);
+        Account owner = accountMapper.selectByPhoneHmac(hmacSigner.sign(result.phone()));
+        PhoneExchangeResponse response = new PhoneExchangeResponse();
+        response.setPhone(result.phone());
+        // 占用判断排除本人账号（已绑手机号的账号再次选号不算占用）
+        response.setPhoneTaken(owner != null && !owner.getId().equals(currentAccountId));
+        return response;
     }
 
     /** 患者端绑定手机号（已废弃，契约 #3：保留一版兼容旧包，新前端不再调用） */

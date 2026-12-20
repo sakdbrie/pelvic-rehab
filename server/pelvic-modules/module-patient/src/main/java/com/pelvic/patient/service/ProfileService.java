@@ -67,7 +67,9 @@ public class ProfileService {
         response.setMarriage(patient.getMarriage());
         response.setEducation(patient.getEducation());
         response.setJob(patient.getJob());
-        response.setPhoneMask(maskPhone(patientMapper.selectPhoneCipherByAccountId(accountId)));
+        String phoneCipher = patientMapper.selectPhoneCipherByAccountId(accountId);
+        response.setPhoneMask(maskPhone(phoneCipher));
+        response.setPhoneFull(fullPhone(phoneCipher));
         response.setExerciseHistory(profile != null ? profile.getExerciseHistory() : null);
         return response;
     }
@@ -266,6 +268,22 @@ public class ProfileService {
             return phone.substring(0, 3) + "****" + phone.substring(7);
         } catch (Exception e) {
             return "***********";
+        }
+    }
+
+    /** 完整手机号：解密失败或非 11 位数字返回 null（前端回退脱敏展示，契约 #A 说明 ③） */
+    private String fullPhone(String cipher) {
+        if (cipher == null || cipher.isBlank()) {
+            return null;
+        }
+        try {
+            String phone = aesEncryptor.decrypt(cipher);
+            if (phone != null && phone.matches("\\d{11}")) {
+                return phone;
+            }
+            return null;
+        } catch (Exception e) {
+            return null;
         }
     }
 }

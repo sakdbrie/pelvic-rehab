@@ -2,6 +2,8 @@ package com.pelvic.auth.controller;
 
 import com.pelvic.auth.dto.BindPhoneRequest;
 import com.pelvic.auth.dto.MiniLoginResponse;
+import com.pelvic.auth.dto.PhoneExchangeRequest;
+import com.pelvic.auth.dto.PhoneExchangeResponse;
 import com.pelvic.auth.dto.SessionInfoResponse;
 import com.pelvic.auth.dto.SmsCodeRequest;
 import com.pelvic.auth.dto.SmsLoginRequest;
@@ -58,6 +60,12 @@ public class PatientMiniAuthController {
     public Result<MiniLoginResponse> bindPhone(@Valid @RequestBody BindPhoneRequest request, HttpServletRequest httpRequest) {
         return Result.ok(miniAuthService.patientBindBySms(request.getPhone(), request.getSmsCode(),
                 request.getBindToken(), clientIp(httpRequest), httpRequest.getHeader("User-Agent")));
+    }
+
+    /** getPhoneNumber code 换手机号（契约 #A，需登录、不在白名单）：完整手机号 + 是否已被其他账号占用 */
+    @PostMapping("/phone")
+    public Result<PhoneExchangeResponse> exchangePhone(@Valid @RequestBody PhoneExchangeRequest request) {
+        return Result.ok(miniAuthService.exchangePhone(request.getCode(), AuthContext.require().getAccountId()));
     }
 
     /** 登录态校验与启动分流（契约 #4，需登录、不在白名单）：{accountId, hasPatientProfile} */
