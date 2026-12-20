@@ -64,7 +64,8 @@
 
       <view class="fld">
         <label>联系方式 *</label>
-        <view class="inp">{{phoneMask}}</view>
+        <!-- 02-02：联系方式只读回填（登录流程已绑定，改号需返回 01 页重新绑定，入口属 #22） -->
+        <view class="inp">{{phone}}</view>
       </view>
 
     </view>

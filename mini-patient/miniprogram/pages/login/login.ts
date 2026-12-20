@@ -2,9 +2,19 @@
 // 行为依据：功能文档 01 + 开发方案 3.5 微信登录
 // （决策：00 角色选择页已删除；01-01 按功能文档备注改为显式"微信登录"按钮，不做静默自动登录）
 import { authSession, loginBySms, sendSmsCode, wechatLogin, WechatLoginResp } from '../../utils/api'
+import { IS_PROD } from '../../utils/config'
 
 let countdownTimer: number | null = null
 let sessionChecking = false // 启动分流进行中标记（防 onShow 重复触发并发请求）
+
+/**
+ * 02-01 环境区分分流：测试环境（develop/trial）登录后一律进 02 个人信息页（不管是否已建档）；
+ * 生产环境（release）才按 hasPatientProfile 分流（已建档→03 首页，未建档→02 个人信息页）。
+ */
+function routeAfterAuth(hasPatientProfile?: boolean) {
+  const url = IS_PROD && hasPatientProfile === true ? '/pages/home/home' : '/pages/personal-info/personal-info'
+  wx.reLaunch({ url })
+}
 
 Page({
   data: {
@@ -25,6 +35,7 @@ Page({
   },
   /**
    * 启动自动分流（登录态长期有效）：本地有缓存 token 时校验会话并自动进入首页/个人信息页。
+   * 分流按环境区分（02-01）：测试环境一律 02 个人信息页，生产按 hasPatientProfile。
    * 不做静默 wx.login（仍由用户点按钮触发登录）；401 由 request 层清 token 回登录页，留在登录页不循环。
    */
   tryAutoLogin() {
@@ -33,7 +44,7 @@ Page({
     sessionChecking = true
     authSession()
       .then((resp) => {
-        wx.reLaunch({ url: resp.hasPatientProfile ? '/pages/home/home' : '/pages/personal-info/personal-info' })
+        routeAfterAuth(resp.hasPatientProfile)
       })
       .catch(() => {
         // 401 已由 request 层清 token 并 reLaunch 登录页；网络等其它失败留在登录页
@@ -160,14 +171,18 @@ Page({
     if (this.data.logging) return
     this.setData({ logging: true })
     loginBySms(phone, smsCode)
-      .then((resp) => this.afterLogin(resp))
+      .then((resp) => this.afterLogin(resp, phone))
       .catch(() => {
         // 错误已由 request 层统一提示
       })
       .finally(() => this.setData({ logging: false }))
   },
-  /** 登录成功：存 token，按是否已建档分流（已建档→03 首页；未建档→02 个人信息页） */
-  afterLogin(resp: WechatLoginResp) {
+  /**
+   * 登录成功：存 token，按环境分流（02-01：测试环境一律 02 个人信息页；生产按 hasPatientProfile 03/02）。
+   * 02-02：记录本次登录的账号手机号（验证码登录=该手机号、微信直登无号清除），
+   * 供 02 页在 GET /profile 尚未建档（404）时回填联系方式并判断「已绑定」。
+   */
+  afterLogin(resp: WechatLoginResp, phone?: string) {
     const token = resp.accessToken || ''
     if (!token) {
       // 空 token 守卫：异常响应（如旧后端 needBind=true 无 token）停留登录页，避免空 token 跳 02 后被 401 弹回 01
@@ -175,10 +190,11 @@ Page({
       return
     }
     wx.setStorageSync('token', token)
-    if (resp.hasPatientProfile === true) {
-      wx.reLaunch({ url: '/pages/home/home' })
+    if (phone) {
+      wx.setStorageSync('loginPhone', phone)
     } else {
-      wx.reLaunch({ url: '/pages/personal-info/personal-info' })
+      wx.removeStorageSync('loginPhone')
     }
+    routeAfterAuth(resp.hasPatientProfile)
   },
 })

@@ -22,7 +22,8 @@ Page({
     day: '15',
     dayOpen: false,
     days: [] as string[],
-    phoneMask: '—', // 联系方式只读展示，不可修改
+    phone: '—', // 02-02 联系方式只读展示（完整号，解密失败回退脱敏；无号显示「—」），不可修改
+    hasPhone: false, // 账号是否已绑定手机号（无号保存时提示返回 01 页绑定）
     height: '',
     weight: '',
     hospitalNo: '',
@@ -41,12 +42,17 @@ Page({
   onLoad() {
     this.rebuildDays()
     // 已建档的患者直接进首页（功能文档 02：返回 01 无需重新登录）
+    // 02-02：联系方式只读回填——优先展示完整号 phoneFull，解密失败回退脱敏 phoneMask，无号显示「—」
     getMyProfile()
       .then((profile) => {
-        this.setData({ phoneMask: profile.phoneMask || '—' })
+        const hasPhone = !!(profile.phoneFull || profile.phoneMask)
+        this.setData({ phone: profile.phoneFull || profile.phoneMask || '—', hasPhone })
       })
       .catch(() => {
-        // 尚未建档：停留在本页填写（404 错误已由 request 层静默处理）
+        // 尚未建档（404 由 request 层静默处理）：无 profile 可查，回填 01 页登录时记录的手机号
+        // （验证码登录=已绑定该号；微信直登=存量临时账号无号，显示「—」，保存时提示返回 01 页绑定）
+        const loginPhone: string = wx.getStorageSync('loginPhone') || ''
+        this.setData({ phone: loginPhone || '—', hasPhone: !!loginPhone })
       })
   },
   rebuildDays() {
@@ -80,9 +86,17 @@ Page({
     this.setData({ [key]: e.detail.value } as any)
   },
   onSave() {
-    const { name, gender, year, month, day, height, weight, hospitalNo, exercise, marriage, education, job } = this.data
-    // 必填信息校验：姓名、性别、出生年月日（联系方式不可修改，默认已有）
-    if (!name) { wx.showToast({ title: '请输入姓名', icon: 'none' }); return }
+    const { name, gender, year, month, day, hasPhone, height, weight, hospitalNo, exercise, marriage, education, job } = this.data
+    // 02-02 保存校验：姓名/性别/出生年月日必填（下拉均有默认值，实际必填项为姓名）
+    if (!name || !gender || !year || !month || !day) {
+      wx.showToast({ title: '请填写必填信息', icon: 'none' })
+      return
+    }
+    // 联系方式以「已绑定」为准：账号无手机号（存量微信临时账号）时提示返回 01 页绑定（绑定弹窗属 #22）
+    if (!hasPhone) {
+      wx.showToast({ title: '请先绑定手机号（返回 01 页）', icon: 'none' })
+      return
+    }
     this.setData({ saving: true })
     savePersonalInfo({
       name,

@@ -48,6 +48,8 @@ export interface ProfileResp {
   education: string
   job: string
   phoneMask: string
+  // 02-02：完整手机号（本人账号，后端 #18 新增；解密失败或非 11 位为 null，前端回退脱敏 phoneMask）
+  phoneFull?: string | null
   exerciseHistory: string
 }
 export function getMyProfile() {
