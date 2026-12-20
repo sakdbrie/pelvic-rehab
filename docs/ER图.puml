@@ -12,8 +12,8 @@ package "账号与人员" {
   entity "统一账号主体" as account {
     * 账号ID : BIGINT <<PK>>
     --
-    手机号密文 : VARCHAR(255)
-    手机号HMAC : VARCHAR(128)
+    手机号密文 : VARCHAR(255) <<NULL>>
+    手机号HMAC : VARCHAR(128) <<NULL>><<UK>>
     账号编号 : VARCHAR(64) <<UK>>
     昵称 : VARCHAR(64)
     账号状态 : ENUM('PENDING','NORMAL','DISABLED','CANCELLED')

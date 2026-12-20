@@ -12,7 +12,8 @@
 --   6. 外键按 ER 图 <<FK>> 标记建立；auth_sms_code 按设计不设账号外键
 --   7. ER 未标注 <<NULL>> 的字段默认 NOT NULL；
 --      个别业务渐进填写或创建时无法提供的字段（昵称、住院号、备注、健康档案
---      多数字段、量表得分等）允许 NULL，已在各表列上标注
+--      多数字段、量表得分、账号手机号（微信自动注册账号无手机号）等）允许 NULL，
+--      已在各表列上标注
 -- 生成日期：2026-12-01
 -- =====================================================================
 
@@ -31,8 +32,8 @@ USE `pelvic_rehab`;
 
 CREATE TABLE IF NOT EXISTS `account` (
   `账号ID`       BIGINT       NOT NULL AUTO_INCREMENT COMMENT '账号ID（PK）',
-  `手机号密文`    VARCHAR(255) NOT NULL COMMENT '手机号加密存储（唯一登录身份）',
-  `手机号HMAC`   VARCHAR(128) NOT NULL COMMENT '手机号HMAC（查询/比对，不存明文）',
+  `手机号密文`    VARCHAR(255) DEFAULT NULL COMMENT '手机号加密存储（微信自动注册账号可为 NULL）',
+  `手机号HMAC`   VARCHAR(128) DEFAULT NULL COMMENT '手机号HMAC（查询/比对，微信自动注册账号可为 NULL）',
   `账号编号`     VARCHAR(64)  NOT NULL COMMENT '账号编号（UK）',
   `昵称`        VARCHAR(64)  DEFAULT NULL COMMENT '昵称',
   `账号状态`     ENUM('PENDING','NORMAL','DISABLED','CANCELLED') NOT NULL DEFAULT 'NORMAL' COMMENT '账号状态',
@@ -42,6 +43,7 @@ CREATE TABLE IF NOT EXISTS `account` (
   `更新时间`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`账号ID`),
   UNIQUE KEY `uk_account_no` (`账号编号`),
+  UNIQUE KEY `uk_account_phone_hmac` (`手机号HMAC`),
   KEY `idx_account_phone_hmac` (`手机号HMAC`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='统一账号主体';
 
@@ -1047,12 +1049,63 @@ CREATE TABLE IF NOT EXISTS `sys_error_log` (
 -- =====================================================================
 -- 附录：补充说明
 -- 1. 外键列已由 InnoDB 自动建索引（如需命名可控可改为显式 KEY）。
--- 2. 手机号唯一性：如业务要求"一个手机号只能注册一个账号"，可执行：
---    ALTER TABLE `account` ADD UNIQUE KEY `uk_account_phone_hmac` (`手机号HMAC`);
+-- 2. 手机号唯一性（一人一号，M002 起）：account 已建唯一索引
+--    uk_account_phone_hmac(手机号HMAC)，一个手机号只能绑定一个账号；
+--    保留非唯一 idx_account_phone_hmac 供按手机号查询。手机号列允许 NULL，
+--    MySQL 唯一索引允许多个 NULL（微信自动注册账号不冲突）。
 -- 3. 逻辑删除约定：是否删除/逻辑删除=1 表示已删除，业务查询需过滤。
 -- 4. 并发预约防超额：预约写入需在事务内原子更新 appointment_slot.已预约人数
 --    （UPDATE ... WHERE 已预约人数 < 可预约人数），或对时段行加锁。
 -- 5. 升级已有数据库：本脚本全部使用 CREATE TABLE IF NOT EXISTS，重跑不会给
 --    已存在的表增删列；ER 变更后请先备份（mysqldump）再 DROP DATABASE
 --    `pelvic_rehab`，然后按 建表 → 种子 → 管理员账号 顺序重跑本目录三个脚本。
+--    自 M001 起，列级小变更优先执行下方「迁移脚本」节，无需整库重建。
 -- =====================================================================
+
+-- =====================================================================
+-- 迁移脚本（按序编号，每个迁移均可重复执行；执行前先备份：
+--   mysqldump --databases pelvic_rehab > backup_迁移编号_日期.sql）
+-- 新库初始化无需执行本节（上方建表语句已含最新列定义）。
+-- =====================================================================
+
+-- M001（2026-12-17）账号表手机号列可空 + 清理患者账号历史错误微信绑定
+-- 背景：患者端微信登录改为"按微信身份自动注册账号"，微信账号无手机号
+--      （PLAN 2026-12-17 登录/注册页改造，TASK_BOARD #4）。
+-- 1) account.手机号密文 / 手机号HMAC 由 NOT NULL 改为 NULL：
+ALTER TABLE `account`
+  MODIFY COLUMN `手机号密文`  VARCHAR(255) DEFAULT NULL COMMENT '手机号加密存储（微信自动注册账号可为 NULL）',
+  MODIFY COLUMN `手机号HMAC` VARCHAR(128) DEFAULT NULL COMMENT '手机号HMAC（查询/比对，微信自动注册账号可为 NULL）';
+
+-- 2) 清理患者账号上的历史 WECHAT_OPENID 有效绑定（旧 bind-phone 流程产生，
+--    会把用户微信误导向测试账号如王丽）。只处理 patient 档案关联的账号，
+--    不动医生账号绑定。先执行下方 SELECT 确认，再执行 UPDATE：
+-- SELECT ai.身份绑定ID, ai.账号ID, a.账号编号, a.昵称, p.姓名, ai.小程序AppID, ai.绑定状态
+-- FROM account_identity ai
+-- JOIN account a ON a.账号ID = ai.账号ID
+-- JOIN patient p ON p.账号ID = a.账号ID
+-- WHERE ai.身份类型 = 'WECHAT_OPENID' AND ai.绑定状态 = '有效';
+UPDATE account_identity ai
+JOIN account a ON a.账号ID = ai.账号ID
+JOIN patient p ON p.账号ID = a.账号ID
+SET ai.绑定状态 = '已解绑', ai.更新时间 = NOW()
+WHERE ai.身份类型 = 'WECHAT_OPENID' AND ai.绑定状态 = '有效';
+
+-- M002（2026-12-20）account.手机号HMAC 加唯一索引 uk_account_phone_hmac（一人一号）
+-- 背景：账号体系统一·一人一号设计（PLAN 本轮立项设计 2026-12-20，TASK_BOARD #19），
+--       一个手机号只允许绑定一个账号；微信自动注册的临时账号手机号HMAC 为 NULL，
+--       MySQL 唯一索引允许多个 NULL，互不冲突。
+-- 0) 执行前先查重（预期为空；非空说明存在同号多账号，先报告 PM 处理）：
+-- SELECT 手机号HMAC, COUNT(*)
+-- FROM account WHERE 手机号HMAC IS NOT NULL
+-- GROUP BY 手机号HMAC HAVING COUNT(*) > 1;
+-- 1) 加索引（information_schema 判断，可重复执行；已存在则跳过）：
+SET @m002_exists := (
+  SELECT COUNT(*) FROM information_schema.STATISTICS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'account'
+    AND INDEX_NAME = 'uk_account_phone_hmac');
+SET @m002_ddl := IF(@m002_exists = 0,
+  'ALTER TABLE `account` ADD UNIQUE KEY `uk_account_phone_hmac` (`手机号HMAC`)',
+  'SELECT ''M002 已执行：uk_account_phone_hmac 已存在，跳过''');
+PREPARE m002_stmt FROM @m002_ddl;
+EXECUTE m002_stmt;
+DEALLOCATE PREPARE m002_stmt;
