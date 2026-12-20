@@ -72,10 +72,16 @@ public class PatientMiniAuthController {
                 request.getPhoneCode(), request.getBindToken(), ctx, clientIp(httpRequest), httpRequest.getHeader("User-Agent")));
     }
 
-    /** getPhoneNumber code 换手机号（契约 #A，需登录、不在白名单）：完整手机号 + 是否已被其他账号占用 */
+    /**
+     * getPhoneNumber code 换手机号（契约 #A，白名单路径双凭证 #25）：
+     * 登录 token 或 needBind bindToken 二选一（手工鉴权，与 bind-phone 同模式）——bindToken 模式仅解析
+     * openid/appId（不查账号、不消费令牌），供 01 页确认弹窗 needBind 选号展示号码；两者皆无 → HTTP 401。
+     */
     @PostMapping("/phone")
-    public Result<PhoneExchangeResponse> exchangePhone(@Valid @RequestBody PhoneExchangeRequest request) {
-        return Result.ok(miniAuthService.exchangePhone(request.getCode(), AuthContext.require().getAccountId()));
+    public Result<PhoneExchangeResponse> exchangePhone(@Valid @RequestBody PhoneExchangeRequest request, HttpServletRequest httpRequest) {
+        String bearer = bearerToken(httpRequest);
+        AuthContext ctx = bearer == null ? null : authService.parse(bearer);
+        return Result.ok(miniAuthService.exchangePhone(request.getCode(), request.getBindToken(), ctx));
     }
 
     /** 登录态校验与启动分流（契约 #4，需登录、不在白名单）：{accountId, hasPatientProfile} */

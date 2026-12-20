@@ -98,14 +98,27 @@ public class MiniAuthService {
         return new SessionInfoResponse(accountId, accountMapper.selectPatientId(accountId) != null);
     }
 
-    /** getPhoneNumber code 换手机号（契约 #A，需登录）：返回完整手机号与「是否已被其他账号占用」 */
-    public PhoneExchangeResponse exchangePhone(String code, Long currentAccountId) {
+    /**
+     * getPhoneNumber code 换手机号（契约 #A，2026-12-20 #25 鉴权扩展）：
+     * 登录 token 或 needBind bindToken 二选一——bindToken 模式仅解析 openid/appId（签名+10 分钟有效期，
+     * 不查账号、不消费令牌）；换号返回的是该微信本人绑定的号码（code 来自本人组件），无泄露风险；两者皆无 → 401。
+     */
+    public PhoneExchangeResponse exchangePhone(String code, String bindToken, AuthContext ctx) {
+        Long currentAccountId = null;
+        if (bindToken != null && !bindToken.isBlank()) {
+            parseBindToken(bindToken);
+        } else {
+            if (ctx == null) {
+                throw new BizException(401, "未登录或登录已失效");
+            }
+            currentAccountId = ctx.getAccountId();
+        }
         WechatPhoneService.PhoneResult result = wechatPhoneService.exchange(PLATFORM_PATIENT, code);
         Account owner = accountMapper.selectByPhoneHmac(hmacSigner.sign(result.phone()));
         PhoneExchangeResponse response = new PhoneExchangeResponse();
         response.setPhone(result.phone());
-        // 占用判断排除本人账号（已绑手机号的账号再次选号不算占用）
-        response.setPhoneTaken(owner != null && !owner.getId().equals(currentAccountId));
+        // 占用判断：登录模式排除本人账号；bindToken 模式（openid 未绑定任何账号）任何占用都算占用
+        response.setPhoneTaken(owner != null && (currentAccountId == null || !owner.getId().equals(currentAccountId)));
         return response;
     }
 

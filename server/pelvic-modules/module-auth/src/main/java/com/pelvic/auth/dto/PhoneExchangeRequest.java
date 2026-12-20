@@ -9,4 +9,7 @@ public class PhoneExchangeRequest {
 
     @NotBlank(message = "缺少手机号验证 code")
     private String code;
+
+    /** 绑定令牌（契约 #A 鉴权扩展 #25，可选）：needBind 返回，未登录模式与登录 token 二选一 */
+    private String bindToken;
 }
