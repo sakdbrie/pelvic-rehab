@@ -12,14 +12,7 @@
       <text class="logo-t">康复管理小程序</text>
       <text class="logo-s">盆底康复</text>
     </view>
-    <input class="inp" type="number" placeholder="请输入手机号" placeholder-class="input-ph" value="{{phone}}" bindinput="onPhoneInput" />
-    <view class="code-row">
-      <input class="inp" type="number" placeholder="请输入验证码" placeholder-class="input-ph" value="{{smsCode}}" bindinput="onCodeInput" />
-      <view class="btn sm {{countdown > 0 ? 'dis' : ''}}" bindtap="onGetCode">{{countdown > 0 ? countdown + 's' : '获取验证码'}}</view>
-    </view>
-    <view class="btn {{logging ? 'dis' : ''}}" bindtap="onLogin">登 录</view>
-    <!-- 01-01 微信登录按钮（按功能文档备注新增：显式登录，不做静默自动登录）；置于登录按钮下方，以小字「或者使用其他登录方式」隔离 -->
-    <view class="or-tip">或者使用其他登录方式</view>
+    <!-- 01-01 微信登录按钮（按功能文档备注新增：显式登录，不做静默自动登录；验证码登录下线后为唯一登录入口） -->
     <view class="btn2 {{logging ? 'dis' : ''}}" bindtap="onWechatLogin">微信登录</view>
   </view>
 
@@ -60,7 +53,7 @@
       <!-- 模块4：底部「取 消」「确 认」两个按钮横向排列、等宽 -->
       <view class="modal-btns">
         <view class="btn2" bindtap="onWechatCancel">取 消</view>
-        <view class="btn {{bindLoading ? 'dis' : ''}}" bindtap="onWechatConfirm">{{rebindMode ? '确认绑定' : '确认使用该微信登录'}}</view>
+        <view class="btn {{bindLoading ? 'dis' : ''}}" bindtap="onWechatConfirm">{{rebindMode ? '确认绑定' : '确认'}}</view>
       </view>
     </view>
   </view>

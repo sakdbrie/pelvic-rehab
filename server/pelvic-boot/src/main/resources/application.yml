@@ -40,7 +40,6 @@ pelvic:
       # 患者端小程序登录（后端实现逻辑-小程序患者端.md 第 2 节）
       - /api/patient/v1/auth/sms-code
       - /api/patient/v1/auth/wechat/login
-      - /api/patient/v1/auth/login/sms
       - /api/patient/v1/auth/bind-phone
       # /auth/phone（getPhoneNumber 换号，契约 #A）白名单双凭证：登录 token 或 needBind bindToken 二选一，
       # 由 Controller 手工鉴权（与 bind-phone 同模式），两者皆无 → 401

@@ -4,12 +4,6 @@
 .logo-ic { width: 97rpx; height: 97rpx; display: block; }
 .logo-t { font-size: 34rpx; font-weight: 700; }
 .logo-s { font-size: 22rpx; color: #9CA3AF; }
-.code-row { display: flex; align-items: center; gap: 15rpx; }
-.code-row .inp { flex: 1; }
-/* 获取验证码按钮：高度比输入框（88rpx）小一点（70rpx），与输入框同一行垂直居中对齐 */
-.code-row .btn { flex-shrink: 0; height: 70rpx; padding: 0 24rpx; display: flex; align-items: center; justify-content: center; white-space: nowrap; }
-/* 登录按钮与微信登录按钮之间的隔离小字 */
-.or-tip { font-size: 22rpx; color: #9CA3AF; line-height: 1.4; text-align: center; }
 
 /* 01-01 微信登录确认弹窗（4 模块：标题 / 头像+昵称+提示纵向居中 / 提示 / 底部按钮横向） */
 .wx-confirm { display: flex; flex-direction: column; align-items: center; gap: 18rpx; margin: 12rpx 0 28rpx; width: 100%; }

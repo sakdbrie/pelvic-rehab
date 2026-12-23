@@ -20,6 +20,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.io.PrintWriter;
 import java.io.StringWriter;
@@ -70,6 +71,13 @@ public class GlobalExceptionHandler {
     @ExceptionHandler(HttpRequestMethodNotSupportedException.class)
     public Result<Void> handleMethodNotSupported(HttpRequestMethodNotSupportedException e) {
         return Result.error(400, "请求方式不支持");
+    }
+
+    /** 路径不存在（如已下线接口）→ HTTP 404 + code=404，不落 sys_error_log（避免兜底 500 污染错误日志） */
+    @ExceptionHandler(NoResourceFoundException.class)
+    public Result<Void> handleNotFound(NoResourceFoundException e, HttpServletResponse response) {
+        response.setStatus(404);
+        return Result.error(404, "接口不存在");
     }
 
     @ExceptionHandler(Exception.class)

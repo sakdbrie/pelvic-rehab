@@ -14,8 +14,5 @@ const BASE_URLS: Record<string, string> = {
 
 export const BASE_URL = BASE_URLS[envVersion] || BASE_URLS.develop
 
-// 02-01 环境区分分流（与 baseUrl 口径一致）：release=生产（按 hasPatientProfile 分流 03/02），develop/trial=测试（登录后一律进 02 个人信息页）
-export const IS_PROD = envVersion === 'release'
-
 // 接口前缀：/api/patient/v1/**（开发方案 3.6 接口规范）
 export const API_PREFIX = '/patient/v1'

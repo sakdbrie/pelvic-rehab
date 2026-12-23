@@ -6,7 +6,6 @@ import com.pelvic.auth.dto.PhoneExchangeRequest;
 import com.pelvic.auth.dto.PhoneExchangeResponse;
 import com.pelvic.auth.dto.SessionInfoResponse;
 import com.pelvic.auth.dto.SmsCodeRequest;
-import com.pelvic.auth.dto.SmsLoginRequest;
 import com.pelvic.auth.dto.WechatLoginRequest;
 import com.pelvic.auth.service.AccountSecurityService;
 import com.pelvic.auth.service.MiniAuthService;
@@ -49,13 +48,6 @@ public class PatientMiniAuthController {
     @PostMapping("/wechat/login")
     public Result<MiniLoginResponse> wechatLogin(@Valid @RequestBody WechatLoginRequest request, HttpServletRequest httpRequest) {
         return Result.ok(miniAuthService.patientWechatLogin(request.getCode(),
-                clientIp(httpRequest), httpRequest.getHeader("User-Agent")));
-    }
-
-    /** 验证码登录（契约 #2）：手机号 + 验证码直登手机号账号，不读不写微信绑定 */
-    @PostMapping("/login/sms")
-    public Result<MiniLoginResponse> smsLogin(@Valid @RequestBody SmsLoginRequest request, HttpServletRequest httpRequest) {
-        return Result.ok(miniAuthService.patientSmsLogin(request.getPhone(), request.getSmsCode(),
                 clientIp(httpRequest), httpRequest.getHeader("User-Agent")));
     }
 

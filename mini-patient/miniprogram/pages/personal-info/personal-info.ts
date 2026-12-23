@@ -50,7 +50,7 @@ Page({
       })
       .catch(() => {
         // 尚未建档（404 由 request 层静默处理）：无 profile 可查，回填 01 页登录时记录的手机号
-        // （验证码登录=已绑定该号；微信直登=存量临时账号无号，显示「—」，保存时提示返回 01 页绑定）
+        // （绑定/换绑成功=已绑定该号；微信直登=存量临时账号无号，显示「—」，保存时提示返回 01 页绑定）
         const loginPhone: string = wx.getStorageSync('loginPhone') || ''
         this.setData({ phone: loginPhone || '—', hasPhone: !!loginPhone })
       })
@@ -121,7 +121,8 @@ Page({
       })
   },
   onBack() {
-    wx.redirectTo({ url: '/pages/login/login' })
+    // #2（02-04）：带来源参数跳 01，登录页 onShow 据此跳过启动自动分流，防 01↔02 弹跳（返回 01 不重新触发登录）
+    wx.redirectTo({ url: '/pages/login/login?fromProfile=1' })
   },
   /** #22 重新绑定：跳 01 页 ?rebind=1（跳过 tryAutoLogin 直接弹绑定弹窗，登录 token 模式换绑） */
   onRebind() {

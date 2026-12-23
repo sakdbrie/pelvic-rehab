@@ -17,12 +17,8 @@ export interface WechatLoginResp {
 export function wechatLogin(code: string) {
   return request<WechatLoginResp>({ path: '/auth/wechat/login', method: 'POST', data: { code }, needAuth: false })
 }
-export function loginBySms(phone: string, smsCode: string) {
-  // 验证码登录：手机号账号直登（不读不写微信绑定，不先 wx.login）
-  return request<WechatLoginResp>({ path: '/auth/login/sms', method: 'POST', data: { phone, smsCode }, needAuth: false })
-}
 export function sendSmsCode(phone: string, scene: 'LOGIN' | 'BIND_PHONE' = 'LOGIN') {
-  // scene：LOGIN 登录（默认）/ BIND_PHONE 绑定手机号（契约 #C，不强制登录态）
+  // scene：BIND_PHONE 绑定手机号（契约 #C，不强制登录态，验证码登录下线后患者端仅此场景）；LOGIN 场景后端仍保留（冒烟脚本依赖），患者端不再调用
   return request<void>({ path: '/auth/sms-code', method: 'POST', data: { phone, scene }, needAuth: false })
 }
 /** #A：微信 getPhoneNumber 选号 code 换手机号（双凭证 #25：登录 token 或 needBind bindToken 二选一，白名单路径；真机选号/未认证小程序报错走手动输入兜底） */
@@ -49,7 +45,8 @@ export interface AuthSessionResp {
 }
 export function authSession() {
   // 登录态校验（登录页启动自动分流用）：需登录，401 由 request 层清 token 并回登录页
-  return request<AuthSessionResp>({ path: '/auth/session', needAuth: true })
+  // cache:false：会话校验必须实时，不走 GET 短缓存
+  return request<AuthSessionResp>({ path: '/auth/session', needAuth: true, cache: false })
 }
 export function logout() {
   // TODO: 联调后端接口 POST /patient/v1/auth/logout（撤销当前会话，功能文档 16-03）
@@ -130,10 +127,20 @@ export interface ScaleSummary { id: number; name: string; last: string }
 export function getScaleList() {
   return request<ScaleSummary[]>({ path: '/assessment/scales' })
 }
+export interface ScaleOption { id: number; text: string; score: number }
+export interface ScaleRow { id: number; text: string }
+export interface ScaleCol { id: number; text: string }
 export interface ScaleQuestion {
   id: number
+  /** 题号（沿用原表题号，如 ICIQ-SF 的 3~6） */
+  no: string
   text: string
-  options: { id: number; text: string; score: number }[]
+  type: '单选' | '多选' | '数值' | '文本' | '矩阵'
+  required: boolean
+  options: ScaleOption[]
+  /** 矩阵题行/列（非矩阵题为空数组） */
+  rows?: ScaleRow[]
+  cols?: ScaleCol[]
 }
 export interface ScaleDetailResp {
   id: number
@@ -161,12 +168,21 @@ export interface SubmissionDetailResp {
   cap: string
   lines: { label: string; value: string }[]
   totalScore: number | null
+  /** 标准分（SAS/SDS 等配置了标准分系数的量表） */
+  standardScore?: number | null
+  /** 维度得分（FSFI/PFDI-20/PFIQ-7/PSQI 等） */
+  dimensions?: { name: string; score: number }[]
+  /** 结果解读（分数段命中时返回） */
+  interpretation?: string | null
 }
 export function getSubmissionDetail(submissionId: number) {
   return request<SubmissionDetailResp>({ path: `/assessment/submissions/${submissionId}` })
 }
 export interface AnswerPayload {
   questionId: number
+  /** 矩阵题：行/列ID（非矩阵题不传） */
+  rowId?: number
+  colId?: number
   optionIds: number[]
   textValue?: string | null
 }
@@ -241,7 +257,8 @@ export function cancelAppointment(appointmentId: number) {
   return request<void>({ path: `/appointment/${appointmentId}`, method: 'DELETE' })
 }
 export function getVerifyQrToken(appointmentId: number) {
-  return request<{ appointmentId: number; token: string }>({ path: `/appointment/${appointmentId}/qr-token` })
+  // cache:false：二维码 token 一次性且有有效期，不能复用短缓存
+  return request<{ appointmentId: number; token: string }>({ path: `/appointment/${appointmentId}/qr-token`, cache: false })
 }
 
 // ---------- 消息提醒（module-notify，第 17 节） ----------

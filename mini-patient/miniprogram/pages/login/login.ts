@@ -1,27 +1,22 @@
 // 原型图：01 登录/注册页（患者端）
 // 行为依据：功能文档 01 + 开发方案 3.5 微信登录
 // （决策：00 角色选择页已删除；01-01 按功能文档备注改为显式"微信登录"按钮，不做静默自动登录）
-import { authSession, bindPhone, BindPhoneResp, getPhoneByCode, loginBySms, sendSmsCode, wechatLogin, WechatLoginResp } from '../../utils/api'
-import { IS_PROD } from '../../utils/config'
+import { authSession, bindPhone, BindPhoneResp, getPhoneByCode, sendSmsCode, wechatLogin, WechatLoginResp } from '../../utils/api'
 
-let countdownTimer: number | null = null
 let bindCountdownTimer: number | null = null
 let sessionChecking = false // 启动分流进行中标记（防 onShow 重复触发并发请求）
 
 /**
- * 02-01 环境区分分流：测试环境（develop/trial）登录后一律进 02 个人信息页（不管是否已建档）；
- * 生产环境（release）才按 hasPatientProfile 分流（已建档→03 首页，未建档→02 个人信息页）。
+ * 02-01 分流（2026-12-22 #1 撤销测试环境脚手架）：按服务端 hasPatientProfile 分流，不分环境
+ * （已建档→03 首页，未建档→02 个人信息页）。
  */
 function routeAfterAuth(hasPatientProfile?: boolean) {
-  const url = IS_PROD && hasPatientProfile === true ? '/pages/home/home' : '/pages/personal-info/personal-info'
+  const url = hasPatientProfile === true ? '/pages/home/home' : '/pages/personal-info/personal-info'
   wx.reLaunch({ url })
 }
 
 Page({
   data: {
-    phone: '',
-    smsCode: '',
-    countdown: 0, // 验证码倒计时（秒）
     logging: false,
     // 01-01 微信登录确认弹窗（功能文档：弹窗展示微信头像/昵称 + "确认使用该微信登录"按钮）
     // #24：needBind/换绑时弹窗并入「手机号」项（选号/手动输入 + 短信验证码），直登不显示
@@ -33,6 +28,7 @@ Page({
     pendingLogin: null as WechatLoginResp | null, // 直登（openid 已绑定）时暂存的登录响应，确认（或绑定成功）后 afterLogin
     // 绑定手机号项状态（#24 并入确认弹窗）
     rebindMode: false, // ?rebind=1（02 页跳入）：跳过 tryAutoLogin 直接弹确认弹窗（标题「重新绑定手机号」），登录 token 模式换绑
+    fromProfile: false, // #2：?fromProfile=1（02 页返回图标跳入）——onShow 跳过启动自动分流，防 01↔02 弹跳（标记在 01 页存活期间一直生效）
     bindToken: '', // wechat/login needBind 返回（10 分钟有效，bindToken 模式必填）
     bindPhone: '', // 手机号（微信选号回填或手动输入）
     bindPhoneTaken: false, // 选号命中已注册账号（弹确认：并入该账号）
@@ -43,7 +39,11 @@ Page({
   },
   onLoad(options: Record<string, string | undefined>) {
     // 02 页「重新绑定」入口带 ?rebind=1：换绑模式（登录 token 模式），onShow 直接弹确认弹窗
-    this.setData({ rebindMode: !!(options && options.rebind === '1') })
+    // #2：02 页返回图标带 ?fromProfile=1：onShow 跳过启动自动分流（02-04 返回 01 不重新触发登录）
+    this.setData({
+      rebindMode: !!(options && options.rebind === '1'),
+      fromProfile: !!(options && options.fromProfile === '1'),
+    })
   },
   onShow() {
     if (this.data.rebindMode) {
@@ -51,20 +51,21 @@ Page({
       this.openWechatModal()
       return
     }
+    if (this.data.fromProfile) {
+      // #2：02 返回 01——跳过启动自动分流，防 01↔02 弹跳（标记在 01 页存活期间一直生效；点微信登录走正常登录逻辑）
+      return
+    }
     this.tryAutoLogin()
   },
   onUnload() {
-    if (countdownTimer) clearInterval(countdownTimer)
     if (bindCountdownTimer) clearInterval(bindCountdownTimer)
   },
   /**
-   * 启动自动分流（登录态长期有效）：本地有缓存 token 时校验会话并自动进入首页/个人信息页。
-   * 分流按环境区分（02-01）：**仅生产环境（release）启动自动分流**——按 hasPatientProfile 自动进 03/02；
-   * 测试环境（develop/trial）启动不自动分流、停留 01 登录页（登录后才进 02，02 返回 01 也不再被弹回，TASK_BOARD #23）。
+   * 启动自动分流（登录态长期有效，所有环境生效）：本地有缓存 token 时校验会话并自动进入首页/个人信息页。
+   * 按 hasPatientProfile 分流（02-01，不分环境）自动进 03/02（2026-12-22 #1 撤销测试环境脚手架）。
    * 不做静默 wx.login（仍由用户点按钮触发登录）；401 由 request 层清 token 回登录页，留在登录页不循环。
    */
   tryAutoLogin() {
-    if (!IS_PROD) return // 测试环境启动不自动分流（#23）；onShow 中 rebind=1 绑定弹窗判断保持优先
     if (sessionChecking) return
     if (!wx.getStorageSync('token')) return
     sessionChecking = true
@@ -78,12 +79,6 @@ Page({
       .finally(() => {
         sessionChecking = false
       })
-  },
-  onPhoneInput(e: any) {
-    this.setData({ phone: e.detail.value })
-  },
-  onCodeInput(e: any) {
-    this.setData({ smsCode: e.detail.value })
   },
   /** 01-01 微信登录按钮（#24/#27）：先静默 wx.login + wechat/login 分支，再弹确认弹窗——needBind/直登无手机号含手机号项，直登有手机号不含 */
   onWechatLogin() {
@@ -211,50 +206,9 @@ Page({
     if (!resp) return
     this.afterLogin(resp)
   },
-  onGetCode() {
-    const { phone, countdown } = this.data
-    if (!/^1[3-9]\d{9}$/.test(phone)) {
-      wx.showToast({ title: '请输入正确的手机号格式', icon: 'none' })
-      return
-    }
-    if (countdown > 0) return
-    sendSmsCode(phone)
-      .then(() => {
-        this.setData({ countdown: 60 })
-        countdownTimer = setInterval(() => {
-          const next = this.data.countdown - 1
-          if (next <= 0 && countdownTimer) clearInterval(countdownTimer)
-          this.setData({ countdown: Math.max(next, 0) })
-        }, 1000) as unknown as number
-        wx.showToast({ title: '验证码已发送', icon: 'none' })
-      })
-      .catch(() => {
-        // 错误已由 request 层统一提示
-      })
-  },
-  /** 01-02 验证码登录：手机号 + 验证码直接登录该手机号账号（不再先 wx.login / wechatLogin 取绑定令牌） */
-  onLogin() {
-    const { phone, smsCode } = this.data
-    if (!/^1[3-9]\d{9}$/.test(phone)) {
-      wx.showToast({ title: '请输入正确的手机号格式', icon: 'none' })
-      return
-    }
-    if (!smsCode) {
-      wx.showToast({ title: '请输入验证码', icon: 'none' })
-      return
-    }
-    if (this.data.logging) return
-    this.setData({ logging: true })
-    loginBySms(phone, smsCode)
-      .then((resp) => this.afterLogin(resp, phone))
-      .catch(() => {
-        // 错误已由 request 层统一提示
-      })
-      .finally(() => this.setData({ logging: false }))
-  },
   /**
    * 登录成功：存 token，按环境分流（02-01：测试环境一律 02 个人信息页；生产按 hasPatientProfile 03/02）。
-   * 02-02：记录本次登录的账号手机号（验证码登录=该手机号、微信直登无号清除），
+   * 02-02：记录本次登录的账号手机号（绑定/换绑成功=该手机号、微信直登无号清除），
    * 供 02 页在 GET /profile 尚未建档（404）时回填联系方式并判断「已绑定」。
    */
   afterLogin(resp: WechatLoginResp, phone?: string) {

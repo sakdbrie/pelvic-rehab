@@ -29,7 +29,6 @@ import java.util.Base64;
  * wx.login code → jscode2session → openid → account_identity 反查账号：
  *   - 患者端（2026-12-20 二次修订，契约 #E/#B）：已绑定直接登录；未绑定返回 needBind+bindToken（10 分钟）
  *     ——绑定前置到 01 页登录流程：选号/手动输入+短信验证码（scene=BIND_PHONE）→ bind-phone 绑定/合并后登录；
- *   - 患者端验证码登录（契约 #2）：手机号 + 验证码直登手机号账号，不读不写微信绑定；
  *   - 患者端 bind-phone 双模式（契约 #B）：bindToken 模式=01 页新用户绑定/合并；登录 token 模式=02 页重新绑定换绑；
  *   - 医生端：已绑定登录；未绑定返回 needBind + 绑定令牌（凭姓名+科室+医生ID 绑定）
  */
@@ -78,19 +77,6 @@ public class MiniAuthService {
             return MiniLoginResponse.needBind(issueBindToken(session.openid(), appId));
         }
         return buildLoginSuccess(account, "WECHAT", PLATFORM_PATIENT, ip, userAgent);
-    }
-
-    /** 患者端验证码登录（契约 #2）：手机号 + 验证码直登手机号账号，不读不写微信绑定、不调 wx.login */
-    @Transactional(rollbackFor = Exception.class)
-    public MiniLoginResponse patientSmsLogin(String phone, String smsCode, String ip, String userAgent) {
-        verifySmsCode(phone, smsCode, "LOGIN");
-        Account account = accountMapper.selectByPhoneHmac(hmacSigner.sign(phone));
-        if (account == null) {
-            account = createPatientAccount(phone);
-        } else {
-            checkStatus(account);
-        }
-        return buildLoginSuccess(account, "SMS_CODE", PLATFORM_PATIENT, ip, userAgent);
     }
 
     /** 登录态校验与启动分流（契约 #4）：返回当前账号与建档状态，未登录由拦截器 401 */
