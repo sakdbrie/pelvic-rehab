@@ -25,7 +25,7 @@ public class QuestionnaireQuestion {
     @TableField("题目内容")
     private String title;
 
-    /** 单选 / 多选 / 数值 / 文本 */
+    /** 单选 / 多选 / 数值 / 文本 / 矩阵 */
     @TableField("题型")
     private String type;
 
@@ -34,6 +34,10 @@ public class QuestionnaireQuestion {
 
     @TableField("是否反向计分")
     private Boolean reverseScored;
+
+    /** 计分维度ID（FK questionnaire_dimension，矩阵列另有列维度ID） */
+    @TableField("维度ID")
+    private Long dimensionId;
 
     @TableField("排序号")
     private Integer sortNo;

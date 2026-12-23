@@ -14,4 +14,7 @@ public class AnswerDetailRow {
     private String title;
     private String textValue;
     private BigDecimal score;
+    /** 矩阵题行/列ID */
+    private Long rowId;
+    private Long colId;
 }

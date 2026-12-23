@@ -743,6 +743,7 @@ CREATE TABLE IF NOT EXISTS `questionnaire` (
   `量表名称`     VARCHAR(150) NOT NULL COMMENT '量表名称',
   `量表说明`     TEXT         DEFAULT NULL COMMENT '量表说明',
   `计分说明`     TEXT         DEFAULT NULL COMMENT '计分说明',
+  `标准分系数`   DECIMAL(8,2) DEFAULT NULL COMMENT '标准分系数（如 SAS/SDS ×1.25：标准分=总分×系数）',
   `状态`        ENUM('草稿','已发布','停用') NOT NULL DEFAULT '草稿' COMMENT '状态',
   `发布时间`     DATETIME     DEFAULT NULL COMMENT '发布时间',
   `创建人账号ID` BIGINT       NOT NULL COMMENT '创建人账号ID（FK）',
@@ -754,21 +755,39 @@ CREATE TABLE IF NOT EXISTS `questionnaire` (
   CONSTRAINT `fk_questionnaire_creator` FOREIGN KEY (`创建人账号ID`) REFERENCES `account` (`账号ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表';
 
+CREATE TABLE IF NOT EXISTS `questionnaire_dimension` (
+  `维度ID`      BIGINT       NOT NULL AUTO_INCREMENT COMMENT '维度ID（PK）',
+  `量表ID`      BIGINT       NOT NULL COMMENT '量表ID（FK）',
+  `维度名称`    VARCHAR(100) NOT NULL COMMENT '维度名称（如 FSFI 性欲、PFDI-20 各栏目、PSQI 各成分）',
+  `计分方式`    ENUM('求和','求和×系数','平均×25','自定义','不计分') NOT NULL DEFAULT '求和' COMMENT '计分方式（自定义=代码内计分，如 PSQI）',
+  `维度系数`    DECIMAL(8,4) DEFAULT NULL COMMENT '维度系数（计分方式=求和×系数时用，如 FSFI 0.3/0.4/0.6）',
+  `是否计入总分` TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '是否计入总分（1=计入；IPSS 生活质量题=0）',
+  `排序号`      SMALLINT     NOT NULL DEFAULT 0 COMMENT '排序号',
+  `创建时间`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `更新时间`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`维度ID`),
+  KEY `idx_dimension_scale` (`量表ID`),
+  CONSTRAINT `fk_dimension_scale` FOREIGN KEY (`量表ID`) REFERENCES `questionnaire` (`量表ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表计分维度';
+
 CREATE TABLE IF NOT EXISTS `questionnaire_question` (
   `题目ID`      BIGINT       NOT NULL AUTO_INCREMENT COMMENT '题目ID（PK）',
   `量表ID`      BIGINT       NOT NULL COMMENT '量表ID（FK）',
   `题号`        VARCHAR(20)  NOT NULL COMMENT '题号',
   `题目内容`    TEXT         NOT NULL COMMENT '题目内容',
-  `题型`        ENUM('单选','多选','数值','文本') NOT NULL COMMENT '题型',
+  `题型`        ENUM('单选','多选','数值','文本','矩阵') NOT NULL COMMENT '题型（矩阵=行×列网格题，如 PFIQ-7/PSQI 条目5）',
   `是否必答`    TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '是否必答（1=是）',
   `是否反向计分` TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '是否反向计分（1=是）',
+  `维度ID`      BIGINT       DEFAULT NULL COMMENT '维度ID（FK，计分归属；矩阵列另有列维度ID）',
   `排序号`      SMALLINT     NOT NULL DEFAULT 0 COMMENT '排序号',
   `逻辑删除`    TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '逻辑删除（1=已删除）',
   `创建时间`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `更新时间`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`题目ID`),
   KEY `idx_question_questionnaire` (`量表ID`),
-  CONSTRAINT `fk_question_questionnaire` FOREIGN KEY (`量表ID`) REFERENCES `questionnaire` (`量表ID`)
+  KEY `idx_question_dimension` (`维度ID`),
+  CONSTRAINT `fk_question_questionnaire` FOREIGN KEY (`量表ID`) REFERENCES `questionnaire` (`量表ID`),
+  CONSTRAINT `fk_question_dimension` FOREIGN KEY (`维度ID`) REFERENCES `questionnaire_dimension` (`维度ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表题目';
 
 CREATE TABLE IF NOT EXISTS `scale_option_dict` (
@@ -810,6 +829,51 @@ CREATE TABLE IF NOT EXISTS `questionnaire_option` (
   CONSTRAINT `fk_option_dict` FOREIGN KEY (`字典组合ID`) REFERENCES `scale_option_dict` (`组合ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表题目私有选项';
 
+CREATE TABLE IF NOT EXISTS `questionnaire_question_row` (
+  `题目行ID`  BIGINT       NOT NULL AUTO_INCREMENT COMMENT '题目行ID（PK）',
+  `题目ID`    BIGINT       NOT NULL COMMENT '题目ID（FK，矩阵题）',
+  `行文字`    VARCHAR(255) NOT NULL COMMENT '行文字（如 PFIQ-7 的 7 项活动、PSQI 条目5 的 a~j 子条目）',
+  `排序号`    SMALLINT     NOT NULL DEFAULT 0 COMMENT '排序号',
+  `逻辑删除`  TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '逻辑删除（1=已删除）',
+  `创建时间`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `更新时间`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`题目行ID`),
+  KEY `idx_row_question` (`题目ID`),
+  CONSTRAINT `fk_row_question` FOREIGN KEY (`题目ID`) REFERENCES `questionnaire_question` (`题目ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表矩阵题行';
+
+CREATE TABLE IF NOT EXISTS `questionnaire_question_col` (
+  `题目列ID`  BIGINT       NOT NULL AUTO_INCREMENT COMMENT '题目列ID（PK）',
+  `题目ID`    BIGINT       NOT NULL COMMENT '题目ID（FK，矩阵题）',
+  `列文字`    VARCHAR(255) NOT NULL COMMENT '列文字（如 PFIQ-7 的膀胱/肠道/阴道三个部位）',
+  `维度ID`    BIGINT       DEFAULT NULL COMMENT '维度ID（FK，列计分归属：PFIQ-7 三个部位各一维度）',
+  `排序号`    SMALLINT     NOT NULL DEFAULT 0 COMMENT '排序号',
+  `逻辑删除`  TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '逻辑删除（1=已删除）',
+  `创建时间`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `更新时间`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`题目列ID`),
+  KEY `idx_col_question` (`题目ID`),
+  KEY `idx_col_dimension` (`维度ID`),
+  CONSTRAINT `fk_col_question` FOREIGN KEY (`题目ID`) REFERENCES `questionnaire_question` (`题目ID`),
+  CONSTRAINT `fk_col_dimension` FOREIGN KEY (`维度ID`) REFERENCES `questionnaire_dimension` (`维度ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表矩阵题列';
+
+CREATE TABLE IF NOT EXISTS `questionnaire_interpretation` (
+  `解读ID`    BIGINT        NOT NULL AUTO_INCREMENT COMMENT '解读ID（PK）',
+  `量表ID`    BIGINT        NOT NULL COMMENT '量表ID（FK）',
+  `适用分值`  ENUM('总分','标准分','维度') NOT NULL DEFAULT '总分' COMMENT '适用分值（维度=按维度ID匹配维度得分）',
+  `维度ID`    BIGINT        DEFAULT NULL COMMENT '维度ID（FK，适用分值=维度时用）',
+  `分值下限`  DECIMAL(8,2)  NOT NULL COMMENT '分值下限（含）',
+  `分值上限`  DECIMAL(8,2)  NOT NULL COMMENT '分值上限（含）',
+  `结论文案`  VARCHAR(500)  NOT NULL COMMENT '结论文案（如 0-4分 无抑郁）',
+  `排序号`    SMALLINT      NOT NULL DEFAULT 0 COMMENT '排序号',
+  `创建时间`  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`解读ID`),
+  KEY `idx_interpretation_scale` (`量表ID`),
+  CONSTRAINT `fk_interpretation_scale` FOREIGN KEY (`量表ID`) REFERENCES `questionnaire` (`量表ID`),
+  CONSTRAINT `fk_interpretation_dimension` FOREIGN KEY (`维度ID`) REFERENCES `questionnaire_dimension` (`维度ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表结果解读（分数段）';
+
 CREATE TABLE IF NOT EXISTS `questionnaire_submission` (
   `填写记录ID`    BIGINT       NOT NULL AUTO_INCREMENT COMMENT '填写记录ID（PK）',
   `患者ID`       BIGINT       NOT NULL COMMENT '患者ID（FK）',
@@ -817,6 +881,7 @@ CREATE TABLE IF NOT EXISTS `questionnaire_submission` (
   `填写时间`     DATETIME     NOT NULL COMMENT '填写时间',
   `填写状态`     ENUM('未完成','已提交') NOT NULL DEFAULT '未完成' COMMENT '填写状态',
   `总分`        DECIMAL(8,2) DEFAULT NULL COMMENT '总分',
+  `标准分`      DECIMAL(8,2) DEFAULT NULL COMMENT '标准分（=总分×量表标准分系数，如 SAS/SDS）',
   `维度得分快照`  JSON         DEFAULT NULL COMMENT '维度得分快照',
   `评估结果`     TEXT         DEFAULT NULL COMMENT '评估结果',
   `提交时间`     DATETIME     DEFAULT NULL COMMENT '提交时间',
@@ -837,6 +902,8 @@ CREATE TABLE IF NOT EXISTS `questionnaire_answer` (
   `答案ID`       BIGINT       NOT NULL AUTO_INCREMENT COMMENT '答案ID（PK）',
   `填写记录ID`   BIGINT       NOT NULL COMMENT '填写记录ID（FK）',
   `题目ID`       BIGINT       NOT NULL COMMENT '题目ID（FK）',
+  `题目行ID`     BIGINT       DEFAULT NULL COMMENT '题目行ID（FK，矩阵题行）',
+  `题目列ID`     BIGINT       DEFAULT NULL COMMENT '题目列ID（FK，矩阵题列）',
   `文本或数值答案` TEXT         DEFAULT NULL COMMENT '文本或数值答案',
   `得分`        DECIMAL(8,2) DEFAULT NULL COMMENT '得分',
   `创建时间`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -844,7 +911,9 @@ CREATE TABLE IF NOT EXISTS `questionnaire_answer` (
   KEY `idx_answer_submission` (`填写记录ID`),
   KEY `idx_answer_question` (`题目ID`),
   CONSTRAINT `fk_answer_submission` FOREIGN KEY (`填写记录ID`) REFERENCES `questionnaire_submission` (`填写记录ID`),
-  CONSTRAINT `fk_answer_question` FOREIGN KEY (`题目ID`) REFERENCES `questionnaire_question` (`题目ID`)
+  CONSTRAINT `fk_answer_question` FOREIGN KEY (`题目ID`) REFERENCES `questionnaire_question` (`题目ID`),
+  CONSTRAINT `fk_answer_row` FOREIGN KEY (`题目行ID`) REFERENCES `questionnaire_question_row` (`题目行ID`),
+  CONSTRAINT `fk_answer_col` FOREIGN KEY (`题目列ID`) REFERENCES `questionnaire_question_col` (`题目列ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表答案';
 
 CREATE TABLE IF NOT EXISTS `answer_option` (

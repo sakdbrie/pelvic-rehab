@@ -12,11 +12,12 @@ import java.util.List;
 @Mapper
 public interface AnswerMapper extends BaseMapper<QuestionnaireAnswer> {
 
-    /** 某填写记录的全部答案（关联题目内容与题号，按题号排序） */
+    /** 某填写记录的全部答案（关联题目内容与题号，按题号排序；矩阵题答案带行列ID） */
     @Select("SELECT a.答案ID AS answerId, a.题目ID AS questionId, q.题目内容 AS title, "
-            + "a.文本或数值答案 AS textValue, a.得分 AS score, q.题号 AS questionNo "
+            + "a.文本或数值答案 AS textValue, a.得分 AS score, q.题号 AS questionNo, "
+            + "a.题目行ID AS rowId, a.题目列ID AS colId "
             + "FROM questionnaire_answer a JOIN questionnaire_question q ON q.题目ID = a.题目ID "
-            + "WHERE a.填写记录ID = #{submissionId} ORDER BY q.排序号, q.题目ID")
+            + "WHERE a.填写记录ID = #{submissionId} ORDER BY q.排序号, q.题目ID, a.答案ID")
     List<AnswerDetailRow> selectDetailRows(Long submissionId);
 
     /** 某答案所选选项文字 */

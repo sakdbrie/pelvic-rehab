@@ -5,3 +5,34 @@
 .q-text { font-size: 23rpx; }
 .btn-row { display: flex; gap: 15rpx; }
 .btn-row .btn2, .btn-row .btn { flex: 1; }
+
+/* 多选 */
+.multi-opts { display: flex; flex-wrap: wrap; gap: 12rpx; }
+.m-opt {
+  padding: 10rpx 20rpx; border: 1rpx solid #D1D5DB; border-radius: 8rpx;
+  font-size: 23rpx; color: #374151; background: #fff;
+}
+.m-opt.on { border-color: #1E9E8F; color: #1E9E8F; background: #E6F7F5; }
+
+/* 矩阵（多列：横向滚动表格） */
+.mx-wrap { width: 100%; }
+.mx-tbl { display: flex; flex-direction: column; min-width: 100%; }
+.mx-row { display: flex; align-items: stretch; }
+.mx-head .mx-cell { background: #F3F4F6; font-weight: 600; }
+.mx-rlabel {
+  flex: 0 0 200rpx; min-width: 200rpx; padding: 12rpx 10rpx; font-size: 21rpx;
+  color: #374151; border-bottom: 1rpx solid #F3F4F6; display: flex; align-items: center;
+}
+.mx-cell {
+  flex: 1; min-width: 150rpx; padding: 12rpx 10rpx; font-size: 22rpx;
+  border-bottom: 1rpx solid #F3F4F6; border-left: 1rpx solid #F3F4F6;
+  display: flex; flex-direction: column; justify-content: center;
+}
+.mx-cell.cell-on { background: #E6F7F5; }
+/* 单列矩阵 */
+.mx-single { display: flex; flex-direction: column; gap: 6rpx; }
+.mx-single .mx-rlabel { flex: 1; border-bottom: none; }
+.mx-single .mx-cell { flex: 0 0 260rpx; min-width: 260rpx; border-bottom: none; }
+/* 展开格子的选项面板 */
+.mx-pick { display: flex; flex-direction: column; gap: 10rpx; padding: 14rpx; background: #F9FAFB; border-radius: 10rpx; }
+.mx-pick-title { font-size: 22rpx; color: #6B7280; }

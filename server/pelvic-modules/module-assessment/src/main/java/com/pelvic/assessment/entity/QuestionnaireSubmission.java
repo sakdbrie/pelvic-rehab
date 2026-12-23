@@ -33,6 +33,10 @@ public class QuestionnaireSubmission {
     @TableField("总分")
     private BigDecimal totalScore;
 
+    /** 标准分（=总分×量表标准分系数，如 SAS/SDS） */
+    @TableField("标准分")
+    private BigDecimal standardScore;
+
     @TableField("维度得分快照")
     private String dimensionSnapshot;
 

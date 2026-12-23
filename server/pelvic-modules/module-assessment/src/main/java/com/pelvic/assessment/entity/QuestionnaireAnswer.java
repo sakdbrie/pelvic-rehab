@@ -23,6 +23,14 @@ public class QuestionnaireAnswer {
     @TableField("题目ID")
     private Long questionId;
 
+    /** 矩阵题行ID（FK questionnaire_question_row） */
+    @TableField("题目行ID")
+    private Long rowId;
+
+    /** 矩阵题列ID（FK questionnaire_question_col） */
+    @TableField("题目列ID")
+    private Long colId;
+
     @TableField("文本或数值答案")
     private String textValue;
 

@@ -5,7 +5,7 @@ import lombok.Data;
 import java.math.BigDecimal;
 import java.util.List;
 
-/** 患者端量表详情（含题目与选项，后端实现逻辑-小程序患者端.md 第 10 节） */
+/** 患者端量表详情（含题目与选项，后端实现逻辑-小程序患者端.md 第 10 节；矩阵题含行/列） */
 @Data
 public class ScaleDetailResponse {
 
@@ -17,14 +17,17 @@ public class ScaleDetailResponse {
     @Data
     public static class Question {
         private Long id;
+        /** 题号（沿用原表题号，如 ICIQ-SF 的 3~6） */
+        private String no;
         private String text;
+        /** 单选 / 多选 / 数值 / 文本 / 矩阵 */
+        private String type;
+        private Boolean required;
         private List<Option> options;
-
-        public Question(Long id, String text, List<Option> options) {
-            this.id = id;
-            this.text = text;
-            this.options = options;
-        }
+        /** 矩阵题行 */
+        private List<Row> rows;
+        /** 矩阵题列 */
+        private List<Col> cols;
     }
 
     @Data
@@ -32,11 +35,17 @@ public class ScaleDetailResponse {
         private Long id;
         private String text;
         private BigDecimal score;
+    }
 
-        public Option(Long id, String text, BigDecimal score) {
-            this.id = id;
-            this.text = text;
-            this.score = score;
-        }
+    @Data
+    public static class Row {
+        private Long id;
+        private String text;
+    }
+
+    @Data
+    public static class Col {
+        private Long id;
+        private String text;
     }
 }

@@ -8,6 +8,9 @@ Page({
     cap: '',
     lines: [] as { label: string; value: string }[],
     totalScore: '',
+    standardScore: '',
+    dimensions: [] as { name: string; score: number }[],
+    interpretation: '',
     modalVisible: false,
     loading: true,
   },
@@ -24,6 +27,12 @@ Page({
           cap: detail.cap,
           lines: detail.lines,
           totalScore: detail.totalScore != null ? `${detail.totalScore} 分` : '—',
+          standardScore: detail.standardScore != null ? `${detail.standardScore} 分` : '',
+          dimensions: (detail.dimensions || []).map((d) => ({
+            name: d.name,
+            score: Number(d.score.toFixed ? d.score.toFixed(2) : d.score),
+          })),
+          interpretation: detail.interpretation || '',
           loading: false,
         })
       })

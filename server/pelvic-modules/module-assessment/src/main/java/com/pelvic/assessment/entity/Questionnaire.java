@@ -6,6 +6,7 @@ import com.baomidou.mybatisplus.annotation.TableId;
 import com.baomidou.mybatisplus.annotation.TableName;
 import lombok.Data;
 
+import java.math.BigDecimal;
 import java.time.LocalDateTime;
 
 /** 量表（后端实现逻辑-小程序患者端.md 第 9~11 节 / 医生端第 5~6 节） */
@@ -27,6 +28,10 @@ public class Questionnaire {
 
     @TableField("计分说明")
     private String scoringNote;
+
+    /** 标准分系数（如 SAS/SDS ×1.25：标准分=总分×系数） */
+    @TableField("标准分系数")
+    private BigDecimal standardMultiplier;
 
     /** 草稿 / 已发布 / 停用 */
     @TableField("状态")

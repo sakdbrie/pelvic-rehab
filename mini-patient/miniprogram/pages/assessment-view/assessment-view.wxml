@@ -11,7 +11,12 @@
       <view class="v-line" wx:for="{{lines}}" wx:key="label">
         <text>{{item.label}}：{{item.value}}</text>
       </view>
+      <view class="v-dim" wx:for="{{dimensions}}" wx:key="name">
+        <text>{{item.name}}：{{item.score}} 分</text>
+      </view>
       <text class="v-score">总分：{{totalScore}}</text>
+      <text class="v-score" wx:if="{{standardScore}}">标准分：{{standardScore}}</text>
+      <view class="v-interp" wx:if="{{interpretation}}">{{interpretation}}</view>
     </view>
     <view class="btn2 btn-danger" bindtap="onShowDeleteConfirm">删 除</view>
   </view>
