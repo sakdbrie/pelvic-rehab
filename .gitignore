@@ -38,6 +38,8 @@ logs/
 .DS_Store
 Thumbs.db
 Desktop.ini
+# Office 临时锁文件（Excel/Word 打开时产生，如 ~$功能文档-表格版.xlsx）
+~$*
 # ===== 编译产物与本地配置 =====
 *.tsbuildinfo
 admin-web/src/**/*.js
@@ -49,3 +51,12 @@ rehab_test/reports/
 # ===== Docker 部署 =====
 deploy/.env
 **/project.private.config.json
+
+# ===== 多窗口协作文档与 AI 版功能表格（本地协作/临时文件，不入库） =====
+/docs/coordination/
+docs/功能文档-表格版-AI版.xlsx
+
+# ===== token 指标自动记录（个人工具） =====
+.claude/settings.local.json
+tools/token-metrics/turn_log.csv
+tools/token-metrics/since_date.txt
