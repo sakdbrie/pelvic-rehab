@@ -1,0 +1,31 @@
+/* 原型图：10 训练打卡（患者端） */
+.panel-col { display: flex; flex-direction: column; gap: 19rpx; }
+.plan-row { display: flex; gap: 19rpx; align-items: flex-start; }
+.plan-cats { width: 180rpx; flex-shrink: 0; display: flex; flex-direction: column; gap: 11rpx; }
+.cat { padding: 22rpx 15rpx; border-radius: 19rpx; font-size: 24rpx; text-align: center; background: #F3F4F6; color: #374151; }
+.cat.on { background: #1E9E8F; color: #fff; font-weight: 600; }
+.plan-list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 19rpx; }
+.tgrp { background: #fff; border: 1rpx solid #E5E7EB; border-radius: 15rpx; overflow: hidden; }
+.tgrp-hd { display: flex; align-items: center; justify-content: space-between; padding: 19rpx 22rpx; }
+.tgrp-tx { min-width: 0; }
+.tgrp-t { font-weight: 600; font-size: 24rpx; }
+.tgrp-s { font-size: 20rpx; color: #9CA3AF; margin-top: 4rpx; }
+.tgrp-ar { color: #9CA3AF; font-size: 30rpx; }
+.tgrp-bd { border-top: 1rpx solid #F3F4F6; padding: 8rpx 22rpx 19rpx; display: flex; flex-direction: column; gap: 8rpx; }
+.ti { display: flex; align-items: center; gap: 15rpx; padding: 15rpx 0; border-bottom: 1rpx solid #F3F4F6; }
+.ti:last-child { border-bottom: none; }
+.tx { flex: 1; min-width: 0; }
+.tx .n { font-weight: 600; font-size: 24rpx; }
+.tx .d { font-size: 20rpx; color: #9CA3AF; line-height: 1.5; }
+.ti .b { flex-shrink: 0; font-size: 20rpx; padding: 4rpx 11rpx; border-radius: 8rpx; background: #EAF6F4; color: #1E9E8F; }
+.stats { display: flex; background: #fff; border: 1rpx solid #E5E7EB; border-radius: 19rpx; }
+.stat { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6rpx; padding: 26rpx 0; }
+.stat .v { font-size: 41rpx; font-weight: 700; color: #1E9E8F; }
+.stat .k { font-size: 20rpx; color: #6B7280; }
+.cal-head { display: flex; justify-content: space-between; align-items: center; margin-bottom: 15rpx; }
+.cal-title { font-weight: 600; font-size: 24rpx; }
+.cal-nav { color: #6B7280; font-size: 30rpx; display: flex; gap: 11rpx; padding: 0 11rpx; }
+.row-ic { font-size: 37rpx; flex-shrink: 0; }
+.row-t { font-weight: 600; }
+.day-empty { display: flex; flex-direction: column; align-items: center; gap: 6rpx; font-size: 24rpx; color: #374151; padding: 45rpx 0; }
+.day-empty-s { font-size: 22rpx; color: #B6BCC6; }

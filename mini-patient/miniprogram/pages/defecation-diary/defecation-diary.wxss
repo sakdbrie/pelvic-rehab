@@ -1,0 +1,24 @@
+/* 原型图：04-2 数据日记页面（患者端，title=2 排便日记） */
+.col-gap { display: flex; flex-direction: column; gap: 19rpx; }
+.dt-row { display: flex; gap: 8rpx; align-items: center; }
+.dt-row .dd { flex: 1; min-width: 0; }
+.dt-row .dd:first-child { flex: 1.6; }
+.dt-unit { font-size: 20rpx; color: #6B7280; flex-shrink: 0; }
+/* 单选选项按钮（原型 .opts/.opt） */
+.opts { display: flex; gap: 15rpx; }
+.opts .opt {
+  flex: 1;
+  text-align: center;
+  padding: 15rpx 11rpx;
+  border: 1rpx solid #E5E7EB;
+  border-radius: 15rpx;
+  background: #fff;
+  color: #374151;
+  font-size: 24rpx;
+}
+.opts .opt.on {
+  border-color: #1E9E8F;
+  background: #F0FAF8;
+  color: #1E9E8F;
+  font-weight: 600;
+}

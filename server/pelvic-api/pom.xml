@@ -33,5 +33,25 @@
       <groupId>com.pelvic</groupId>
       <artifactId>module-report</artifactId>
     </dependency>
+    <dependency>
+      <groupId>com.pelvic</groupId>
+      <artifactId>module-diary</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.pelvic</groupId>
+      <artifactId>module-assessment</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.pelvic</groupId>
+      <artifactId>module-training</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.pelvic</groupId>
+      <artifactId>module-notify</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.pelvic</groupId>
+      <artifactId>module-appointment</artifactId>
+    </dependency>
   </dependencies>
 </project>

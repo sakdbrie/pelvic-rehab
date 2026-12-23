@@ -1,0 +1,13 @@
+/* 原型图：11 训练内容（患者端） */
+.pc-ic { width: 41rpx; height: 41rpx; }
+.p-meta { margin-top: -11rpx; padding: 0 4rpx; }
+.p-name { font-size: 28rpx; font-weight: 600; }
+.p-sub { font-size: 20rpx; color: #9CA3AF; margin-top: 4rpx; }
+.bar-in { height: 15rpx; background: #1E9E8F; border-radius: 8rpx; }
+.p-times { display: flex; justify-content: space-between; font-size: 20rpx; color: #9CA3AF; margin-top: -11rpx; padding: 0 4rpx; }
+.meta { display: flex; background: #fff; border: 1rpx solid #E5E7EB; border-radius: 19rpx; }
+.mi { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6rpx; padding: 22rpx 0; }
+.mi .v { font-size: 26rpx; font-weight: 600; }
+.mi .k { font-size: 20rpx; color: #9CA3AF; }
+.desc { font-size: 22rpx; color: #4B5563; line-height: 1.75; margin-top: 11rpx; }
+.note { font-size: 22rpx; color: #B45309; background: #FFF7ED; border: 1rpx dashed #FCD34D; border-radius: 15rpx; padding: 11rpx 15rpx; line-height: 1.6; }

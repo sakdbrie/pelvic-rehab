@@ -1,0 +1,123 @@
+<view class="page">
+  <view class="hd">
+    <view class="back" bindtap="onBack"><view class="svg-ic svg-back"></view></view>
+    <view class="t">{{data.title}}</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct te-ct">
+    <!-- 媒体播放器 -->
+    <view class="te-player">
+      <view class="te-cover">
+        <view class="te-btn" bindtap="onTogglePlay"><view class="te-btn-ic svg-ic {{playing ? 'svg-pause-white' : 'svg-play-white'}}"></view></view>
+        <view class="te-name">{{data.title}}</view>
+        <view class="te-sub">{{data.form}} · 跟练模式</view>
+        <view class="te-upload" wx:if="{{edit}}" bindtap="onReupload"><view class="te-upload-ic svg-ic svg-upload-tray"></view><text>重新上传视频</text></view>
+      </view>
+      <view class="te-bar"><view class="te-bar-in" style="width: {{progress}}%"></view></view>
+      <view class="te-times">
+        <text>{{curTime}}</text>
+        <text>{{totalTime}}</text>
+      </view>
+    </view>
+
+    <!-- 元信息（显示态） -->
+    <view class="te-meta" wx:if="{{!edit}}">
+      <view class="te-mi te-mi-big"><view class="v">{{data.moduleLabel}}</view><view class="k">所属模块</view></view>
+      <view class="te-mi"><view class="v">{{data.form}}</view><view class="k">训练形式</view></view>
+      <view class="te-mi"><view class="v">{{data.duration}}</view><view class="k">建议时长</view></view>
+    </view>
+
+    <!-- 元信息（编辑态） -->
+    <view class="card" wx:if="{{edit}}">
+      <view class="te-fields">
+        <view class="te-field">
+          <text class="te-lb">训练名称</text>
+          <input class="inp" value="{{data.title}}" bindinput="onTitleInput" placeholder="请输入训练名称" />
+        </view>
+        <view class="te-field">
+          <text class="te-lb">所属模块</text>
+          <view class="dd" bindtap="toggleModuleDd">
+            <view class="inp">
+              <text class="dd-val">{{data.moduleLabel}}</text>
+              <text class="arw">▾</text>
+            </view>
+            <view class="dd-menu" wx:if="{{moduleDdOpen}}">
+              <view
+                wx:for="{{moduleOptions}}"
+                wx:key="id"
+                class="dd-opt {{selectedCategoryId === item.id ? 'on' : ''}}"
+                bindtap="pickModule"
+                data-id="{{item.id}}"
+                data-label="{{item.label}}"
+              >{{item.label}}</view>
+            </view>
+          </view>
+        </view>
+        <view class="te-field">
+          <text class="te-lb">训练形式</text>
+          <view class="dd" bindtap="toggleFormDd">
+            <view class="inp">
+              <text class="dd-val">{{data.form}}</text>
+              <text class="arw">▾</text>
+            </view>
+            <view class="dd-menu" wx:if="{{formDdOpen}}">
+              <view
+                wx:for="{{formOptions}}"
+                wx:key="*this"
+                class="dd-opt {{data.form === item ? 'on' : ''}}"
+                bindtap="pickForm"
+                data-val="{{item}}"
+              >{{item}}</view>
+            </view>
+          </view>
+        </view>
+        <view class="te-field">
+          <text class="te-lb">建议时长（分:秒）</text>
+          <input class="inp" value="{{data.duration}}" bindinput="onDurationInput" placeholder="如 03:00" />
+        </view>
+      </view>
+    </view>
+
+    <!-- 训练说明 -->
+    <view class="card">
+      <view class="cap">训练说明</view>
+      <view class="te-desc" wx:if="{{!edit}}">{{data.desc}}</view>
+      <view class="te-field" wx:else>
+        <textarea class="txt te-textarea" value="{{descInput}}" bindinput="onDescInput" placeholder="请输入训练说明"></textarea>
+      </view>
+    </view>
+
+    <!-- 动作要领 -->
+    <view class="card">
+      <view class="cap">动作要领</view>
+      <view class="te-field" wx:else>
+        <textarea class="txt te-textarea" value="{{pointsInput}}" bindinput="onPointsInput" placeholder="每行一条动作要领，如：&#10;缓慢收紧盆底肌，保持 5 秒&#10;缓慢放松，同样保持 5 秒"></textarea>
+        <view class="te-hint">每行一条，保存后自动按行拆分</view>
+      </view>
+    </view>
+
+    <!-- 底部操作栏（显示态） -->
+    <view class="te-foot" wx:if="{{!edit}}">
+      <view class="te-fbtn danger" bindtap="openDelModal">删除</view>
+      <view class="te-fbtn main" bindtap="enterEdit">编辑</view>
+    </view>
+
+    <!-- 底部操作栏（编辑态） -->
+    <view class="te-foot" wx:else>
+      <view class="te-fbtn ghost" bindtap="cancelEdit">取消</view>
+      <view class="te-fbtn main" bindtap="saveEdit">保存</view>
+    </view>
+
+    <!-- 删除确认弹窗 -->
+    <view class="modal-bg" wx:if="{{delModalVisible}}" bindtap="closeDelModal">
+      <view class="modal" catchtap="noop">
+        <view class="mt">删除训练内容</view>
+        <view class="modal-desc">确认要删除「{{data.title}}」吗？删除后不可恢复。</view>
+        <view class="modal-btns">
+          <view class="btn2" bindtap="closeDelModal">取 消</view>
+          <view class="btn btn-danger" bindtap="confirmDel">删 除</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

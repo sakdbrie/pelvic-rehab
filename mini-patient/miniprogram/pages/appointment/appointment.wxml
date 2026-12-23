@@ -1,0 +1,107 @@
+<!-- 原型图：12 预约页面（患者端） -->
+<view class="page">
+  <view class="hd"><view class="ph"></view><view class="t">治疗预约</view><view class="ph"></view></view>
+
+  <view class="ct">
+    <view class="tabs">
+      <view class="tab {{tab === 'new' ? 'on' : ''}}" data-tab="new" bindtap="switchTab">预约项目</view>
+      <view class="tab {{tab === 'history' ? 'on' : ''}}" data-tab="history" bindtap="switchTab">我的预约</view>
+    </view>
+
+    <!-- 面板一：预约项目 -->
+    <view class="panel-col" wx:if="{{tab === 'new'}}">
+      <view class="fld"><label>预约项目</label></view>
+      <view class="plan-row">
+        <view class="plan-cats">
+          <view class="cat {{item.key === activeCat ? 'on' : ''}}" wx:for="{{cats}}" wx:key="key" data-key="{{item.key}}" bindtap="switchCat">{{item.name}}</view>
+        </view>
+        <view class="plan-list">
+          <view class="row" wx:for="{{currentRows}}" wx:key="id">
+            <view class="grow">
+              <view class="row-t">{{item.name}}</view>
+              <view class="s">{{item.s}}</view>
+            </view>
+            <view class="btn sm" data-id="{{item.id}}" data-name="{{item.name}}" data-sub="{{item.s}}" bindtap="onBookItem">预约</view>
+          </view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 面板二：我的预约 -->
+    <view class="panel-col" wx:else>
+      <view class="card">
+        <view class="cap" style="padding:0 0 15rpx">筛选</view>
+        <view class="filter-row">
+          <view class="filter-col">
+            <label>筛选时间</label>
+            <view class="dd">
+              <view class="inp" data-key="dateFilterOpen" bindtap="toggleDropdown">
+                <text>{{dateFilter}}</text>
+                <text class="arw">▾</text>
+              </view>
+              <view class="dd-menu" wx:if="{{dateFilterOpen}}">
+                <view class="dd-opt {{item === dateFilter ? 'on' : ''}}" wx:for="{{dateOptions}}" wx:key="*this" data-key="dateFilter" data-val="{{item}}" bindtap="pickFilter">{{item}}</view>
+              </view>
+            </view>
+          </view>
+          <view class="filter-col">
+            <label>筛选类型</label>
+            <view class="dd">
+              <view class="inp" data-key="typeFilterOpen" bindtap="toggleDropdown">
+                <text>{{typeFilter}}</text>
+                <text class="arw">▾</text>
+              </view>
+              <view class="dd-menu" wx:if="{{typeFilterOpen}}">
+                <view class="dd-opt {{item === typeFilter ? 'on' : ''}}" wx:for="{{typeOptions}}" wx:key="*this" data-key="typeFilter" data-val="{{item}}" bindtap="pickFilter">{{item}}</view>
+              </view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 预约记录列表（右滑露出取消按钮） -->
+      <view class="rows">
+        <view
+          class="swipe-wrap"
+          wx:for="{{apptFiltered}}"
+          wx:key="id"
+          data-id="{{item.id}}"
+          bindtouchstart="onTouchStart"
+          bindtouchend="onTouchEnd"
+        >
+          <view class="row swipe-row" style="transform: translateX({{item.offset}}rpx)">
+            <!-- 原型 12 页预约记录行图标：calendar（.row svg 20px≈38rpx，#1E9E8F） -->
+            <view class="row-ic svg-ic svg-calendar"></view>
+            <view class="grow" data-id="{{item.id}}" data-name="{{item.title}}" bindtap="onApptTap">
+              <view>{{item.title}}</view>
+              <view class="s">{{item.sub}}</view>
+            </view>
+            <view class="verify-btn {{item.status === '已核销' ? 'done' : ''}}" data-id="{{item.id}}" data-status="{{item.status}}" catchtap="onVerify">{{item.status === '已核销' ? '已核销' : '核销'}}</view>
+          </view>
+          <!-- 默认藏在行右侧之外，右滑（offset=-150）时随行位移露出 -->
+          <view
+            class="swipe-del"
+            wx:if="{{item.status === '待就诊'}}"
+            style="transform: translateX({{item.offset === -150 ? 0 : 150}}rpx)"
+            data-id="{{item.id}}"
+            bindtap="onCancelTap"
+          >取消</view>
+        </view>
+      </view>
+
+      <view wx:if="{{apptEmpty}}" class="empty-tip">当前筛选条件下暂无记录</view>
+    </view>
+  </view>
+  <tab-bar active="appointment" />
+
+  <!-- 取消预约确认弹窗 -->
+  <view class="modal-bg" wx:if="{{cancelModal}}">
+    <view class="modal">
+      <view class="mt">是否确认取消预约</view>
+      <view class="modal-btns">
+        <view class="btn2" bindtap="onCancelNo">否</view>
+        <view class="btn" bindtap="onCancelYes">是</view>
+      </view>
+    </view>
+  </view>
+</view>

@@ -19,6 +19,11 @@ public interface AccountMapper extends BaseMapper<Account> {
     @Update("UPDATE account SET 最后登录时间 = NOW() WHERE 账号ID = #{accountId}")
     int updateLastLoginTime(Long accountId);
 
+    /** 换绑改号：更新手机号密文/HMAC（并发由唯一索引 uk_account_phone_hmac 兜底） */
+    @Update("UPDATE account SET 手机号密文 = #{phoneCipher}, 手机号HMAC = #{phoneHmac}, 更新时间 = NOW() "
+            + "WHERE 账号ID = #{accountId}")
+    int updatePhone(Long accountId, String phoneCipher, String phoneHmac);
+
     /** 医生/患者业务身份（登录响应 user.userId 用） */
     @Select("SELECT 医生ID FROM doctor WHERE 账号ID = #{accountId} LIMIT 1")
     Long selectDoctorId(Long accountId);
@@ -45,4 +50,14 @@ public interface AccountMapper extends BaseMapper<Account> {
     /** 初次短信登录：授予默认医生角色（角色ID=2 见种子数据） */
     @Insert("INSERT INTO sys_user_role (账号ID, 角色ID, 授权时间) VALUES (#{accountId}, 2, NOW())")
     int grantDefaultDoctorRole(Long accountId);
+
+    /** 小程序注册新患者：授予默认患者角色（角色ID=3 见种子数据） */
+    @Insert("INSERT INTO sys_user_role (账号ID, 角色ID, 授权时间) VALUES (#{accountId}, 3, NOW())")
+    int grantDefaultPatientRole(Long accountId);
+
+    /** 医生信息校验（功能文档 21）：姓名 + 科室名称 + 医生编号 → 账号ID（仅审核通过的医生） */
+    @Select("SELECT d.账号ID FROM doctor d JOIN department dep ON dep.科室ID = d.科室ID "
+            + "WHERE d.姓名 = #{name} AND dep.科室名称 = #{department} AND d.编号 = #{doctorNo} "
+            + "AND d.审核状态 = '审核通过' LIMIT 1")
+    Long selectDoctorAccountIdByInfo(String name, String department, Long doctorNo);
 }

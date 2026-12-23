@@ -1,0 +1,34 @@
+<!-- 原型图：09 量表查看页面（患者端） -->
+<view class="page">
+  <view class="hd">
+    <view class="back" bindtap="onBack"><view class="svg-ic svg-back"></view></view>
+    <view class="t">量表查看</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct">
+    <view class="cap">{{cap}}</view>
+    <view class="card">
+      <view class="v-line" wx:for="{{lines}}" wx:key="label">
+        <text>{{item.label}}：{{item.value}}</text>
+      </view>
+      <view class="v-dim" wx:for="{{dimensions}}" wx:key="name">
+        <text>{{item.name}}：{{item.score}} 分</text>
+      </view>
+      <text class="v-score">总分：{{totalScore}}</text>
+      <text class="v-score" wx:if="{{standardScore}}">标准分：{{standardScore}}</text>
+      <view class="v-interp" wx:if="{{interpretation}}">{{interpretation}}</view>
+    </view>
+    <view class="btn2 btn-danger" bindtap="onShowDeleteConfirm">删 除</view>
+  </view>
+
+  <!-- 删除确认弹窗 -->
+  <view class="modal-bg" wx:if="{{modalVisible}}">
+    <view class="modal">
+      <view class="mt">是否确认删除该量表记录？</view>
+      <view class="modal-btns">
+        <view class="btn2" bindtap="onCancelDelete">否</view>
+        <view class="btn" bindtap="onConfirmDelete">是</view>
+      </view>
+    </view>
+  </view>
+</view>

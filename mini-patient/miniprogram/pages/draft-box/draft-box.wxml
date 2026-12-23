@@ -1,0 +1,22 @@
+<!-- 原型图：20 草稿箱（患者端） -->
+<view class="page">
+  <view class="hd">
+    <view class="back" bindtap="onBack"><view class="svg-ic svg-back"></view></view>
+    <view class="t">草稿箱</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct">
+    <view class="rows">
+      <view class="row" wx:for="{{drafts}}" wx:key="id">
+        <!-- 原型 20 页草稿行图标：doc（.row svg 20px≈38rpx，#1E9E8F） -->
+        <view class="row-ic svg-ic svg-doc"></view>
+        <view class="grow">
+          <view class="row-t">{{item.title}}</view>
+          <view class="s">{{item.sub}}</view>
+        </view>
+        <view class="btn sm" data-scaleid="{{item.scaleId}}" data-id="{{item.id}}" bindtap="onContinue">继续填写</view>
+      </view>
+    </view>
+  </view>
+  <tab-bar active="assessment" />
+</view>

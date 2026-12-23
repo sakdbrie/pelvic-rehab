@@ -12,7 +12,8 @@
 --   6. 外键按 ER 图 <<FK>> 标记建立；auth_sms_code 按设计不设账号外键
 --   7. ER 未标注 <<NULL>> 的字段默认 NOT NULL；
 --      个别业务渐进填写或创建时无法提供的字段（昵称、住院号、备注、健康档案
---      多数字段、量表得分等）允许 NULL，已在各表列上标注
+--      多数字段、量表得分、账号手机号（微信自动注册账号无手机号）等）允许 NULL，
+--      已在各表列上标注
 -- 生成日期：2026-12-01
 -- =====================================================================
 
@@ -31,8 +32,8 @@ USE `pelvic_rehab`;
 
 CREATE TABLE IF NOT EXISTS `account` (
   `账号ID`       BIGINT       NOT NULL AUTO_INCREMENT COMMENT '账号ID（PK）',
-  `手机号密文`    VARCHAR(255) NOT NULL COMMENT '手机号加密存储（唯一登录身份）',
-  `手机号HMAC`   VARCHAR(128) NOT NULL COMMENT '手机号HMAC（查询/比对，不存明文）',
+  `手机号密文`    VARCHAR(255) DEFAULT NULL COMMENT '手机号加密存储（微信自动注册账号可为 NULL）',
+  `手机号HMAC`   VARCHAR(128) DEFAULT NULL COMMENT '手机号HMAC（查询/比对，微信自动注册账号可为 NULL）',
   `账号编号`     VARCHAR(64)  NOT NULL COMMENT '账号编号（UK）',
   `昵称`        VARCHAR(64)  DEFAULT NULL COMMENT '昵称',
   `账号状态`     ENUM('PENDING','NORMAL','DISABLED','CANCELLED') NOT NULL DEFAULT 'NORMAL' COMMENT '账号状态',
@@ -42,6 +43,7 @@ CREATE TABLE IF NOT EXISTS `account` (
   `更新时间`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`账号ID`),
   UNIQUE KEY `uk_account_no` (`账号编号`),
+  UNIQUE KEY `uk_account_phone_hmac` (`手机号HMAC`),
   KEY `idx_account_phone_hmac` (`手机号HMAC`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='统一账号主体';
 
@@ -741,6 +743,7 @@ CREATE TABLE IF NOT EXISTS `questionnaire` (
   `量表名称`     VARCHAR(150) NOT NULL COMMENT '量表名称',
   `量表说明`     TEXT         DEFAULT NULL COMMENT '量表说明',
   `计分说明`     TEXT         DEFAULT NULL COMMENT '计分说明',
+  `标准分系数`   DECIMAL(8,2) DEFAULT NULL COMMENT '标准分系数（如 SAS/SDS ×1.25：标准分=总分×系数）',
   `状态`        ENUM('草稿','已发布','停用') NOT NULL DEFAULT '草稿' COMMENT '状态',
   `发布时间`     DATETIME     DEFAULT NULL COMMENT '发布时间',
   `创建人账号ID` BIGINT       NOT NULL COMMENT '创建人账号ID（FK）',
@@ -752,21 +755,39 @@ CREATE TABLE IF NOT EXISTS `questionnaire` (
   CONSTRAINT `fk_questionnaire_creator` FOREIGN KEY (`创建人账号ID`) REFERENCES `account` (`账号ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表';
 
+CREATE TABLE IF NOT EXISTS `questionnaire_dimension` (
+  `维度ID`      BIGINT       NOT NULL AUTO_INCREMENT COMMENT '维度ID（PK）',
+  `量表ID`      BIGINT       NOT NULL COMMENT '量表ID（FK）',
+  `维度名称`    VARCHAR(100) NOT NULL COMMENT '维度名称（如 FSFI 性欲、PFDI-20 各栏目、PSQI 各成分）',
+  `计分方式`    ENUM('求和','求和×系数','平均×25','自定义','不计分') NOT NULL DEFAULT '求和' COMMENT '计分方式（自定义=代码内计分，如 PSQI）',
+  `维度系数`    DECIMAL(8,4) DEFAULT NULL COMMENT '维度系数（计分方式=求和×系数时用，如 FSFI 0.3/0.4/0.6）',
+  `是否计入总分` TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '是否计入总分（1=计入；IPSS 生活质量题=0）',
+  `排序号`      SMALLINT     NOT NULL DEFAULT 0 COMMENT '排序号',
+  `创建时间`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `更新时间`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`维度ID`),
+  KEY `idx_dimension_scale` (`量表ID`),
+  CONSTRAINT `fk_dimension_scale` FOREIGN KEY (`量表ID`) REFERENCES `questionnaire` (`量表ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表计分维度';
+
 CREATE TABLE IF NOT EXISTS `questionnaire_question` (
   `题目ID`      BIGINT       NOT NULL AUTO_INCREMENT COMMENT '题目ID（PK）',
   `量表ID`      BIGINT       NOT NULL COMMENT '量表ID（FK）',
   `题号`        VARCHAR(20)  NOT NULL COMMENT '题号',
   `题目内容`    TEXT         NOT NULL COMMENT '题目内容',
-  `题型`        ENUM('单选','多选','数值','文本') NOT NULL COMMENT '题型',
+  `题型`        ENUM('单选','多选','数值','文本','矩阵') NOT NULL COMMENT '题型（矩阵=行×列网格题，如 PFIQ-7/PSQI 条目5）',
   `是否必答`    TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '是否必答（1=是）',
   `是否反向计分` TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '是否反向计分（1=是）',
+  `维度ID`      BIGINT       DEFAULT NULL COMMENT '维度ID（FK，计分归属；矩阵列另有列维度ID）',
   `排序号`      SMALLINT     NOT NULL DEFAULT 0 COMMENT '排序号',
   `逻辑删除`    TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '逻辑删除（1=已删除）',
   `创建时间`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `更新时间`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`题目ID`),
   KEY `idx_question_questionnaire` (`量表ID`),
-  CONSTRAINT `fk_question_questionnaire` FOREIGN KEY (`量表ID`) REFERENCES `questionnaire` (`量表ID`)
+  KEY `idx_question_dimension` (`维度ID`),
+  CONSTRAINT `fk_question_questionnaire` FOREIGN KEY (`量表ID`) REFERENCES `questionnaire` (`量表ID`),
+  CONSTRAINT `fk_question_dimension` FOREIGN KEY (`维度ID`) REFERENCES `questionnaire_dimension` (`维度ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表题目';
 
 CREATE TABLE IF NOT EXISTS `scale_option_dict` (
@@ -808,6 +829,51 @@ CREATE TABLE IF NOT EXISTS `questionnaire_option` (
   CONSTRAINT `fk_option_dict` FOREIGN KEY (`字典组合ID`) REFERENCES `scale_option_dict` (`组合ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表题目私有选项';
 
+CREATE TABLE IF NOT EXISTS `questionnaire_question_row` (
+  `题目行ID`  BIGINT       NOT NULL AUTO_INCREMENT COMMENT '题目行ID（PK）',
+  `题目ID`    BIGINT       NOT NULL COMMENT '题目ID（FK，矩阵题）',
+  `行文字`    VARCHAR(255) NOT NULL COMMENT '行文字（如 PFIQ-7 的 7 项活动、PSQI 条目5 的 a~j 子条目）',
+  `排序号`    SMALLINT     NOT NULL DEFAULT 0 COMMENT '排序号',
+  `逻辑删除`  TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '逻辑删除（1=已删除）',
+  `创建时间`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `更新时间`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`题目行ID`),
+  KEY `idx_row_question` (`题目ID`),
+  CONSTRAINT `fk_row_question` FOREIGN KEY (`题目ID`) REFERENCES `questionnaire_question` (`题目ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表矩阵题行';
+
+CREATE TABLE IF NOT EXISTS `questionnaire_question_col` (
+  `题目列ID`  BIGINT       NOT NULL AUTO_INCREMENT COMMENT '题目列ID（PK）',
+  `题目ID`    BIGINT       NOT NULL COMMENT '题目ID（FK，矩阵题）',
+  `列文字`    VARCHAR(255) NOT NULL COMMENT '列文字（如 PFIQ-7 的膀胱/肠道/阴道三个部位）',
+  `维度ID`    BIGINT       DEFAULT NULL COMMENT '维度ID（FK，列计分归属：PFIQ-7 三个部位各一维度）',
+  `排序号`    SMALLINT     NOT NULL DEFAULT 0 COMMENT '排序号',
+  `逻辑删除`  TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '逻辑删除（1=已删除）',
+  `创建时间`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `更新时间`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`题目列ID`),
+  KEY `idx_col_question` (`题目ID`),
+  KEY `idx_col_dimension` (`维度ID`),
+  CONSTRAINT `fk_col_question` FOREIGN KEY (`题目ID`) REFERENCES `questionnaire_question` (`题目ID`),
+  CONSTRAINT `fk_col_dimension` FOREIGN KEY (`维度ID`) REFERENCES `questionnaire_dimension` (`维度ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表矩阵题列';
+
+CREATE TABLE IF NOT EXISTS `questionnaire_interpretation` (
+  `解读ID`    BIGINT        NOT NULL AUTO_INCREMENT COMMENT '解读ID（PK）',
+  `量表ID`    BIGINT        NOT NULL COMMENT '量表ID（FK）',
+  `适用分值`  ENUM('总分','标准分','维度') NOT NULL DEFAULT '总分' COMMENT '适用分值（维度=按维度ID匹配维度得分）',
+  `维度ID`    BIGINT        DEFAULT NULL COMMENT '维度ID（FK，适用分值=维度时用）',
+  `分值下限`  DECIMAL(8,2)  NOT NULL COMMENT '分值下限（含）',
+  `分值上限`  DECIMAL(8,2)  NOT NULL COMMENT '分值上限（含）',
+  `结论文案`  VARCHAR(500)  NOT NULL COMMENT '结论文案（如 0-4分 无抑郁）',
+  `排序号`    SMALLINT      NOT NULL DEFAULT 0 COMMENT '排序号',
+  `创建时间`  DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  PRIMARY KEY (`解读ID`),
+  KEY `idx_interpretation_scale` (`量表ID`),
+  CONSTRAINT `fk_interpretation_scale` FOREIGN KEY (`量表ID`) REFERENCES `questionnaire` (`量表ID`),
+  CONSTRAINT `fk_interpretation_dimension` FOREIGN KEY (`维度ID`) REFERENCES `questionnaire_dimension` (`维度ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表结果解读（分数段）';
+
 CREATE TABLE IF NOT EXISTS `questionnaire_submission` (
   `填写记录ID`    BIGINT       NOT NULL AUTO_INCREMENT COMMENT '填写记录ID（PK）',
   `患者ID`       BIGINT       NOT NULL COMMENT '患者ID（FK）',
@@ -815,6 +881,7 @@ CREATE TABLE IF NOT EXISTS `questionnaire_submission` (
   `填写时间`     DATETIME     NOT NULL COMMENT '填写时间',
   `填写状态`     ENUM('未完成','已提交') NOT NULL DEFAULT '未完成' COMMENT '填写状态',
   `总分`        DECIMAL(8,2) DEFAULT NULL COMMENT '总分',
+  `标准分`      DECIMAL(8,2) DEFAULT NULL COMMENT '标准分（=总分×量表标准分系数，如 SAS/SDS）',
   `维度得分快照`  JSON         DEFAULT NULL COMMENT '维度得分快照',
   `评估结果`     TEXT         DEFAULT NULL COMMENT '评估结果',
   `提交时间`     DATETIME     DEFAULT NULL COMMENT '提交时间',
@@ -835,6 +902,8 @@ CREATE TABLE IF NOT EXISTS `questionnaire_answer` (
   `答案ID`       BIGINT       NOT NULL AUTO_INCREMENT COMMENT '答案ID（PK）',
   `填写记录ID`   BIGINT       NOT NULL COMMENT '填写记录ID（FK）',
   `题目ID`       BIGINT       NOT NULL COMMENT '题目ID（FK）',
+  `题目行ID`     BIGINT       DEFAULT NULL COMMENT '题目行ID（FK，矩阵题行）',
+  `题目列ID`     BIGINT       DEFAULT NULL COMMENT '题目列ID（FK，矩阵题列）',
   `文本或数值答案` TEXT         DEFAULT NULL COMMENT '文本或数值答案',
   `得分`        DECIMAL(8,2) DEFAULT NULL COMMENT '得分',
   `创建时间`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
@@ -842,7 +911,9 @@ CREATE TABLE IF NOT EXISTS `questionnaire_answer` (
   KEY `idx_answer_submission` (`填写记录ID`),
   KEY `idx_answer_question` (`题目ID`),
   CONSTRAINT `fk_answer_submission` FOREIGN KEY (`填写记录ID`) REFERENCES `questionnaire_submission` (`填写记录ID`),
-  CONSTRAINT `fk_answer_question` FOREIGN KEY (`题目ID`) REFERENCES `questionnaire_question` (`题目ID`)
+  CONSTRAINT `fk_answer_question` FOREIGN KEY (`题目ID`) REFERENCES `questionnaire_question` (`题目ID`),
+  CONSTRAINT `fk_answer_row` FOREIGN KEY (`题目行ID`) REFERENCES `questionnaire_question_row` (`题目行ID`),
+  CONSTRAINT `fk_answer_col` FOREIGN KEY (`题目列ID`) REFERENCES `questionnaire_question_col` (`题目列ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表答案';
 
 CREATE TABLE IF NOT EXISTS `answer_option` (
@@ -936,17 +1007,31 @@ CREATE TABLE IF NOT EXISTS `clinic_location` (
   UNIQUE KEY `uk_clinic_name` (`院区名称`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='院区';
 
+CREATE TABLE IF NOT EXISTS `treatment_item_category` (
+  `分类ID`   BIGINT       NOT NULL AUTO_INCREMENT COMMENT '分类ID（PK）',
+  `分类名称` VARCHAR(100) NOT NULL COMMENT '分类名称（UK）',
+  `排序号`   SMALLINT     NOT NULL DEFAULT 0 COMMENT '排序号',
+  `是否启用` TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '是否启用（1=启用）',
+  `创建时间` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
+  `更新时间` DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  PRIMARY KEY (`分类ID`),
+  UNIQUE KEY `uk_item_category_name` (`分类名称`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='治疗项目分类';
+
 CREATE TABLE IF NOT EXISTS `treatment_item` (
   `项目ID`          BIGINT       NOT NULL AUTO_INCREMENT COMMENT '项目ID（PK）',
+  `分类ID`          BIGINT       DEFAULT NULL COMMENT '分类ID（FK，treatment_item_category；可空兼容旧数据）',
   `项目名称`        VARCHAR(150) NOT NULL COMMENT '项目名称',
-  `项目分类`        VARCHAR(50)  DEFAULT NULL COMMENT '项目分类',
+  `项目分类`        VARCHAR(50)  DEFAULT NULL COMMENT '项目分类（冗余展示列，随分类ID维护）',
   `项目说明及适应症` TEXT         DEFAULT NULL COMMENT '项目说明及适应症',
   `治疗时长分钟`    SMALLINT     NOT NULL COMMENT '治疗时长分钟',
   `预约方式`        ENUM('单独预约','可并行') NOT NULL DEFAULT '单独预约' COMMENT '预约方式',
   `同时预约人数上限` SMALLINT     NOT NULL DEFAULT 1 COMMENT '同时预约人数上限',
   `是否启用`        TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '是否启用（1=启用）',
   `更新时间`        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (`项目ID`)
+  PRIMARY KEY (`项目ID`),
+  KEY `idx_item_category` (`分类ID`),
+  CONSTRAINT `fk_item_category` FOREIGN KEY (`分类ID`) REFERENCES `treatment_item_category` (`分类ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='治疗项目';
 
 CREATE TABLE IF NOT EXISTS `schedule_exception` (
@@ -1013,15 +1098,83 @@ CREATE TABLE IF NOT EXISTS `notification` (
   CONSTRAINT `fk_notification_alert` FOREIGN KEY (`预警ID`) REFERENCES `alert` (`预警ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统通知';
 
+CREATE TABLE IF NOT EXISTS `sys_error_log` (
+  `错误日志ID`  BIGINT       NOT NULL AUTO_INCREMENT COMMENT '错误日志ID（PK）',
+  `操作账号ID`  BIGINT       DEFAULT NULL COMMENT '操作账号ID（FK，未登录错误为空）',
+  `请求方法`    VARCHAR(10)  DEFAULT NULL COMMENT '请求方法',
+  `请求地址`    VARCHAR(255) DEFAULT NULL COMMENT '请求地址',
+  `请求参数`    TEXT         DEFAULT NULL COMMENT '请求参数（查询串+请求体，截断存储）',
+  `客户端类型`  ENUM('WEB','MINI_PROGRAM') DEFAULT NULL COMMENT '客户端类型',
+  `异常类型`    VARCHAR(255) DEFAULT NULL COMMENT '异常类名',
+  `错误消息`    VARCHAR(500) DEFAULT NULL COMMENT '错误消息',
+  `堆栈摘要`    TEXT         DEFAULT NULL COMMENT '堆栈摘要（前 2000 字符）',
+  `IP地址`     VARCHAR(45)  DEFAULT NULL COMMENT 'IP地址',
+  `错误时间`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '错误时间',
+  PRIMARY KEY (`错误日志ID`),
+  KEY `idx_errorlog_time` (`错误时间`),
+  CONSTRAINT `fk_errorlog_account` FOREIGN KEY (`操作账号ID`) REFERENCES `account` (`账号ID`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='系统错误日志（500 异常自动落库，响应返回错误编号供用户报障）';
+
 -- =====================================================================
 -- 附录：补充说明
 -- 1. 外键列已由 InnoDB 自动建索引（如需命名可控可改为显式 KEY）。
--- 2. 手机号唯一性：如业务要求"一个手机号只能注册一个账号"，可执行：
---    ALTER TABLE `account` ADD UNIQUE KEY `uk_account_phone_hmac` (`手机号HMAC`);
+-- 2. 手机号唯一性（一人一号，M002 起）：account 已建唯一索引
+--    uk_account_phone_hmac(手机号HMAC)，一个手机号只能绑定一个账号；
+--    保留非唯一 idx_account_phone_hmac 供按手机号查询。手机号列允许 NULL，
+--    MySQL 唯一索引允许多个 NULL（微信自动注册账号不冲突）。
 -- 3. 逻辑删除约定：是否删除/逻辑删除=1 表示已删除，业务查询需过滤。
 -- 4. 并发预约防超额：预约写入需在事务内原子更新 appointment_slot.已预约人数
 --    （UPDATE ... WHERE 已预约人数 < 可预约人数），或对时段行加锁。
 -- 5. 升级已有数据库：本脚本全部使用 CREATE TABLE IF NOT EXISTS，重跑不会给
 --    已存在的表增删列；ER 变更后请先备份（mysqldump）再 DROP DATABASE
 --    `pelvic_rehab`，然后按 建表 → 种子 → 管理员账号 顺序重跑本目录三个脚本。
+--    自 M001 起，列级小变更优先执行下方「迁移脚本」节，无需整库重建。
 -- =====================================================================
+
+-- =====================================================================
+-- 迁移脚本（按序编号，每个迁移均可重复执行；执行前先备份：
+--   mysqldump --databases pelvic_rehab > backup_迁移编号_日期.sql）
+-- 新库初始化无需执行本节（上方建表语句已含最新列定义）。
+-- =====================================================================
+
+-- M001（2026-12-17）账号表手机号列可空 + 清理患者账号历史错误微信绑定
+-- 背景：患者端微信登录改为"按微信身份自动注册账号"，微信账号无手机号
+--      （PLAN 2026-12-17 登录/注册页改造，TASK_BOARD #4）。
+-- 1) account.手机号密文 / 手机号HMAC 由 NOT NULL 改为 NULL：
+ALTER TABLE `account`
+  MODIFY COLUMN `手机号密文`  VARCHAR(255) DEFAULT NULL COMMENT '手机号加密存储（微信自动注册账号可为 NULL）',
+  MODIFY COLUMN `手机号HMAC` VARCHAR(128) DEFAULT NULL COMMENT '手机号HMAC（查询/比对，微信自动注册账号可为 NULL）';
+
+-- 2) 清理患者账号上的历史 WECHAT_OPENID 有效绑定（旧 bind-phone 流程产生，
+--    会把用户微信误导向测试账号如王丽）。只处理 patient 档案关联的账号，
+--    不动医生账号绑定。先执行下方 SELECT 确认，再执行 UPDATE：
+-- SELECT ai.身份绑定ID, ai.账号ID, a.账号编号, a.昵称, p.姓名, ai.小程序AppID, ai.绑定状态
+-- FROM account_identity ai
+-- JOIN account a ON a.账号ID = ai.账号ID
+-- JOIN patient p ON p.账号ID = a.账号ID
+-- WHERE ai.身份类型 = 'WECHAT_OPENID' AND ai.绑定状态 = '有效';
+UPDATE account_identity ai
+JOIN account a ON a.账号ID = ai.账号ID
+JOIN patient p ON p.账号ID = a.账号ID
+SET ai.绑定状态 = '已解绑', ai.更新时间 = NOW()
+WHERE ai.身份类型 = 'WECHAT_OPENID' AND ai.绑定状态 = '有效';
+
+-- M002（2026-12-20）account.手机号HMAC 加唯一索引 uk_account_phone_hmac（一人一号）
+-- 背景：账号体系统一·一人一号设计（PLAN 本轮立项设计 2026-12-20，TASK_BOARD #19），
+--       一个手机号只允许绑定一个账号；微信自动注册的临时账号手机号HMAC 为 NULL，
+--       MySQL 唯一索引允许多个 NULL，互不冲突。
+-- 0) 执行前先查重（预期为空；非空说明存在同号多账号，先报告 PM 处理）：
+-- SELECT 手机号HMAC, COUNT(*)
+-- FROM account WHERE 手机号HMAC IS NOT NULL
+-- GROUP BY 手机号HMAC HAVING COUNT(*) > 1;
+-- 1) 加索引（information_schema 判断，可重复执行；已存在则跳过）：
+SET @m002_exists := (
+  SELECT COUNT(*) FROM information_schema.STATISTICS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'account'
+    AND INDEX_NAME = 'uk_account_phone_hmac');
+SET @m002_ddl := IF(@m002_exists = 0,
+  'ALTER TABLE `account` ADD UNIQUE KEY `uk_account_phone_hmac` (`手机号HMAC`)',
+  'SELECT ''M002 已执行：uk_account_phone_hmac 已存在，跳过''');
+PREPARE m002_stmt FROM @m002_ddl;
+EXECUTE m002_stmt;
+DEALLOCATE PREPARE m002_stmt;

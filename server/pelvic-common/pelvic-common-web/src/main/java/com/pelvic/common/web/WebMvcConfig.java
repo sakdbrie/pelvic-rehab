@@ -16,8 +16,10 @@ public class WebMvcConfig implements WebMvcConfigurer {
 
     @Override
     public void addInterceptors(InterceptorRegistry registry) {
-        // context-path=/api，拦截器匹配的是应用内路径（/admin/v1/**）
-        registry.addInterceptor(authInterceptor).addPathPatterns("/admin/v1/**");
+        // context-path=/api，拦截器匹配的是应用内路径；
+        // 覆盖网页后台 + 患者端小程序 + 医生端小程序（开发方案 3.6 接口规范）
+        registry.addInterceptor(authInterceptor)
+                .addPathPatterns("/admin/v1/**", "/patient/v1/**", "/doctor/v1/**");
     }
 
     @Override

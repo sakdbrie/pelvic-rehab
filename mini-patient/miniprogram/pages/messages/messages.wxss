@@ -1,0 +1,4 @@
+/* 原型图：15 消息提醒页面（患者端） */
+.row-t { font-weight: 600; }
+.row-ic { width: 38rpx; height: 38rpx; flex-shrink: 0; }
+.msg-content { line-height: 1.5; }

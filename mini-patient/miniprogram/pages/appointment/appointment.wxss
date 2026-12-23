@@ -1,0 +1,46 @@
+/* 原型图：12 预约页面（患者端） */
+.panel-col { display: flex; flex-direction: column; gap: 19rpx; }
+.plan-row { display: flex; gap: 19rpx; align-items: flex-start; }
+.plan-cats { width: 180rpx; flex-shrink: 0; display: flex; flex-direction: column; gap: 11rpx; }
+.cat { padding: 22rpx 15rpx; border-radius: 19rpx; font-size: 24rpx; text-align: center; background: #F3F4F6; color: #374151; }
+.cat.on { background: #1E9E8F; color: #fff; font-weight: 600; }
+.plan-list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 19rpx; }
+.filter-row { display: flex; gap: 15rpx; }
+.filter-col { flex: 1; min-width: 0; }
+.filter-col label { display: block; font-size: 22rpx; color: #6B7280; margin-bottom: 9rpx; }
+.row-t { font-weight: 600; }
+.row-ic { width: 38rpx; height: 38rpx; flex-shrink: 0; }
+.verify-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9rpx 22rpx;
+  font-size: 22rpx;
+  font-weight: 600;
+  line-height: 1.2;
+  color: #fff;
+  background: #1E9E8F;
+  border-radius: 15rpx;
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+.verify-btn.done { background: #E5E7EB; color: #6B7280; }
+.swipe-wrap { position: relative; border-radius: 19rpx; overflow: hidden; }
+.swipe-row { transition: transform 0.2s; }
+.swipe-del {
+  position: absolute;
+  right: 0;
+  top: 0;
+  bottom: 0;
+  width: 150rpx;
+  background: #DC2626;
+  color: #fff;
+  display: flex;
+  transition: transform 0.2s;
+  align-items: center;
+  justify-content: center;
+  font-size: 24rpx;
+}
+.empty-tip { text-align: center; font-size: 24rpx; color: #9CA3AF; padding: 56rpx 0; }
+.modal-btns { display: flex; gap: 15rpx; width: 100%; }
+.modal-btns .btn2, .modal-btns .btn { flex: 1; }

@@ -1,0 +1,69 @@
+<view class="page">
+  <view class="hd">
+    <view class="back" bindtap="onBack"><view class="svg-ic svg-back"></view></view>
+    <view class="t">训练内容管理</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct tm-ct">
+    <view class="tabs">
+      <view class="tab {{tab === 'sport' ? 'on' : ''}}" bindtap="switchTab" data-key="sport">运动训练</view>
+      <view class="tab {{tab === 'pelvic' ? 'on' : ''}}" bindtap="switchTab" data-key="pelvic">盆底康复</view>
+    </view>
+    <view class="tm-cols">
+      <view class="tm-cats">
+        <view
+          wx:for="{{cats}}"
+          wx:key="id"
+          class="tm-cat {{sel[tab] === item.id ? 'on' : ''}}"
+          bindtap="switchCat"
+          data-id="{{item.id}}"
+        >{{item.name}}</view>
+        <view class="tm-cat add" bindtap="openAddModal">+ 新增</view>
+      </view>
+      <view class="tm-panel">
+        <block wx:if="{{cur.items.length === 0}}">
+          <view class="tm-empty">分类「{{cur.name}}」下暂无内容</view>
+        </block>
+        <block wx:else>
+          <view class="row" wx:for="{{cur.items}}" wx:key="id">
+            <view class="grow">
+              <view class="tm-item-name">{{item.name}}</view>
+              <view class="s">{{item.sub}}</view>
+            </view>
+            <view class="btn sm" bindtap="goEdit" data-id="{{item.id}}">编辑</view>
+          </view>
+        </block>
+        <view class="tm-actions">
+          <view class="btn2" bindtap="openDelModal">删 除</view>
+          <view class="btn" bindtap="goUpload">上 传</view>
+        </view>
+      </view>
+    </view>
+    <view class="todo">【待确认】上传素材的格式与时长限制。</view>
+
+    <!-- 新增分类弹窗 -->
+    <view class="modal-bg" wx:if="{{addModalVisible}}" bindtap="closeAddModalByMask">
+      <view class="modal" catchtap="noop">
+        <view class="mt">新增分类</view>
+        <view class="modal-desc">请输入新分类的名称</view>
+        <input class="inp" placeholder="如：腹直肌分离" maxlength="20" value="{{newCatName}}" bindinput="onNewCatInput" />
+        <view class="modal-btns">
+          <view class="btn2" bindtap="closeAddModal">取 消</view>
+          <view class="btn" bindtap="confirmAddModal">确 定</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 删除分类确认弹窗 -->
+    <view class="modal-bg" wx:if="{{delModalVisible}}" bindtap="closeDelModal">
+      <view class="modal" catchtap="noop">
+        <view class="mt">删除分类</view>
+        <view class="modal-desc">确认要删除分类「{{cur.name}}」吗？删除后该分类下的内容也会一并移除。</view>
+        <view class="modal-btns">
+          <view class="btn2" bindtap="closeDelModal">取 消</view>
+          <view class="btn btn-danger" bindtap="confirmDelModal">删 除</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

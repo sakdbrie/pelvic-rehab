@@ -1,0 +1,138 @@
+<!-- 原型图：08 量表填写页面（患者端，示例：GAD-7） -->
+<view class="page">
+  <view class="hd">
+    <view class="back" bindtap="onBack"><view class="svg-ic svg-back"></view></view>
+    <view class="t">{{scaleName}}</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct">
+
+    <view class="card">
+      <view class="q-head" wx:if="{{description}}">{{description}}</view>
+      <!-- 量表暂无题目时的空态（题目数据待临床内容确认后补充） -->
+      <view class="empty-tip" wx:if="{{questions.length === 0}}">该量表暂无题目，请联系医生确认</view>
+      <view class="q-list" wx:else>
+        <view class="q-item" wx:for="{{questions}}" wx:key="id" wx:for-item="q">
+
+          <!-- 单选：下拉选择 -->
+          <block wx:if="{{q.type === '单选'}}">
+            <view class="q-text">{{q.no}}. {{q.text}}</view>
+            <view class="dd">
+              <view class="inp" data-id="{{q.id}}" bindtap="toggleQuestion">
+                <text class="{{q.answer.length === 0 ? 'ph-color' : ''}}">{{q.answerText || '请选择'}}</text>
+                <text class="arw">▾</text>
+              </view>
+              <view class="dd-menu" wx:if="{{q.open}}">
+                <view
+                  class="dd-opt {{opt.id === q.answer[0] ? 'on' : ''}}"
+                  wx:for="{{q.options}}"
+                  wx:for-item="opt"
+                  wx:key="id"
+                  data-id="{{q.id}}"
+                  data-val="{{opt.id}}"
+                  bindtap="pickAnswer"
+                >{{opt.text}}</view>
+              </view>
+            </view>
+          </block>
+
+          <!-- 多选：多选项 -->
+          <block wx:elif="{{q.type === '多选'}}">
+            <view class="q-text">{{q.no}}. {{q.text}}</view>
+            <view class="multi-opts">
+              <view
+                class="m-opt {{q.sel[opt.id] ? 'on' : ''}}"
+                wx:for="{{q.options}}"
+                wx:for-item="opt"
+                wx:key="id"
+                data-id="{{q.id}}"
+                data-val="{{opt.id}}"
+                bindtap="toggleMulti"
+              >{{opt.text}}</view>
+            </view>
+          </block>
+
+          <!-- 数值：数字输入 -->
+          <block wx:elif="{{q.type === '数值'}}">
+            <view class="q-text">{{q.no}}. {{q.text}}</view>
+            <input class="inp" type="digit" value="{{q.answerText}}" placeholder="请输入数字" placeholder-class="input-ph" data-id="{{q.id}}" bindinput="onInputText" />
+          </block>
+
+          <!-- 文本：多行输入 -->
+          <block wx:elif="{{q.type === '文本'}}">
+            <view class="q-text">{{q.no}}. {{q.text}}</view>
+            <textarea class="txt" value="{{q.answerText}}" placeholder="请输入" placeholder-class="input-ph" data-id="{{q.id}}" bindinput="onInputText" />
+          </block>
+
+          <!-- 矩阵：行×列网格，点格子后在下方选择选项 -->
+          <block wx:else>
+            <view class="q-text">{{q.no}}. {{q.text}}</view>
+            <scroll-view scroll-x class="mx-wrap" wx:if="{{q.cols.length > 1}}">
+              <view class="mx-tbl">
+                <view class="mx-row mx-head">
+                  <view class="mx-rlabel"></view>
+                  <view class="mx-cell" wx:for="{{q.cols}}" wx:for-item="col" wx:key="id">{{col.text}}</view>
+                </view>
+                <view class="mx-row" wx:for="{{q.grid}}" wx:for-item="row" wx:key="id">
+                  <view class="mx-rlabel">{{row.text}}</view>
+                  <view
+                    class="mx-cell {{q.openCell === cell.key ? 'cell-on' : ''}}"
+                    wx:for="{{row.cells}}"
+                    wx:for-item="cell"
+                    wx:key="colId"
+                    data-id="{{q.id}}"
+                    data-key="{{cell.key}}"
+                    data-title="{{row.text}}｜{{cell.colText}}"
+                    bindtap="toggleCell"
+                  >
+                    <text class="{{cell.val == null ? 'ph-color' : ''}}">{{cell.valText || '请选择'}}</text>
+                  </view>
+                </view>
+              </view>
+            </scroll-view>
+            <!-- 单列矩阵（如 PSQI 条目5）：行列表，每行一个选择格 -->
+            <view class="mx-single" wx:else>
+              <view class="mx-row" wx:for="{{q.grid}}" wx:for-item="row" wx:key="id">
+                <view class="mx-rlabel">{{row.text}}</view>
+                <view
+                  class="mx-cell {{q.openCell === cell.key ? 'cell-on' : ''}}"
+                  wx:for="{{row.cells}}"
+                  wx:for-item="cell"
+                  wx:key="colId"
+                  data-id="{{q.id}}"
+                  data-key="{{cell.key}}"
+                  data-title="{{row.text}}"
+                  bindtap="toggleCell"
+                >
+                  <text class="{{cell.val == null ? 'ph-color' : ''}}">{{cell.valText || '请选择'}}</text>
+                </view>
+              </view>
+            </view>
+            <!-- 展开格子的选项面板（放表格外，避免被 scroll-view 裁切） -->
+            <view class="mx-pick" wx:if="{{q.openCell !== ''}}">
+              <view class="mx-pick-title">{{q.openCellTitle}}</view>
+              <view class="multi-opts">
+                <view
+                  class="m-opt {{q.openCellVal === opt.id ? 'on' : ''}}"
+                  wx:for="{{q.options}}"
+                  wx:for-item="opt"
+                  wx:key="id"
+                  data-id="{{q.id}}"
+                  data-val="{{opt.id}}"
+                  bindtap="pickOpenCell"
+                >{{opt.text}}</view>
+              </view>
+            </view>
+          </block>
+
+        </view>
+      </view>
+    </view>
+
+    <view class="btn-row" wx:if="{{questions.length > 0}}">
+      <view class="btn2" bindtap="onSave">保 存</view>
+      <view class="btn" bindtap="onSubmit">提 交</view>
+    </view>
+  </view>
+  <tab-bar active="assessment" />
+</view>

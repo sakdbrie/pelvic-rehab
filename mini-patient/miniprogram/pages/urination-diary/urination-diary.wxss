@@ -1,0 +1,6 @@
+/* 原型图：04-1 数据日记页面（患者端，title=1 排尿日记） */
+.col-gap { display: flex; flex-direction: column; gap: 19rpx; }
+.dt-row { display: flex; gap: 8rpx; align-items: center; }
+.dt-row .dd { flex: 1; min-width: 0; }
+.dt-row .dd:first-child { flex: 1.6; }
+.dt-unit { font-size: 20rpx; color: #6B7280; flex-shrink: 0; }

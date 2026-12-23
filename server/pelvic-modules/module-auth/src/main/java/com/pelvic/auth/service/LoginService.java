@@ -144,14 +144,27 @@ public class LoginService {
     }
 
     private LoginResponse doLoginSuccess(Account account, String loginType, String ip, String userAgent) {
+        return loginSuccess(account, loginType, "WEB", "WEB_ADMIN", ip, userAgent);
+    }
+
+    /**
+     * 登录成功公共流程（小程序登录复用，后端实现逻辑-小程序患者端.md 第 2 节）：
+     * 更新最后登录时间 → 创建 auth_session（clientType=MINI_PROGRAM，platform=MINI_PATIENT/MINI_DOCTOR）
+     * → 查角色权限 → 写 sys_login_log → 返回 token
+     */
+    public LoginResponse loginSuccess(Account account, String loginType, String clientType, String platform,
+                                      String ip, String userAgent) {
         accountMapper.updateLastLoginTime(account.getId());
         String accessToken = TokenUtil.randomToken();
         String refreshToken = TokenUtil.randomToken();
-        long ttl = securityProperties.getTokenTtlSeconds();
+        // 患者端小程序会话 30 天长期有效（契约 #4）；网页后台 / 医生端仍 7200 秒
+        long ttl = MiniAuthService.PLATFORM_PATIENT.equals(platform)
+                ? securityProperties.getMiniPatientTokenTtlSeconds()
+                : securityProperties.getTokenTtlSeconds();
         AuthSession session = new AuthSession();
         session.setAccountId(account.getId());
-        session.setClientType("WEB");
-        session.setPlatform("WEB_ADMIN");
+        session.setClientType(clientType);
+        session.setPlatform(platform);
         session.setAccessTokenHash(TokenUtil.hash(accessToken));
         session.setRefreshTokenHash(TokenUtil.hash(refreshToken));
         session.setExpireTime(LocalDateTime.now().plusSeconds(ttl));
@@ -170,7 +183,7 @@ public class LoginService {
         user.setRoleName(primaryRole != null ? primaryRole.getName() : null);
         user.setPermissions(userInfo.getPerms());
         response.setUser(user);
-        logLogin(account.getId(), loginType, true, null, ip, userAgent);
+        logLogin(account.getId(), loginType, clientType, true, null, ip, userAgent);
         return response;
     }
 
@@ -193,10 +206,15 @@ public class LoginService {
     }
 
     private void logLogin(Long accountId, String loginType, boolean success, String failReason, String ip, String userAgent) {
+        logLogin(accountId, loginType, "WEB", success, failReason, ip, userAgent);
+    }
+
+    private void logLogin(Long accountId, String loginType, String clientType, boolean success, String failReason,
+                          String ip, String userAgent) {
         SysLoginLog log = new SysLoginLog();
         log.setAccountId(accountId);
         log.setLoginType(loginType);
-        log.setClientType("WEB");
+        log.setClientType(clientType);
         log.setResult(success ? "SUCCESS" : "FAILED");
         log.setFailReason(failReason);
         log.setIp(ip);

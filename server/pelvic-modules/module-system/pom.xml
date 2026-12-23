@@ -27,6 +27,10 @@
     </dependency>
     <dependency>
       <groupId>com.pelvic</groupId>
+      <artifactId>pelvic-common-web</artifactId>
+    </dependency>
+    <dependency>
+      <groupId>com.pelvic</groupId>
       <artifactId>module-auth</artifactId>
     </dependency>
     <dependency>

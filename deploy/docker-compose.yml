@@ -1,0 +1,72 @@
+# 测试/演示服务器部署编排（app + MySQL 8.0）
+# 用法见同目录 README.md；密码放 .env（cp .env.example .env 后修改，勿提交）
+services:
+  mysql:
+    image: mysql:8.0
+    container_name: pelvic_mysql
+    # 不对宿主机暴露端口：仅 app 容器通过内网访问。
+    # 本机调试需要时临时取消注释（绑定 127.0.0.1，勿绑定公网）：
+    # ports:
+    #   - "127.0.0.1:3307:3306"
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请先 cp .env.example .env 并设置密码}
+      MYSQL_DATABASE: pelvic_rehab
+      TZ: Asia/Shanghai
+    command:
+      - --character-set-server=utf8mb4
+      - --collation-server=utf8mb4_unicode_ci
+      # 小内存服务器（4G 以下）关闭 performance_schema，省 300MB+ 内存
+      - --performance-schema=OFF
+    volumes:
+      - mysql_data:/var/lib/mysql
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+    restart: unless-stopped
+
+  app:
+    build: .
+    container_name: pelvic_app
+    ports:
+      - "8080:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/pelvic_rehab?useUnicode=true&characterEncoding=utf8&serverTimezone=Asia/Shanghai&useSSL=false&allowPublicKeyRetrieval=true
+      MYSQL_PASSWORD: ${MYSQL_ROOT_PASSWORD:?请先 cp .env.example .env 并设置密码}
+      # 切掉 local profile：本机打包时 gitignore 的 application-local.yml（含本机 MySQL 密码）
+      # 会被打进 jar，若保持 local 生效会用它覆盖上面的容器密码导致 Access denied
+      SPRING_PROFILES_ACTIVE: prod
+      # 微信小程序登录（开发方案 3.5；值放 .env，勿提交 git）
+      WECHAT_PATIENT_APP_ID: ${WECHAT_PATIENT_APP_ID:-}
+      WECHAT_PATIENT_APP_SECRET: ${WECHAT_PATIENT_APP_SECRET:-}
+      WECHAT_DOCTOR_APP_ID: ${WECHAT_DOCTOR_APP_ID:-}
+      WECHAT_DOCTOR_APP_SECRET: ${WECHAT_DOCTOR_APP_SECRET:-}
+      TZ: Asia/Shanghai
+      # 小内存服务器约束 JVM 堆（3.4G 内存的机器务必保留）
+      JAVA_TOOL_OPTIONS: -Xms128m -Xmx512m
+    depends_on:
+      mysql:
+        condition: service_healthy
+    volumes:
+      # 报表导出目录持久化（容器重建不丢导出文件）
+      - export_data:/app/export
+    restart: unless-stopped
+
+  # 网页后台（admin-web 构建产物）+ /api 反代
+  # 注：宿主机 80/443 被系统 nginx（listenwords.cn ASR 服务）占用，故映射 8081
+  nginx:
+    image: nginx:1.27-alpine
+    container_name: pelvic_nginx
+    ports:
+      - "8081:80"
+    volumes:
+      - ./admin-dist:/usr/share/nginx/html:ro
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    depends_on:
+      - app
+    restart: unless-stopped
+
+volumes:
+  mysql_data:
+  export_data:

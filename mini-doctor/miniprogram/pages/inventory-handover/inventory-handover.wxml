@@ -1,0 +1,16 @@
+<view class="page">
+  <view class="hd">
+    <view class="back" bindtap="onBack"><view class="svg-ic svg-back"></view></view>
+    <view class="t">物品交接</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct">
+    <view class="grid2">
+      <view class="entry2" wx:for="{{entries}}" wx:key="name" bindtap="onEntryTap" data-name="{{item.name}}">
+        <view class="ic svg-ic {{item.icon}}"></view>
+        <text class="n">{{item.name}}</text>
+        <text class="d">{{item.desc}}</text>
+      </view>
+    </view>
+  </view>
+</view>

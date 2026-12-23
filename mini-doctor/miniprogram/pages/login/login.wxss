@@ -1,0 +1,7 @@
+/* 原型图：21 登录/注册页（医生端） */
+.login-ct { justify-content: center; gap: 26rpx; padding: 45rpx; }
+.login-brand { display: flex; flex-direction: column; align-items: center; gap: 15rpx; margin-bottom: 20rpx; }
+/* 原型 21 logo：shield-check SVG（app.wxss .svg-shield，#1E9E8F，52px≈97rpx） */
+.login-logo { width: 97rpx; height: 97rpx; display: block; }
+.login-app { font-size: 34rpx; font-weight: 700; }
+.login-sub { font-size: 22rpx; color: #9CA3AF; }

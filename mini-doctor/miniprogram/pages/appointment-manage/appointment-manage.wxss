@@ -1,0 +1,16 @@
+/* 原型图：30 预约管理页面（医生端） */
+.apm-ct { gap: 19rpx; }
+.apm-cols { display: flex; gap: 19rpx; align-items: stretch; flex: 1; min-height: 0; }
+.apm-cats { width: 179rpx; flex-shrink: 0; display: flex; flex-direction: column; gap: 11rpx; }
+.apm-cat { padding: 22rpx 15rpx; border-radius: 19rpx; font-size: 24rpx; text-align: center; background: #F3F4F6; color: #374151; line-height: 1.35; word-break: break-word; }
+.apm-cat.on { background: #1E9E8F; color: #fff; font-weight: 600; }
+.apm-cat.add { color: #1E9E8F; font-weight: 600; }
+.apm-panel { flex: 1; min-width: 0; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 19rpx; }
+.apm-item-name { font-weight: 600; }
+.apm-empty { padding: 41rpx 0; text-align: center; font-size: 24rpx; color: #9CA3AF; line-height: 1.8; }
+.apm-actions { display: flex; gap: 19rpx; margin-top: auto; padding-top: 26rpx; border-top: 1rpx solid #F3F4F6; }
+.apm-actions .btn, .apm-actions .btn2 { flex: 1; }
+.apm-modal-desc { font-size: 23rpx; color: #6B7280; text-align: center; line-height: 1.6; margin-top: -8rpx; }
+.apm-modal-btns { display: flex; gap: 19rpx; width: 100%; }
+.apm-modal-btns .btn, .apm-modal-btns .btn2 { flex: 1; }
+.btn-danger { background: #DC2626 !important; }

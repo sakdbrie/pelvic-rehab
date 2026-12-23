@@ -1,0 +1,7 @@
+/* 原型图：13 预约项目详情页面（患者端） */
+.col-gap { display: flex; flex-direction: column; gap: 19rpx; }
+.info-line { font-size: 24rpx; color: #374151; }
+.dt-row { display: flex; gap: 11rpx; }
+.dt-row .dd { flex: 1; min-width: 0; }
+.dt-row .dd:first-child { flex: 1.4; }
+.desc { font-size: 23rpx; color: #374151; line-height: 1.6; }

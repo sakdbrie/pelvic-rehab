@@ -1,0 +1,4 @@
+/* 原型图：32 消息提醒页面（医生端） */
+/* 消息行图标：原型 32 页 .row svg（#1E9E8F，20px≈38rpx；app.wxss .svg-calendar/.svg-alert/.svg-bell） */
+.msg-icon { width: 38rpx; height: 38rpx; }
+.msg-title { font-weight: 600; }

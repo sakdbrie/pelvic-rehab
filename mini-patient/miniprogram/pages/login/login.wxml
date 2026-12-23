@@ -1,0 +1,72 @@
+<!-- 原型图：01 登录/注册页（患者端） -->
+<view class="page">
+  <view class="hd">
+    <view class="ph"></view>
+    <view class="t">患者登录</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct login-ct">
+    <view class="login-logo">
+      <!-- 原型 shield-check 图标：SVG 图标表（app.wxss .svg-shield，data URI），#1E9E8F，stroke-width 1.6，97rpx -->
+      <view class="logo-ic svg-ic svg-shield"></view>
+      <text class="logo-t">康复管理小程序</text>
+      <text class="logo-s">盆底康复</text>
+    </view>
+    <!-- 01-01 微信登录按钮（按功能文档备注新增：显式登录，不做静默自动登录；验证码登录下线后为唯一登录入口） -->
+    <view class="btn2 {{logging ? 'dis' : ''}}" bindtap="onWechatLogin">微信登录</view>
+  </view>
+
+  <!-- 01-01 微信登录确认弹窗（#24/#27：needBind、换绑、直登无手机号时并入「手机号」项——选号/手动输入 + 短信验证码；直登有手机号无手机号项） -->
+  <view class="modal-bg" wx:if="{{wechatModalVisible}}">
+    <view class="modal">
+      <view class="mt">{{rebindMode ? '重新绑定手机号' : '微信登录确认'}}</view>
+      <view class="wx-confirm">
+        <!-- 模块2：微信头像、微信昵称、「点击头像选择...」提示 三者纵向排列、横向居中 -->
+        <!-- 头像昵称填写能力：open-type="chooseAvatar" 可选"使用微信头像"/相册，选后持久化到本地缓存 wxAvatar -->
+        <button class="wx-avatar-btn" open-type="chooseAvatar" bindchooseavatar="onChooseAvatar">
+          <image wx:if="{{wechatAvatar}}" class="wx-avatar" src="{{wechatAvatar}}" mode="aspectFill" />
+          <!-- 未选头像时占位：原型 user 图标（灰 #9CA3AF） -->
+          <view wx:else class="wx-avatar-ph svg-ic svg-user-gray"></view>
+        </button>
+        <!-- 头像昵称填写能力：type="nickname" 聚焦时键盘上方可一键填入微信昵称，失焦保存并缓存 wxNickname -->
+        <input class="wx-nickname-inp" type="nickname" placeholder="点击获取微信昵称" placeholder-class="wx-nickname-ph" value="{{wxNickname}}" bindblur="onNicknameBlur" />
+        <view class="wx-avatar-tip">点击头像选择微信头像或相册图片</view>
+        <!-- #24/#27 手机号项（needBind 绑定 / rebind 换绑 / 直登无手机号；直登有手机号不显示）：插昵称行下方，选号/手动输入 + BIND_PHONE 验证码 -->
+        <block wx:if="{{rebindMode || needBindMode || directBindMode}}">
+          <view class="bind-hint">获取当前微信绑定手机号或手动输入，短信验证通过后完成绑定</view>
+          <view class="bind-body">
+            <view class="bind-row">
+              <input class="inp" type="number" placeholder="请输入手机号" placeholder-class="input-ph" value="{{bindPhone}}" bindinput="onBindPhoneInput" />
+              <!-- 微信手机号快速验证组件（需已认证主体开通权限，真机可用；不可用时手动输入兜底）。
+                   #25 双凭证：needBind 用 bindToken、换绑/直登无手机号用登录 token 调 #A 展示号码 -->
+              <button class="bind-wx-btn" open-type="getPhoneNumber" bindgetphonenumber="onGetPhoneNumber">微信选号</button>
+            </view>
+            <view class="bind-row">
+              <input class="inp" type="number" placeholder="请输入验证码" placeholder-class="input-ph" value="{{bindSmsCode}}" bindinput="onBindCodeInput" />
+              <view class="btn sm {{bindCountdown > 0 ? 'dis' : ''}}" bindtap="onBindGetCode">{{bindCountdown > 0 ? bindCountdown + 's' : '获取验证码'}}</view>
+            </view>
+          </view>
+        </block>
+        <!-- 模块3：「是否使用当前微信登录？」提示（换绑模式不显示） -->
+        <view class="wx-confirm-t" wx:if="{{!rebindMode}}">是否使用当前微信登录？</view>
+      </view>
+      <!-- 模块4：底部「取 消」「确 认」两个按钮横向排列、等宽 -->
+      <view class="modal-btns">
+        <view class="btn2" bindtap="onWechatCancel">取 消</view>
+        <view class="btn {{bindLoading ? 'dis' : ''}}" bindtap="onWechatConfirm">{{rebindMode ? '确认绑定' : '确认'}}</view>
+      </view>
+    </view>
+  </view>
+
+  <!-- #24 选号命中已注册账号：确认并入该账号（一人一号合并，确认后继续验证码流程） -->
+  <view class="modal-bg" wx:if="{{bindTakenVisible}}">
+    <view class="modal">
+      <view class="mt">该手机号已注册</view>
+      <view class="bind-hint">该手机号已注册，将并入该账号</view>
+      <view class="modal-btns">
+        <view class="btn2" bindtap="onBindTakenCancel">取 消</view>
+        <view class="btn" bindtap="onBindTakenConfirm">确 认</view>
+      </view>
+    </view>
+  </view>
+</view>

@@ -1,0 +1,40 @@
+/* 原型图：26-1 量表编辑页面（医生端-编辑）/ 26-2 量表编辑页面（医生端-新建） */
+.ae-ct { gap: 19rpx; }
+.ae-mode-row { display: flex; align-items: center; justify-content: space-between; }
+.ae-mode-text { font-size: 24rpx; color: #111827; }
+.ae-switch { width: 78rpx; height: 45rpx; border-radius: 22rpx; background: #D1D5DB; position: relative; flex-shrink: 0; }
+.ae-switch-dot { position: absolute; top: 6rpx; left: 6rpx; width: 33rpx; height: 33rpx; border-radius: 50%; background: #fff; box-shadow: 0 2rpx 6rpx rgba(0, 0, 0, 0.25); }
+.ae-switch.on { background: #1E9E8F; }
+.ae-switch.on .ae-switch-dot { left: 39rpx; }
+.ae-name-card, .ae-q-card { display: flex; flex-direction: column; gap: 19rpx; }
+.ae-q-head { display: flex; align-items: center; justify-content: space-between; }
+.ae-q-head .cap { padding: 0; }
+/* 删除图标：原型 26 页 .del-icon svg（#1E9E8F，16px≈30rpx；app.wxss .svg-trash） */
+.ae-del { width: 30rpx; height: 30rpx; }
+.ae-q-title-row { display: flex; align-items: center; gap: 15rpx; }
+.ae-label { font-size: 22rpx; color: #6B7280; flex-shrink: 0; white-space: nowrap; }
+.ae-flex { flex: 1; min-width: 0; }
+.ae-score { width: 75rpx; flex-shrink: 0; text-align: center; color: #1E9E8F; }
+.ae-opt-area { display: flex; align-items: flex-start; gap: 15rpx; }
+.ae-add-icon { width: 41rpx; height: 41rpx; box-sizing: border-box; padding: 6rpx; flex-shrink: 0; margin-top: 6rpx; color: #1E9E8F; background: #F0FAF8; border: 1rpx dashed #A7E3DA; border-radius: 11rpx; display: flex; align-items: center; justify-content: center; font-size: 30rpx; line-height: 1; }
+/* 新增选项图标：原型 26 页 .add-icon svg（#1E9E8F，stroke-width 2.2；app.wxss .svg-plus） */
+.ae-add-ic { width: 27rpx; height: 27rpx; }
+.ae-opt-list { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 11rpx; }
+.ae-opt-row { display: flex; align-items: center; gap: 11rpx; }
+.ae-add-q { align-self: flex-start; padding: 13rpx 26rpx; font-size: 22rpx; white-space: nowrap; }
+.ae-actions { display: flex; gap: 19rpx; }
+.ae-empty { font-size: 23rpx; color: #9CA3AF; padding: 8rpx 0; }
+.rv-fld { display: flex; flex-wrap: wrap; font-size: 23rpx; color: #374151; line-height: 1.5; }
+.rv-label { flex-shrink: 0; }
+.rv-label::after { content: '：'; }
+.rv-val { min-width: 0; }
+.ae-rv-options { display: flex; flex-direction: column; margin-top: 4rpx; }
+.ae-rv-option { display: flex; align-items: center; gap: 15rpx; padding: 13rpx 0; font-size: 23rpx; color: #374151; border-bottom: 1rpx dashed #F3F4F6; }
+.ae-rv-option:last-child { border-bottom: none; }
+.ae-rv-idx { color: #9CA3AF; flex-shrink: 0; min-width: 30rpx; }
+.ae-rv-text { flex: 1; min-width: 0; word-break: break-word; }
+.ae-rv-score { color: #1E9E8F; font-weight: 500; flex-shrink: 0; }
+.modal-desc { font-size: 23rpx; color: #6B7280; text-align: center; line-height: 1.6; margin-top: -8rpx; }
+.modal-btns { display: flex; gap: 19rpx; width: 100%; }
+.modal-btns .btn, .modal-btns .btn2 { flex: 1; }
+.btn-danger { background: #DC2626 !important; }

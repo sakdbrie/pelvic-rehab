@@ -1,0 +1,351 @@
+<!-- 原型图：19 孕产情况（患者端） -->
+<view class="page">
+  <view class="hd">
+    <view class="back" bindtap="onBack"><view class="svg-ic svg-back"></view></view>
+    <view class="t">孕产情况</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct">
+  <view class="card mode-row">
+    <text class="mode-text">{{editMode ? '编辑模式' : '只读模式'}}</text>
+    <view class="switch {{editMode ? 'on' : ''}}" bindtap="toggleEdit">
+      <view class="switch-dot"></view>
+    </view>
+  </view>
+
+    <view class="card col-gap">
+      <view class="cap" style="padding:0">孕产情况</view>
+
+      <view class="fld">
+        <label>产科史</label>
+      </view>
+
+      <view class="fld">
+        <label>分娩日期</label>
+        <view class="dt-row">
+          <view class="dd">
+            <view class="inp" data-key="birthYearOpen" bindtap="toggleDropdown">
+              <text>{{birthYear}}</text>
+              <text class="arw">▾</text>
+            </view>
+            <view class="dd-menu" wx:if="{{birthYearOpen}}">
+              <view class="dd-opt {{item === birthYear ? 'on' : ''}}" wx:for="{{years}}" wx:key="*this" data-key="birthYear" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+            </view>
+          </view>
+          <view class="dd">
+            <view class="inp" data-key="birthMonthOpen" bindtap="toggleDropdown">
+              <text>{{birthMonth}}</text>
+              <text class="arw">▾</text>
+            </view>
+            <view class="dd-menu" wx:if="{{birthMonthOpen}}">
+              <view class="dd-opt {{item === birthMonth ? 'on' : ''}}" wx:for="{{months}}" wx:key="*this" data-key="birthMonth" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+            </view>
+          </view>
+          <view class="dd">
+            <view class="inp" data-key="birthDayOpen" bindtap="toggleDropdown">
+              <text>{{birthDay}}</text>
+              <text class="arw">▾</text>
+            </view>
+            <view class="dd-menu" wx:if="{{birthDayOpen}}">
+              <view class="dd-opt {{item === birthDay ? 'on' : ''}}" wx:for="{{days}}" wx:key="*this" data-key="birthDay" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>怀孕</label>
+        <input disabled="{{!editMode}}" class="inp" type="number" value="{{pregnant}}" placeholder="0" placeholder-class="input-ph" data-key="pregnant" bindinput="onInput" />
+      </view>
+
+      <view class="fld">
+        <label>分娩</label>
+        <input disabled="{{!editMode}}" class="inp" type="number" value="{{delivery}}" placeholder="0" placeholder-class="input-ph" data-key="delivery" bindinput="onInput" />
+      </view>
+
+      <view class="fld">
+        <label>流产</label>
+        <input disabled="{{!editMode}}" class="inp" type="number" value="{{abort}}" placeholder="0" placeholder-class="input-ph" data-key="abort" bindinput="onInput" />
+      </view>
+
+      <view class="fld">
+        <label>分娩方式</label>
+        <view class="dd">
+          <view class="inp" data-key="deliveryModeOpen" bindtap="toggleDropdown">
+            <text>{{deliveryMode}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{deliveryModeOpen}}">
+            <view class="dd-opt {{item === deliveryMode ? 'on' : ''}}" wx:for="{{deliveryModeOptions}}" wx:key="*this" data-key="deliveryMode" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>顺产情况</label>
+        <view class="dd">
+          <view class="inp" data-key="naturalTypeOpen" bindtap="toggleDropdown">
+            <text>{{naturalType}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{naturalTypeOpen}}">
+            <view class="dd-opt {{item === naturalType ? 'on' : ''}}" wx:for="{{naturalTypeOptions}}" wx:key="*this" data-key="naturalType" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>无痛分娩</label>
+        <view class="dd">
+          <view class="inp" data-key="painlessOpen" bindtap="toggleDropdown">
+            <text>{{painless}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{painlessOpen}}">
+            <view class="dd-opt {{item === painless ? 'on' : ''}}" wx:for="{{painlessOptions}}" wx:key="*this" data-key="painless" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>头位正常分娩</label>
+        <view class="dd">
+          <view class="inp" data-key="headDeliveryOpen" bindtap="toggleDropdown">
+            <text>{{headDelivery}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{headDeliveryOpen}}">
+            <view class="dd-opt {{item === headDelivery ? 'on' : ''}}" wx:for="{{headDeliveryOptions}}" wx:key="*this" data-key="headDelivery" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>胎儿出生体重</label>
+        <input disabled="{{!editMode}}" class="inp" type="number" value="{{birthWeight}}" placeholder="0" placeholder-class="input-ph" data-key="birthWeight" bindinput="onInput" />
+      </view>
+
+      <view class="fld">
+        <label>助产方式</label>
+        <view class="freq-row">
+          <view class="dd freq-dd">
+            <view class="inp" data-key="midwiferyOpen" bindtap="toggleDropdown">
+              <text>{{midwifery}}</text>
+              <text class="arw">▾</text>
+            </view>
+            <view class="dd-menu" wx:if="{{midwiferyOpen}}">
+              <view class="dd-opt {{item === midwifery ? 'on' : ''}}" wx:for="{{midwiferyOptions}}" wx:key="*this" data-key="midwifery" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+            </view>
+          </view>
+          <view class="dd freq-dd" wx:if="{{midwifery === '有'}}">
+            <view class="inp" data-key="midwifery2Open" bindtap="toggleDropdown">
+              <text>{{midwifery2}}</text>
+              <text class="arw">▾</text>
+            </view>
+            <view class="dd-menu" wx:if="{{midwifery2Open}}">
+              <view class="dd-opt {{item === midwifery2 ? 'on' : ''}}" wx:for="{{midwifery2Options}}" wx:key="*this" data-key="midwifery2" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>孕期情况</label>
+      </view>
+
+      <view class="fld">
+        <label>孕前</label>
+        <input disabled="{{!editMode}}" class="inp" type="number" value="{{preWeight}}" placeholder="0" placeholder-class="input-ph" data-key="preWeight" bindinput="onInput" />
+      </view>
+
+      <view class="fld">
+        <label>产前</label>
+        <input disabled="{{!editMode}}" class="inp" type="number" value="{{preBirthWeight}}" placeholder="0" placeholder-class="input-ph" data-key="preBirthWeight" bindinput="onInput" />
+      </view>
+
+      <view class="fld">
+        <label>增重</label>
+        <input disabled="{{!editMode}}" class="inp" type="number" value="{{gainWeight}}" placeholder="0" placeholder-class="input-ph" data-key="gainWeight" bindinput="onInput" />
+      </view>
+
+      <view class="fld">
+        <label>睡觉体位</label>
+        <view class="dd">
+          <view class="inp" data-key="sleepOpen" bindtap="toggleDropdown">
+            <text>{{sleep}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{sleepOpen}}">
+            <view class="dd-opt {{item === sleep ? 'on' : ''}}" wx:for="{{sleepOptions}}" wx:key="*this" data-key="sleep" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>尿失禁</label>
+        <view class="dd">
+          <view class="inp" data-key="incontinenceOpen" bindtap="toggleDropdown">
+            <text>{{incontinence}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{incontinenceOpen}}">
+            <view class="dd-opt {{item === incontinence ? 'on' : ''}}" wx:for="{{incontinenceOptions}}" wx:key="*this" data-key="incontinence" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>大便</label>
+        <view class="dd">
+          <view class="inp" data-key="stoolOpen" bindtap="toggleDropdown">
+            <text>{{stool}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{stoolOpen}}">
+            <view class="dd-opt {{item === stool ? 'on' : ''}}" wx:for="{{stoolOptions}}" wx:key="*this" data-key="stool" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>血压</label>
+        <view class="dd">
+          <view class="inp" data-key="bpOpen" bindtap="toggleDropdown">
+            <text>{{bp}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{bpOpen}}">
+            <view class="dd-opt {{item === bp ? 'on' : ''}}" wx:for="{{bpOptions}}" wx:key="*this" data-key="bp" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>血糖</label>
+        <view class="dd">
+          <view class="inp" data-key="bgOpen" bindtap="toggleDropdown">
+            <text>{{bg}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{bgOpen}}">
+            <view class="dd-opt {{item === bg ? 'on' : ''}}" wx:for="{{bgOptions}}" wx:key="*this" data-key="bg" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>甲状腺功能</label>
+        <view class="dd">
+          <view class="inp" data-key="thyroidOpen" bindtap="toggleDropdown">
+            <text>{{thyroid}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{thyroidOpen}}">
+            <view class="dd-opt {{item === thyroid ? 'on' : ''}}" wx:for="{{thyroidOptions}}" wx:key="*this" data-key="thyroid" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>腰背痛</label>
+        <view class="dd">
+          <view class="inp" data-key="lowBackOpen" bindtap="toggleDropdown">
+            <text>{{lowBack}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{lowBackOpen}}">
+            <view class="dd-opt {{item === lowBack ? 'on' : ''}}" wx:for="{{lowBackOptions}}" wx:key="*this" data-key="lowBack" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>耻骨疼痛</label>
+        <view class="dd">
+          <view class="inp" data-key="pubisOpen" bindtap="toggleDropdown">
+            <text>{{pubis}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{pubisOpen}}">
+            <view class="dd-opt {{item === pubis ? 'on' : ''}}" wx:for="{{pubisOptions}}" wx:key="*this" data-key="pubis" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>下肢疼痛</label>
+        <view class="dd">
+          <view class="inp" data-key="legOpen" bindtap="toggleDropdown">
+            <text>{{leg}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{legOpen}}">
+            <view class="dd-opt {{item === leg ? 'on' : ''}}" wx:for="{{legOptions}}" wx:key="*this" data-key="leg" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>妊娠反应</label>
+        <view class="dd">
+          <view class="inp" data-key="morningOpen" bindtap="toggleDropdown">
+            <text>{{morning}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{morningOpen}}">
+            <view class="dd-opt {{item === morning ? 'on' : ''}}" wx:for="{{morningOptions}}" wx:key="*this" data-key="morning" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>会阴瘙痒</label>
+        <view class="dd">
+          <view class="inp" data-key="itchOpen" bindtap="toggleDropdown">
+            <text>{{itch}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{itchOpen}}">
+            <view class="dd-opt {{item === itch ? 'on' : ''}}" wx:for="{{itchOptions}}" wx:key="*this" data-key="itch" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>饮食情况</label>
+        <view class="dd">
+          <view class="inp" data-key="dietOpen" bindtap="toggleDropdown">
+            <text>{{diet}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{dietOpen}}">
+            <view class="dd-opt {{item === diet ? 'on' : ''}}" wx:for="{{dietOptions}}" wx:key="*this" data-key="diet" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <view class="fld">
+        <label>性生活</label>
+        <view class="dd">
+          <view class="inp" data-key="sexOpen" bindtap="toggleDropdown">
+            <text>{{sex}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{sexOpen}}">
+            <view class="dd-opt {{item === sex ? 'on' : ''}}" wx:for="{{sexOptions}}" wx:key="*this" data-key="sex" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+
+      <!-- VAS 评分参考（原型为参考图，TODO: 待补充图片资源） -->
+      <view class="fld">
+        <label>VAS 评分参考</label>
+        <view class="imgph vas">VAS 疼痛评分参考图（待补充）</view>
+      </view>
+
+    </view>
+
+    <view class="btn" wx:if="{{editMode}}" bindtap="onSave">保 存</view>
+
+  </view>
+</view>

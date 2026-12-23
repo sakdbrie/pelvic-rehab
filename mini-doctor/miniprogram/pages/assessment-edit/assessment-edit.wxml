@@ -1,0 +1,123 @@
+<view class="page">
+  <view class="hd">
+    <view class="back" bindtap="onBack"><view class="svg-ic svg-back"></view></view>
+    <view class="t">{{mode === 'new' ? '新建量表' : '量表编辑'}}</view>
+    <view class="ph"></view>
+  </view>
+  <view class="ct ae-ct">
+
+    <!-- 编辑 / 只读 切换 -->
+    <view class="card ae-mode-row">
+      <text class="ae-mode-text">{{editable ? '编辑模式' : '只读模式'}}</text>
+      <view class="ae-switch {{editable ? 'on' : ''}}" bindtap="toggleEditable"><view class="ae-switch-dot"></view></view>
+    </view>
+
+    <!-- ============ 编辑态 ============ -->
+    <block wx:if="{{editable}}">
+      <!-- 量表名称 -->
+      <view class="card ae-name-card">
+        <view class="fld">
+          <label>量表名称</label>
+          <input class="inp" placeholder="请输入量表名称" value="{{scaleName}}" bindinput="onNameInput" />
+        </view>
+      </view>
+
+      <!-- 题目卡片 -->
+      <view class="card ae-q-card" wx:for="{{questions}}" wx:key="index" data-qindex="{{index}}">
+        <view class="ae-q-head">
+          <text class="cap">第 {{index + 1}} 题</text>
+          <view class="ae-del svg-ic svg-trash" bindtap="delQuestion" data-qindex="{{index}}"></view>
+        </view>
+        <view class="ae-q-title-row">
+          <text class="ae-label">标题</text>
+          <input class="inp ae-flex" placeholder="请输入题目内容" value="{{item.title}}" data-qindex="{{index}}" bindinput="onQTitleInput" />
+        </view>
+        <view class="ae-opt-area">
+          <view class="ae-add-icon" bindtap="openOptModal" data-qindex="{{index}}"><view class="ae-add-ic svg-ic svg-plus"></view></view>
+          <view class="ae-opt-list">
+            <view class="ae-opt-row" wx:for="{{item.options}}" wx:for-item="opt" wx:key="optIndex" wx:for-index="optIndex">
+              <text class="ae-label">选项</text>
+              <input class="inp ae-flex" placeholder="请输入选项" value="{{opt.text}}" data-qindex="{{index}}" data-optindex="{{optIndex}}" bindinput="onOptTextInput" />
+              <text class="ae-label">分值</text>
+              <input class="inp ae-score" type="number" placeholder="0" value="{{opt.score}}" data-qindex="{{index}}" data-optindex="{{optIndex}}" bindinput="onOptScoreInput" />
+              <view class="ae-del svg-ic svg-trash" bindtap="delOption" data-qindex="{{index}}" data-optindex="{{optIndex}}"></view>
+            </view>
+          </view>
+        </view>
+      </view>
+
+      <!-- 新增题目 -->
+      <view class="btn2 ae-add-q" bindtap="addQuestion">+ 新增题目</view>
+
+      <!-- 编辑态操作区 -->
+      <view class="ae-actions">
+        <view class="btn2 ae-flex" wx:if="{{mode === 'edit'}}" bindtap="openDelScaleModal">删 除</view>
+        <view class="btn ae-flex" bindtap="saveScale">保 存</view>
+      </view>
+    </block>
+
+    <!-- ============ 只读态 ============ -->
+    <block wx:else>
+      <view class="card">
+        <view class="cap">量表信息</view>
+        <view class="rv-fld">
+          <text class="rv-label">量表名称</text>
+          <text class="rv-val">{{scaleName || '(未命名)'}}</text>
+        </view>
+      </view>
+
+      <view class="card" wx:if="{{questions.length === 0}}">
+        <view class="ae-empty">（暂无题目）</view>
+      </view>
+
+      <view class="card ae-q-card" wx:for="{{questions}}" wx:key="index">
+        <view class="cap">第 {{index + 1}} 题</view>
+        <view class="rv-fld">
+          <text class="rv-label">标题</text>
+          <text class="rv-val">{{item.title || '(未填写)'}}</text>
+        </view>
+        <view class="ae-rv-options" wx:if="{{item.options.length > 0}}">
+          <view class="ae-rv-option" wx:for="{{item.options}}" wx:for-item="opt" wx:key="optIndex" wx:for-index="optIndex">
+            <text class="ae-rv-idx">{{optIndex < 26 ? letters[optIndex] : optIndex + 1}}.</text>
+            <text class="ae-rv-text">{{opt.text || '(未填写)'}}</text>
+            <text class="ae-rv-score">{{opt.score || '0'}} 分</text>
+          </view>
+        </view>
+        <view class="ae-empty" wx:else>（暂无选项）</view>
+      </view>
+
+      <view class="btn" bindtap="toggleEditable">编 辑</view>
+    </block>
+
+    <!-- 删除量表确认弹窗（仅编辑模式） -->
+    <view class="modal-bg" wx:if="{{delScaleModalVisible}}" bindtap="closeDelScaleModal">
+      <view class="modal" catchtap="noop">
+        <view class="mt">删除量表</view>
+        <view class="modal-desc">确认要删除吗？删除后该量表及其所有题目将被移除。</view>
+        <view class="modal-btns">
+          <view class="btn2" bindtap="closeDelScaleModal">取 消</view>
+          <view class="btn btn-danger" bindtap="confirmDelScale">删 除</view>
+        </view>
+      </view>
+    </view>
+
+    <!-- 新增选项弹窗 -->
+    <view class="modal-bg" wx:if="{{optModalVisible}}" bindtap="closeOptModal">
+      <view class="modal" catchtap="noop">
+        <view class="mt">新增选项</view>
+        <view class="ae-opt-row">
+          <text class="ae-label">选项</text>
+          <input class="inp ae-flex" placeholder="请输入选项" value="{{newOptText}}" bindinput="onNewOptTextInput" />
+        </view>
+        <view class="ae-opt-row">
+          <text class="ae-label">分值</text>
+          <input class="inp ae-score" type="number" placeholder="0" value="{{newOptScore}}" bindinput="onNewOptScoreInput" />
+        </view>
+        <view class="modal-btns">
+          <view class="btn2" bindtap="closeOptModal">取 消</view>
+          <view class="btn" bindtap="confirmOptModal">确 定</view>
+        </view>
+      </view>
+    </view>
+  </view>
+</view>

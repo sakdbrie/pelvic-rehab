@@ -1,0 +1,8 @@
+/* 原型图：03 首页（患者端） */
+/* 布局复用 app.wxss 公共类（.hello .sub .grid2 .entry2） */
+
+/* 真机适配：首页无标题栏，内容区顶部避让状态栏 */
+.ct { padding-top: calc(22rpx + env(safe-area-inset-top)); }
+
+/* 入口图标：原型 SVG 图标表（app.wxss .svg-ic + .svg-droplet/.svg-toilet/.svg-clock），尺寸 24px ≈ 45rpx */
+.entry2 .ic { width: 45rpx; height: 45rpx; }

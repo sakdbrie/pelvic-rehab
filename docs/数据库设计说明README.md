@@ -23,13 +23,13 @@
 |模块|模块名称|主要表|
 |---|---|---|
 |模块一|账号与人员模块（账号基础模块）|account、account_identity、account_credential、auth_sms_code、auth_session、department、patient、doctor|
-|模块二|角色权限与访问审计模块|sys_role、sys_permission、sys_user_role、sys_role_permission、sys_operate_log、sys_login_log|
+|模块二|角色权限与访问审计模块|sys_role、sys_permission、sys_user_role、sys_role_permission、sys_operate_log、sys_login_log、sys_error_log|
 |模块三|患者信息采集与病史模块|patient_health_profile、menstrual_history、obstetric_history、patient_conditions、surgery_history、pregnancy|
 |模块四|临床检查与医务人员记录模块|examination、examination_medication、auxiliary_examination、examination_attachment、diastasis、postpartum、pain_assessment、pelvic_inspection、general_inspection、special_exam、neurological_exam、anal_palpation、clinical_note、clinical_attachment|
 |模块五|患者日记与远程监测模块|urination_record、defecatio_record、alert_rule、alert|
 |模块六|自评量表模块|questionnaire、questionnaire_question、scale_optio_dict、scale_option_dict_item、questionnaire_option、questionnaire_submission、questionnaire_answer、answer_option|
 |模块七|康复训练与打卡模块|training_category、training_content、training_day、training_day_content、training_checkin|
-|模块八|治疗预约与通知模块|clinic_location、treatment_item、schedule_exception、appointment_slot、appointment、notification|
+|模块八|治疗预约与通知模块|clinic_location、treatment_item_category、treatment_item、schedule_exception、appointment_slot、appointment、notification|
 
 ---
 
@@ -61,7 +61,7 @@
 
 3. 网页密码凭证仅用于网页登录，一个账号最多一条网页密码凭证；网页登录名即手机号。
 
-4. 手机号作为唯一登录身份，密文与 HMAC 统一保存在 `account`；微信等第三方登录身份通过 `account_identity` 绑定（身份值密文存储、哈希查询）。
+4. 手机号作为网页/验证码登录身份，密文与 HMAC 统一保存在 `account`，允许为 NULL（M001 起：微信自动注册账号无手机号）；一个手机号只能绑定一个账号（M002 起：手机号HMAC 唯一索引，NULL 不冲突）；微信等第三方登录身份通过 `account_identity` 绑定（身份值密文存储、哈希查询）。
 
 5. 短信验证码按使用场景区分注册、登录、绑定手机、重置密码，并记录过期、验证、使用和验证失败次数（验证通过即消费，只保留使用时间）。
 
@@ -75,7 +75,7 @@
 
 |表名|中文名|主键/唯一约束|关键字段|说明|
 |---|---|---|---|---|
-|account|统一账号主体|PK：账号ID；UK：账号编号|手机号密文、手机号HMAC、账号状态、注册来源、最后登录时间|患者、医生、后台账号的统一主体；手机号登录身份直接存于本表|
+|account|统一账号主体|PK：账号ID；UK：账号编号、手机号HMAC|手机号密文、手机号HMAC、账号状态、注册来源、最后登录时间|患者、医生、后台账号的统一主体；手机号登录身份直接存于本表（M001 起可空：微信自动注册账号无手机号；M002 起一人一号：手机号HMAC 唯一，保留非唯一查询索引）|
 |account_identity<br>|账号登录身份绑定|PK：身份绑定ID|账号ID、身份类型（PHONE/WECHAT_OPENID/WECHAT_UNIONID）、身份提供方、小程序AppID、身份值密文或标识、身份查询哈希、验证时间、绑定状态|第三方/多端登录身份绑定（密文+哈希）|
 |account_credential<br>|网页密码凭证|PK：凭证ID；UK：账号ID、网页登录名|网页登录名、密码哈希、密码更新时间、连续失败次数、锁定截止时间|网页登录密码凭证（登录名即手机号）|
 |auth_sms_code<br>|短信验证码<br>|PK：验证码ID<br>|手机号密文、手机号HMAC、使用场景、验证码哈希、过期时间、验证时间、使用时间、验证失败次数、发送IP|短信验证码审计与校验<br>|
@@ -114,6 +114,7 @@ VALUES (10001, 'P20260001', '张三', '女', '1995-05-01', 0);
 - `patient` 0:N `sys_operate_log`：操作日志可选关联被访问患者。
 
 - `account` 1:N `sys_login_log`：账号产生登录审计日志。
+- `account` 1:N `sys_error_log`：账号操作产生的系统错误日志（500 异常自动落库，未登录错误账号ID为空）。
 
 - `sys_user_role` 中 `授权人账号ID` 可关联 `account`，用于记录授权人。
 
@@ -147,6 +148,7 @@ VALUES (10001, 'P20260001', '张三', '女', '1995-05-01', 0);
 |sys_role_permission|角色权限关联|PK：角色权限关联ID；UNIQUE$角色ID, 权限ID$|角色ID、权限ID|角色权限配置|
 |sys_operate_log<br>|操作审计日志|PK：日志ID|操作账号ID、关联患者ID、业务模块、资源类型、资源ID、操作类型、操作结果、操作原因、请求方法、请求地址、请求参数、耗时毫秒、IP地址、userAgent、操作时间|业务操作审计|
 |sys_login_log|登录审计日志|PK：登录日志ID|账号ID、登录方式（SMS_CODE/PASSWORD/WECHAT）、客户端类型（MINI_PROGRAM/WEB）、登录结果、失败原因、IP地址、UserAgent、登录时间|登录审计|
+|sys_error_log|系统错误日志|PK：错误日志ID|操作账号ID、请求方法、请求地址、请求参数、客户端类型、异常类型、错误消息、堆栈摘要、IP地址、错误时间|500 异常自动落库（响应返回错误编号供用户报障）|
 
 ### 举例
 
@@ -521,6 +523,7 @@ VALUES (80001, 20001, 3001, 1, NOW() - INTERVAL 10 MINUTE, NOW(), 100.00, '已�
 
 ### 表关系
 
+- `treatment_item_category` 1:N `treatment_item`：治疗项目按分类管理（医生端 30/31 页）。
 - `treatment_item` 1:N `appointment_slot`：治疗项目产生可预约时段。
 
 - `patient` 1:N `appointment`：患者多条预约记录。
@@ -566,7 +569,8 @@ VALUES (80001, 20001, 3001, 1, NOW() - INTERVAL 10 MINUTE, NOW(), 100.00, '已�
 |表名|中文名|主键/唯一约束|关键字段|说明|
 |---|---|---|---|---|
 |clinic_location|院区|PK：院区ID；UK：院区名称|地址、是否启用|患者实际就诊院区|
-|treatment_item|治疗项目|PK：项目ID|项目名称、项目分类、项目说明及适应症、治疗时长分钟、预约方式、同时预约人数上限、是否启用|治疗项目定义|
+|treatment_item_category|治疗项目分类|PK：分类ID；UK：分类名称|分类名称、排序号、是否启用|治疗项目分类（医生端 30 页"新增分类"）|
+|treatment_item|治疗项目|PK：项目ID|分类ID、项目名称、项目分类、项目说明及适应症、治疗时长分钟、预约方式、同时预约人数上限、是否启用|治疗项目定义|
 |schedule_exception|排班例外|PK：排班例外ID；UK：例外日期|是否开放预约、开始时间、结束时间、例外说明、操作账号ID|全局排班例外|
 |appointment_slot|可预约时段|PK：时段ID|项目ID、开始时间、结束时间、可预约人数、已预约人数、时段状态|项目时段与容量|
 |appointment|预约记录|PK：预约ID；UK：预约二维码令牌哈希|患者ID、时段ID、院区ID、预约状态、预约时间、核销操作人账号ID、核销时间|患者预约与核销|
@@ -637,6 +641,13 @@ VALUES (91001, 10001, 90001, '小程序', '预约成功，请按时就诊', '待
 3. 按上表顺序重跑 3~4 个脚本。
 
 > 运行中的后端无需重启即可继续使用（连接按库名解析）；代码按最新 ER 实现而库停留在旧版时，典型症状为接口报 `Unknown column 'xxx' in 'field list'` 或 ENUM 值错误。
+
+**自 M001 起的增量升级**：列级小变更优先执行 `数据库建表语句.sql` 末尾「迁移脚本」节（按编号顺序，均可重复执行），无需整库重建；执行前同样先 mysqldump 备份。已执行迁移记录在 `docs/coordination/DB_SCHEMA.md` 迁移队列：
+
+|编号|内容|库|
+|---|---|---|
+|M001|`account.手机号密文`/`手机号HMAC` 可空（微信自动注册账号无手机号）+ 清理患者账号历史错误 WECHAT_OPENID 有效绑定（置为已解绑，不动医生账号）|测试服务器已执行（2026-12-17，备份 backups/backup_M001_20261217.sql）；新库初始化无需执行（建表语句已含新列定义）|
+|M002|`account.手机号HMAC` 加唯一索引 `uk_account_phone_hmac`（一人一号；保留非唯一 `idx_account_phone_hmac` 查询索引）|测试服务器已执行（2026-12-20，查重 0 组重复，备份 backups/backup_M002_20261220.sql）；新库初始化无需执行（建表语句已含唯一索引）|
 
 > 
 > 

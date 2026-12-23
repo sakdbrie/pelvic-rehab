@@ -28,18 +28,44 @@ mybatis-plus:
 
 pelvic:
   security:
-    # accessToken 有效期（秒）
+    # accessToken 有效期（秒）：网页后台 / 医生端小程序
     token-ttl-seconds: 7200
+    # 患者端小程序 accessToken 有效期（秒）：30 天，每次鉴权通过滑动续期（契约 #4）
+    mini-patient-token-ttl-seconds: 2592000
     # 免登录路径（前缀匹配）
     whitelist:
       - /api/admin/v1/auth/sms-code
       - /api/admin/v1/auth/login/password
       - /api/admin/v1/auth/login/sms
+      # 患者端小程序登录（后端实现逻辑-小程序患者端.md 第 2 节）
+      - /api/patient/v1/auth/sms-code
+      - /api/patient/v1/auth/wechat/login
+      - /api/patient/v1/auth/bind-phone
+      # /auth/phone（getPhoneNumber 换号，契约 #A）白名单双凭证：登录 token 或 needBind bindToken 二选一，
+      # 由 Controller 手工鉴权（与 bind-phone 同模式），两者皆无 → 401
+      - /api/patient/v1/auth/phone
+      # 医生端小程序登录（后端实现逻辑-小程序医生端.md 第 1 节）
+      - /api/doctor/v1/auth/wechat/login
+      - /api/doctor/v1/auth/login
   sms:
     # 验证码有效期（分钟）
     code-ttl-minutes: 5
     # 同一手机号重复发送间隔（秒）
     resend-interval-seconds: 60
+  wechat:
+    # 微信小程序登录（开发方案 3.5）：AppID/AppSecret 仅存服务端；
+    # 真实值建议放 application-local.yml（本机）或服务器环境变量，勿提交 git
+    code2session-url: https://api.weixin.qq.com/sns/jscode2session
+    # 手机号快速验证（getPhoneNumber 换号，契约 #A）：access_token 与 getuserphonenumber 接口地址
+    token-url: https://api.weixin.qq.com/cgi-bin/token
+    phone-number-url: https://api.weixin.qq.com/wxa/business/getuserphonenumber
+    apps:
+      MINI_PATIENT:
+        app-id: ${WECHAT_PATIENT_APP_ID:}
+        secret: ${WECHAT_PATIENT_APP_SECRET:}
+      MINI_DOCTOR:
+        app-id: ${WECHAT_DOCTOR_APP_ID:}
+        secret: ${WECHAT_DOCTOR_APP_SECRET:}
   encrypt:
     # 手机号 AES 密钥（16 字节 Base64，开发用；生产必须更换为独立密钥）
     aes-key: cGVsdmljLXJlaGFiLTE2IQ==

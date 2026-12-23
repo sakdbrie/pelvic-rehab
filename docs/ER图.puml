@@ -12,8 +12,8 @@ package "账号与人员" {
   entity "统一账号主体" as account {
     * 账号ID : BIGINT <<PK>>
     --
-    手机号密文 : VARCHAR(255)
-    手机号HMAC : VARCHAR(128)
+    手机号密文 : VARCHAR(255) <<NULL>>
+    手机号HMAC : VARCHAR(128) <<NULL>><<UK>>
     账号编号 : VARCHAR(64) <<UK>>
     昵称 : VARCHAR(64)
     账号状态 : ENUM('PENDING','NORMAL','DISABLED','CANCELLED')
@@ -197,6 +197,21 @@ package "角色权限与访问审计" {
     IP地址 : VARCHAR(45)
     UserAgent : VARCHAR(512)
     登录时间 : DATETIME
+  }
+
+  entity "系统错误日志" as sys_error_log {
+    * 错误日志ID : BIGINT <<PK>>
+    --
+    操作账号ID : BIGINT <<FK, NULL>>
+    请求方法 : VARCHAR(10) <<NULL>>
+    请求地址 : VARCHAR(255) <<NULL>>
+    请求参数 : TEXT <<NULL>>
+    客户端类型 : ENUM('WEB','MINI_PROGRAM') <<NULL>>
+    异常类型 : VARCHAR(255) <<NULL>>
+    错误消息 : VARCHAR(500) <<NULL>>
+    堆栈摘要 : TEXT <<NULL>>
+    IP地址 : VARCHAR(45) <<NULL>>
+    错误时间 : DATETIME
   }
 }
 
@@ -736,9 +751,20 @@ package "治疗预约与通知" {
     地址 : VARCHAR(255)
     是否启用 : BOOLEAN
   }
+  entity "治疗项目分类" as treatment_item_category {
+    * 分类ID : BIGINT <<PK>>
+    --
+    分类名称 : VARCHAR(100)
+    排序号 : SMALLINT
+    是否启用 : BOOLEAN
+    创建时间 : DATETIME
+    更新时间 : DATETIME
+  }
+
   entity "治疗项目" as treatment_item {
     * 项目ID : BIGINT <<PK>>
     --
+    分类ID : BIGINT <<FK, NULL>>
     项目名称 : VARCHAR(150)
     项目分类 : VARCHAR(50)
     项目说明及适应症 : TEXT
@@ -799,6 +825,7 @@ account ||--o{ account_identity : 绑定身份
 account ||--o| account_credential : 网页密码凭证
 account ||--o{ auth_session : 创建会话
 account |o--o{ sys_login_log : 登录记录
+account |o--o{ sys_error_log : 错误日志
 account ||--o{ sys_user_role : 拥有角色
 sys_role ||--o{ sys_user_role : 分配给账号
 sys_role ||--o{ sys_role_permission : 包含权限
@@ -862,6 +889,7 @@ training_content ||--o{ training_day_content
 patient ||--o{ training_checkin
 training_content ||--o{ training_checkin
 training_day ||--o{ training_checkin
+treatment_item_category ||--o{ treatment_item
 treatment_item ||--o{ appointment_slot
 patient ||--o{ appointment
 appointment_slot ||--o{ appointment

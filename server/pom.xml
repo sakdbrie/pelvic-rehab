@@ -34,6 +34,11 @@
     <module>pelvic-modules/module-patient</module>
     <module>pelvic-modules/module-doctor</module>
     <module>pelvic-modules/module-report</module>
+    <module>pelvic-modules/module-diary</module>
+    <module>pelvic-modules/module-assessment</module>
+    <module>pelvic-modules/module-training</module>
+    <module>pelvic-modules/module-notify</module>
+    <module>pelvic-modules/module-appointment</module>
     <module>pelvic-api</module>
     <module>pelvic-boot</module>
   </modules>
@@ -94,6 +99,31 @@
       <dependency>
         <groupId>com.pelvic</groupId>
         <artifactId>module-report</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.pelvic</groupId>
+        <artifactId>module-diary</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.pelvic</groupId>
+        <artifactId>module-assessment</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.pelvic</groupId>
+        <artifactId>module-training</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.pelvic</groupId>
+        <artifactId>module-notify</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.pelvic</groupId>
+        <artifactId>module-appointment</artifactId>
         <version>${project.version}</version>
       </dependency>
     </dependencies>

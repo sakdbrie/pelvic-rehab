@@ -1,0 +1,39 @@
+/* 原型图：24 训练内容编辑（医生端） */
+.te-ct { gap: 19rpx; }
+.te-player { background: linear-gradient(160deg, #1F2A37, #111827); border-radius: 26rpx; padding: 26rpx; color: #fff; }
+.te-cover { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 19rpx; padding: 37rpx 0 30rpx; text-align: center; }
+.te-btn { width: 101rpx; height: 101rpx; border-radius: 50%; background: rgba(255, 255, 255, 0.14); border: 1rpx solid rgba(255, 255, 255, 0.5); display: flex; align-items: center; justify-content: center; font-size: 41rpx; }
+/* 播放/暂停图标：原型 24 页 svg（白填充 #fff，22px≈41rpx；app.wxss .svg-play-white / .svg-pause-white） */
+.te-btn-ic { width: 41rpx; height: 41rpx; }
+.te-name { font-size: 26rpx; font-weight: 600; }
+.te-sub { font-size: 20rpx; color: rgba(255, 255, 255, 0.62); }
+.te-upload { display: flex; align-items: center; gap: 11rpx; padding: 15rpx 30rpx; border-radius: 999rpx; background: rgba(255, 255, 255, 0.14); border: 1rpx dashed rgba(255, 255, 255, 0.5); color: #fff; font-size: 22rpx; }
+/* 重新上传图标：原型 24 页上传 svg（白描边，14px≈26rpx；app.wxss .svg-upload-tray） */
+.te-upload-ic { width: 26rpx; height: 26rpx; }
+.te-bar { height: 6rpx; border-radius: 4rpx; background: rgba(255, 255, 255, 0.18); overflow: hidden; }
+.te-bar-in { display: block; height: 100%; background: #1E9E8F; }
+.te-times { display: flex; justify-content: space-between; font-size: 19rpx; color: rgba(255, 255, 255, 0.5); margin-top: 11rpx; }
+.te-meta { display: flex; gap: 15rpx; align-items: stretch; }
+.te-mi { flex: 1; min-width: 0; background: #F8FAFB; border: 1rpx solid #EEF1F4; border-radius: 19rpx; padding: 17rpx 11rpx; text-align: center; display: flex; flex-direction: column; justify-content: center; }
+.te-mi-big { flex: 1.6; }
+.te-mi .v { font-size: 22rpx; font-weight: 600; color: #1F2937; line-height: 1.35; word-break: break-word; }
+.te-mi .k { font-size: 19rpx; color: #9CA3AF; margin-top: 6rpx; }
+.te-fields { display: flex; flex-direction: column; gap: 22rpx; }
+.te-field { display: flex; flex-direction: column; gap: 11rpx; }
+.te-lb { font-size: 20rpx; color: #9CA3AF; font-weight: 600; }
+.te-textarea { width: 100%; min-height: 145rpx; }
+.te-desc { font-size: 22rpx; color: #4B5563; line-height: 1.75; }
+.te-point { display: flex; gap: 15rpx; align-items: flex-start; padding: 13rpx 0; border-top: 1rpx dashed #F1F3F5; }
+.te-point:first-child { border-top: none; }
+.te-ix { flex-shrink: 0; width: 30rpx; height: 30rpx; border-radius: 50%; background: #E6F4F2; color: #1E9E8F; font-size: 19rpx; font-weight: 700; display: flex; align-items: center; justify-content: center; margin-top: 2rpx; }
+.te-tx { font-size: 22rpx; color: #4B5563; line-height: 1.62; }
+.te-hint { font-size: 20rpx; color: #9CA3AF; line-height: 1.5; }
+.te-foot { display: flex; gap: 19rpx; padding: 19rpx 0 8rpx; }
+.te-fbtn { flex: 1; text-align: center; padding: 20rpx 0; border-radius: 19rpx; font-size: 24rpx; font-weight: 600; }
+.te-fbtn.ghost { background: #F3F4F6; color: #374151; }
+.te-fbtn.main { background: #1E9E8F; color: #fff; }
+.te-fbtn.danger { background: #fff; color: #1E9E8F; border: 1rpx solid #1E9E8F; }
+.modal-desc { font-size: 23rpx; color: #6B7280; text-align: center; line-height: 1.6; margin-top: -8rpx; }
+.modal-btns { display: flex; gap: 19rpx; width: 100%; }
+.modal-btns .btn, .modal-btns .btn2 { flex: 1; }
+.btn-danger { background: #DC2626 !important; }

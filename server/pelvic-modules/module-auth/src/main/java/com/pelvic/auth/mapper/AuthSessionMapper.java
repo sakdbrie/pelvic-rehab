@@ -6,10 +6,12 @@ import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
+import java.time.LocalDateTime;
+
 @Mapper
 public interface AuthSessionMapper extends BaseMapper<AuthSession> {
 
-    @Select("SELECT 会话ID AS id, 账号ID AS accountId, 客户端类型 AS clientType, "
+    @Select("SELECT 会话ID AS id, 账号ID AS accountId, 客户端类型 AS clientType, 平台 AS platform, "
             + "AccessToken哈希 AS accessTokenHash, RefreshToken哈希 AS refreshTokenHash, "
             + "过期时间 AS expireTime, 撤销时间 AS revokeTime, 最后活跃时间 AS lastActiveTime, 创建时间 AS createTime "
             + "FROM auth_session WHERE AccessToken哈希 = #{hash} LIMIT 1")
@@ -26,4 +28,8 @@ public interface AuthSessionMapper extends BaseMapper<AuthSession> {
 
     @Update("UPDATE auth_session SET 最后活跃时间 = NOW() WHERE 会话ID = #{sessionId}")
     int touch(Long sessionId);
+
+    /** 滑动续期：与最后活跃时间同次 UPDATE 更新过期时间（患者端 MINI_PATIENT 30 天长期有效，契约 #4） */
+    @Update("UPDATE auth_session SET 最后活跃时间 = NOW(), 过期时间 = #{expireTime} WHERE 会话ID = #{sessionId}")
+    int renew(Long sessionId, LocalDateTime expireTime);
 }

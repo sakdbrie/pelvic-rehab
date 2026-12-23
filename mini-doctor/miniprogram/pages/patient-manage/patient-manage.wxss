@@ -1,0 +1,8 @@
+/* 原型图：27 患者管理页面（医生端） */
+.pm-search-card { padding: 15rpx 22rpx; }
+.pm-search-row { display: flex; align-items: center; gap: 15rpx; }
+/* 搜索图标：原型 27 页 svg（#9CA3AF，stroke-width 2，16px≈30rpx；app.wxss .svg-search） */
+.pm-search-icon { width: 30rpx; height: 30rpx; }
+.pm-search-input { flex: 1; min-width: 0; border: none; outline: none; font-size: 24rpx; color: #374151; background: transparent; }
+/* 患者行头像：原型 27 页 .row svg（#1E9E8F，20px≈38rpx；app.wxss .svg-user） */
+.pm-row-avatar { width: 38rpx; height: 38rpx; }
