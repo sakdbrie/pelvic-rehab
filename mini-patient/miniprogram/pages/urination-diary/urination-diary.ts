@@ -28,7 +28,20 @@ Page({
     submitting: false,
   },
   onLoad() {
+    this.setNowTime()
     this.rebuildDays()
+  },
+  setNowTime() {
+    // 新建记录：时间默认取当下最新时间，用户仍可通过下拉修改
+    const now = new Date()
+    const pad = (n: number) => (n < 10 ? '0' + n : String(n))
+    this.setData({
+      year: String(now.getFullYear()),
+      month: pad(now.getMonth() + 1),
+      day: pad(now.getDate()),
+      hour: pad(now.getHours()),
+      minute: pad(now.getMinutes()),
+    })
   },
   rebuildDays() {
     const max = new Date(Number(this.data.year), Number(this.data.month), 0).getDate()
@@ -57,10 +70,9 @@ Page({
   },
   onSubmit() {
     const { year, month, day, hour, minute, water, leak, urine, catheter, remark } = this.data
-    // 04-02 必填校验：至少填写一项量（进水量/漏尿量/自排尿量/导尿量）
-    const hasValue = [water, leak, urine, catheter].some((v) => v !== '' && Number(v) > 0)
-    if (!hasValue) {
-      wx.showToast({ title: '请至少填写一项记录量', icon: 'none' })
+    // 必填校验：除其他描述外全部必填（时间已自动带出；进水量/漏尿量/自排尿量/导尿量任一项为空即拦截）
+    if ([water, leak, urine, catheter].some((v) => String(v).trim() === '')) {
+      wx.showToast({ title: '请先填写完毕！', icon: 'none' })
       return
     }
     // 04-03 提交确认弹窗

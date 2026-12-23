@@ -1,7 +1,7 @@
 <!-- 原型图：03 首页（患者端） -->
 <view class="page">
   <view class="ct">
-    <view class="hello">你好，{{patientName}}</view>
+    <view class="hello">你好{{patientName ? '，' + patientName : ''}}</view>
     <view class="sub">今天也要坚持康复训练哦</view>
     <view class="grid2">
       <view class="entry2" bindtap="goUrinationDiary">

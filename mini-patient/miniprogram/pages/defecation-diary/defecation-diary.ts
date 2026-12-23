@@ -19,18 +19,31 @@ Page({
     day: '01', dayOpen: false, days: [] as string[],
     hour: '08', hourOpen: false, hours: HOURS,
     minute: '30', minuteOpen: false, minutes: MINUTES,
-    // 单选组（大便类型 / 排便速度 / 排便量）
-    stoolType: '成型',
+    // 单选组（大便类型 / 排便速度 / 排便量）——必填，无默认选中，用户必须主动选择
+    stoolType: '',
     stoolTypeOptions: ['成型', '稀便', '水样便'],
-    speed: '正常',
+    speed: '',
     speedOptions: ['慢', '正常', '快'],
-    amount: '正常',
+    amount: '',
     amountOptions: ['少', '正常', '多'],
     remark: '', // 其他描述
     submitting: false,
   },
   onLoad() {
+    this.setNowTime()
     this.rebuildDays()
+  },
+  setNowTime() {
+    // 新建记录：时间默认取当下最新时间，用户仍可通过下拉修改
+    const now = new Date()
+    const pad = (n: number) => (n < 10 ? '0' + n : String(n))
+    this.setData({
+      year: String(now.getFullYear()),
+      month: pad(now.getMonth() + 1),
+      day: pad(now.getDate()),
+      hour: pad(now.getHours()),
+      minute: pad(now.getMinutes()),
+    })
   },
   rebuildDays() {
     const max = new Date(Number(this.data.year), Number(this.data.month), 0).getDate()
@@ -63,6 +76,11 @@ Page({
   },
   onSubmit() {
     const { year, month, day, hour, minute, stoolType, speed, amount, remark } = this.data
+    // 必填校验：除其他描述外全部必填（时间已自动带出；大便类型/排便速度/排便量任一项未选即拦截）
+    if ([stoolType, speed, amount].some((v) => String(v).trim() === '')) {
+      wx.showToast({ title: '请先填写完毕！', icon: 'none' })
+      return
+    }
     // 04-03 提交确认弹窗
     wx.showModal({
       title: '提示',
