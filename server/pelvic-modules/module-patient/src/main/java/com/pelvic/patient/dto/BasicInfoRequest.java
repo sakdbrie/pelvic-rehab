@@ -19,13 +19,13 @@ public class BasicInfoRequest {
     private String job;
     private String exercise;
 
-    /** 生活习惯（单位与数据库列的对应见 ProfileService.saveBasic 注释） */
+    /** 生活习惯（单位：久坐/久站 h/天、抽烟 支/天、喝酒/茶咖啡 ml/天；按数值直接存入对应数据库列） */
     private BigDecimal sitHours;
     private BigDecimal standHours;
-    /** 喝酒（次，暂按数值存入 饮酒ml每天，单位待确认 TODO） */
+    /** 喝酒（ml/天） */
     private BigDecimal drinkCount;
     /** 抽烟（支/天） */
     private BigDecimal smokeCount;
-    /** 茶/咖啡（杯，暂按数值存入 茶咖啡ml每天，单位待确认 TODO） */
+    /** 茶/咖啡（ml/天） */
     private BigDecimal teaCoffeeCount;
 }

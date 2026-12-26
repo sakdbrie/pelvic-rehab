@@ -129,7 +129,7 @@ CREATE TABLE IF NOT EXISTS `patient` (
   `住院号`     VARCHAR(50)  DEFAULT NULL COMMENT '住院号',
   `姓名`      VARCHAR(50)  NOT NULL COMMENT '姓名',
   `性别`      ENUM('男','女') NOT NULL COMMENT '性别',
-  `出生年月`   CHAR(7)      DEFAULT NULL COMMENT '出生年月（YYYY-MM）',
+  `出生年月`   CHAR(10)     DEFAULT NULL COMMENT '出生日期（YYYY-MM-DD）',
   `身高cm`    DECIMAL(5,2) DEFAULT NULL COMMENT '身高cm',
   `体重kg`    DECIMAL(5,2) DEFAULT NULL COMMENT '体重kg',
   `婚姻状况`   VARCHAR(20)  DEFAULT NULL COMMENT '婚姻状况',
@@ -706,6 +706,10 @@ CREATE TABLE IF NOT EXISTS `alert_rule` (
   `预警级别`     ENUM('提示','警告','高危') NOT NULL DEFAULT '提示' COMMENT '预警级别',
   `是否启用`     TINYINT(1)    NOT NULL DEFAULT 1 COMMENT '是否启用（1=启用）',
   `更新时间`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `指标类型2`    ENUM('单次排尿量','单次漏尿量','饮水量','导尿量','残余尿量','排便次数') DEFAULT NULL COMMENT '第二指标类型（复合条件：导尿间隔分档）',
+  `比较条件2`    ENUM('>','>=','<','<=','=') DEFAULT NULL COMMENT '第二比较条件',
+  `阈值2`       DECIMAL(10,2) DEFAULT NULL COMMENT '第二阈值',
+  `超时小时`     DECIMAL(4,1)  DEFAULT NULL COMMENT '超时小时：非空=超时扫描型规则（如导尿间隔超时），空=事件触发型',
   PRIMARY KEY (`预警规则ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='预警规则';
 
@@ -1088,9 +1092,11 @@ CREATE TABLE IF NOT EXISTS `notification` (
   `预警ID`        BIGINT       DEFAULT NULL COMMENT '预警ID（FK）',
   `通知渠道`      ENUM('小程序','短信') NOT NULL COMMENT '通知渠道',
   `通知内容`      TEXT         NOT NULL COMMENT '通知内容',
-  `发送状态`      ENUM('待发送','已发送','失败') NOT NULL DEFAULT '待发送' COMMENT '发送状态',
+  `发送状态`      ENUM('待发送','已发送','失败','已取消') NOT NULL DEFAULT '待发送' COMMENT '发送状态',
   `计划发送时间`  DATETIME     NOT NULL COMMENT '计划发送时间',
   `实际发送时间`  DATETIME     DEFAULT NULL COMMENT '实际发送时间',
+  `模板数据`      TEXT         DEFAULT NULL COMMENT '订阅消息模板数据 JSON（键值随模板字段调整）',
+  `失败原因`      VARCHAR(500) DEFAULT NULL COMMENT '推送失败原因（订阅消息）',
   PRIMARY KEY (`通知ID`),
   KEY `idx_notification_account` (`接收账号ID`),
   CONSTRAINT `fk_notification_account` FOREIGN KEY (`接收账号ID`) REFERENCES `account` (`账号ID`),

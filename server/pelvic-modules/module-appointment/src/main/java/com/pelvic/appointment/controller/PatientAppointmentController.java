@@ -1,6 +1,7 @@
 package com.pelvic.appointment.controller;
 
 import com.pelvic.appointment.dto.CreateAppointmentRequest;
+import com.pelvic.appointment.dto.ItemDetailResponse;
 import com.pelvic.appointment.dto.MyAppointmentRow;
 import com.pelvic.appointment.dto.PatientItemGroup;
 import com.pelvic.appointment.dto.QrTokenResponse;
@@ -45,6 +46,12 @@ public class PatientAppointmentController {
     @GetMapping("/items")
     public Result<List<PatientItemGroup>> items() {
         return Result.ok(appointmentService.items());
+    }
+
+    /** 预约项目详情（13 页：项目分类、项目说明/适应症） */
+    @GetMapping("/items/{itemId}")
+    public Result<ItemDetailResponse> itemDetail(@PathVariable Long itemId) {
+        return Result.ok(appointmentService.patientItemDetail(itemId));
     }
 
     /** 可预约时段（固定时段方案；date=YYYY-MM-DD） */

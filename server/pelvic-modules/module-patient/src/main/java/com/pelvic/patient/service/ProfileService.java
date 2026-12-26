@@ -5,8 +5,10 @@ import com.pelvic.common.core.util.AesEncryptor;
 import com.pelvic.common.web.audit.OperateLogActionOverride;
 import com.pelvic.patient.dto.BasicInfoRequest;
 import com.pelvic.patient.dto.MedicalHistoryRequest;
+import com.pelvic.patient.dto.MedicalHistoryResponse;
 import com.pelvic.patient.dto.PersonalInfoRequest;
 import com.pelvic.patient.dto.PregnancyRequest;
+import com.pelvic.patient.dto.PregnancyResponse;
 import com.pelvic.patient.dto.ProfileResponse;
 import com.pelvic.patient.entity.MenstrualHistory;
 import com.pelvic.patient.entity.ObstetricHistory;
@@ -23,6 +25,8 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDate;
+import java.time.Period;
+import java.time.YearMonth;
 import java.time.format.DateTimeFormatter;
 
 /**
@@ -61,7 +65,9 @@ public class ProfileService {
         response.setPatientId(patient.getId());
         response.setName(patient.getName());
         response.setGender(patient.getGender());
-        response.setBirthYearMonth(patient.getBirthYearMonth());
+        response.setBirthYearMonth(yearMonthOf(patient.getBirthday()));
+        response.setBirthday(patient.getBirthday());
+        response.setAge(ageOf(patient.getBirthday()));
         response.setHeightCm(patient.getHeightCm());
         response.setWeightKg(patient.getWeightKg());
         response.setHospitalNo(patient.getHospitalNo());
@@ -71,7 +77,16 @@ public class ProfileService {
         String phoneCipher = patientMapper.selectPhoneCipherByAccountId(accountId);
         response.setPhoneMask(maskPhone(phoneCipher));
         response.setPhoneFull(fullPhone(phoneCipher));
-        response.setExerciseHistory(profile != null ? profile.getExerciseHistory() : null);
+        if (profile != null) {
+            response.setExerciseHistory(profile.getExerciseHistory());
+            response.setSitHours(profile.getSedentaryHoursPerDay());
+            response.setStandHours(profile.getStandingHoursPerDay());
+            response.setDrinkCount(profile.getAlcoholMlPerDay());
+            response.setSmokeCount(profile.getSmokingPerDay());
+            response.setTeaCoffeeCount(profile.getTeaCoffeeMlPerDay());
+        }
+        response.setMedicalHistory(buildMedicalHistory(patient.getId(), profile));
+        response.setPregnancy(buildPregnancy(patient.getId()));
         return response;
     }
 
@@ -95,7 +110,7 @@ public class ProfileService {
         }
         patient.setName(request.getName().trim());
         patient.setGender(request.getGender());
-        patient.setBirthYearMonth(request.getBirthday() == null ? null : request.getBirthday().substring(0, 7));
+        patient.setBirthday(normalizeBirthday(request.getBirthday()));
         patient.setHeightCm(request.getHeight());
         patient.setWeightKg(request.getWeight());
         patient.setHospitalNo(request.getHospitalNo());
@@ -126,8 +141,9 @@ public class ProfileService {
             patient.setName(request.getName().trim());
         }
         patient.setGender(request.getGender() == null ? patient.getGender() : request.getGender());
-        patient.setBirthYearMonth(request.getBirthday() == null ? patient.getBirthYearMonth()
-                : request.getBirthday().substring(0, 7));
+        if (request.getBirthday() != null && !request.getBirthday().isBlank()) {
+            patient.setBirthday(normalizeBirthday(request.getBirthday()));
+        }
         patient.setHeightCm(request.getHeight());
         patient.setWeightKg(request.getWeight());
         patient.setMarriage(request.getMarriage());
@@ -139,7 +155,7 @@ public class ProfileService {
         profile.setExerciseHistory(request.getExercise());
         profile.setSedentaryHoursPerDay(request.getSitHours());
         profile.setStandingHoursPerDay(request.getStandHours());
-        // TODO: 前端"喝酒（次）/茶咖啡（杯）"与数据库"ml/天"单位不一致，暂按数值存入，待采集表确认换算
+        // 生活习惯单位：久坐/久站 h/天、抽烟 支/天、喝酒/茶咖啡 ml/天，按数值直接存入对应列
         profile.setAlcoholMlPerDay(request.getDrinkCount());
         profile.setSmokingPerDay(request.getSmokeCount());
         profile.setTeaCoffeeMlPerDay(request.getTeaCoffeeCount());
@@ -249,6 +265,123 @@ public class ProfileService {
             healthProfileMapper.insert(profile);
         }
         return profile;
+    }
+
+    /** 18 病史回填：月经史 + 健康档案二便/性生活/手术史/既往史（无任何记录返回 null） */
+    private MedicalHistoryResponse buildMedicalHistory(Long patientId, PatientHealthProfile profile) {
+        MenstrualHistory menstrual = menstrualMapper.selectByPatientId(patientId);
+        if (menstrual == null && profile == null) {
+            return null;
+        }
+        MedicalHistoryResponse response = new MedicalHistoryResponse();
+        if (menstrual != null) {
+            if (menstrual.getMenopause() != null) {
+                response.setMenopause(menstrual.getMenopause() ? "是" : "否");
+            }
+            response.setCycleDays(menstrual.getCycleDays());
+            response.setMenstruationDays(menstrual.getMenstruationDays());
+            if (menstrual.getDysmenorrheaExists() != null) {
+                response.setDysmenorrhea(menstrual.getDysmenorrheaExists() ? "有" : "无");
+            }
+            response.setMenopauseAge(menstrual.getMenopauseAge());
+            response.setLastMenstrualYearMonth(menstrual.getLastMenstrualYearMonth());
+        }
+        if (profile != null) {
+            response.setStool(profile.getStool());
+            response.setUrine(profile.getUrine());
+            if (profile.getSexFrequencyWeekly() != null) {
+                response.setSexFreq(profile.getSexFrequencyWeekly());
+                response.setSexFreqUnit("次");
+            } else if (profile.getSexFrequencyMonthly() != null) {
+                response.setSexFreq(profile.getSexFrequencyMonthly());
+                response.setSexFreqUnit("月");
+            }
+            response.setPromiscuity(boolText(profile.getPromiscuityHistory(), "有", "无"));
+            response.setSurgery(profile.getSurgeryStatus());
+            response.setPastHistory(profile.getPastHistoryStatus());
+        }
+        return response;
+    }
+
+    /** 19 孕产情况回填：孕产史摘要 + 妊娠序号 1 记录（无记录返回 null） */
+    private PregnancyResponse buildPregnancy(Long patientId) {
+        ObstetricHistory obstetric = obstetricMapper.selectByPatientId(patientId);
+        Pregnancy pregnancy = pregnancyMapper.selectByPatientAndNo(patientId, 1);
+        if (obstetric == null && pregnancy == null) {
+            return null;
+        }
+        PregnancyResponse response = new PregnancyResponse();
+        if (obstetric != null) {
+            response.setPregnant(obstetric.getPregnancyCount());
+            response.setDelivery(obstetric.getDeliveryCount());
+            response.setAbort(obstetric.getAbortionCount());
+        }
+        if (pregnancy != null) {
+            response.setDeliveryDate(pregnancy.getDeliveryDate() == null ? null
+                    : pregnancy.getDeliveryDate().format(DateTimeFormatter.ofPattern("yyyy-MM-dd")));
+            response.setDeliveryMode(pregnancy.getDeliveryMethod());
+            response.setNaturalType("会阴侧切".equals(pregnancy.getPerineumCondition()) ? "会阴侧切术"
+                    : pregnancy.getPerineumCondition());
+            response.setPainless(boolText(pregnancy.getPainlessDelivery(), "是", "否"));
+            response.setHeadDelivery(boolText(pregnancy.getCephalicDelivery(), "是", "否"));
+            response.setBirthWeight(pregnancy.getBabyBirthWeightKg());
+            response.setMidwifery(pregnancy.getDeliveryAssist());
+            response.setPreWeight(pregnancy.getPreWeightKg());
+            response.setPreBirthWeight(pregnancy.getPrenatalWeightKg());
+            response.setGainWeight(pregnancy.getWeightGainKg());
+            response.setSleep(pregnancy.getSleepPosition());
+            response.setIncontinence(boolText(pregnancy.getIncontinence(), "有", "无"));
+            response.setStool(pregnancy.getStool());
+            response.setBp(pregnancy.getBloodPressure());
+            response.setBg(pregnancy.getBloodSugar());
+            response.setThyroid(pregnancy.getThyroidFunction());
+            response.setLowBack(vasToHas(pregnancy.getBackPainVas()));
+            response.setPubis(vasToHas(pregnancy.getPubicPainVas()));
+            response.setLeg(vasToHas(pregnancy.getLowerLimbPainVas()));
+            response.setMorning(pregnancy.getReactionLevel());
+            response.setItch(boolText(pregnancy.getPerinealItching(), "有", "无"));
+            response.setDiet(pregnancy.getDiet());
+            response.setSex(boolText(pregnancy.getSexLife(), "有", "无"));
+        }
+        return response;
+    }
+
+    private String boolText(Boolean value, String yes, String no) {
+        return value == null ? null : (value ? yes : no);
+    }
+
+    /** VAS：0/空=无，>0=有（保存口径：有=5、无=0） */
+    private String vasToHas(Integer vas) {
+        return vas == null ? null : (vas > 0 ? "有" : "无");
+    }
+
+    /** 出生日期（YYYY-MM-DD；兼容历史 YYYY-MM）→ 周岁；解析失败返回 null（与医生端患者详情口径一致） */
+    private Integer ageOf(String birthday) {
+        if (birthday == null || birthday.isBlank()) {
+            return null;
+        }
+        try {
+            String b = birthday.trim();
+            LocalDate birth = b.length() >= 10
+                    ? LocalDate.parse(b.substring(0, 10))
+                    : YearMonth.parse(b.substring(0, 7)).atDay(1);
+            return Period.between(birth, LocalDate.now()).getYears();
+        } catch (Exception e) {
+            return null;
+        }
+    }
+
+    /** YYYY-MM-DD（兼容旧 YYYY-MM）→ YYYY-MM；无法解析返回 null */
+    private String yearMonthOf(String birthday) {
+        return birthday == null || birthday.length() < 7 ? null : birthday.substring(0, 7);
+    }
+
+    private String normalizeBirthday(String birthday) {
+        if (birthday == null || birthday.isBlank()) {
+            return null;
+        }
+        String b = birthday.trim();
+        return b.length() > 10 ? b.substring(0, 10) : b;
     }
 
     private Integer vas(String has) {

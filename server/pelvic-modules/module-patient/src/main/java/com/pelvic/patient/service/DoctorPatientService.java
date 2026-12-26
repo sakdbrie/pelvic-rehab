@@ -77,8 +77,8 @@ public class DoctorPatientService {
         List<DoctorPatientDetailResponse.Line> basic = new ArrayList<>();
         basic.add(line("姓名", patient.getName()));
         basic.add(line("性别", patient.getGender()));
-        basic.add(line("出生年月日", patient.getBirthYearMonth() == null ? "—" : patient.getBirthYearMonth()));
-        basic.add(line("年龄", age(patient.getBirthYearMonth())));
+        basic.add(line("出生年月日", patient.getBirthday() == null ? "—" : patient.getBirthday()));
+        basic.add(line("年龄", age(patient.getBirthday())));
         basic.add(line("联系电话", maskPhone(patientMapper.selectPhoneCipherByAccountId(patient.getAccountId()))));
         basic.add(line("身高 / 体重",
                 (patient.getHeightCm() == null ? "—" : patient.getHeightCm() + " cm")
@@ -133,13 +133,16 @@ public class DoctorPatientService {
         return value == null ? 0 : value;
     }
 
-    private String age(String birthYearMonth) {
-        if (birthYearMonth == null || birthYearMonth.length() < 7) {
+    private String age(String birthday) {
+        if (birthday == null || birthday.isBlank()) {
             return "—";
         }
         try {
-            YearMonth birth = YearMonth.parse(birthYearMonth);
-            return String.valueOf(Period.between(birth.atDay(1), LocalDate.now()).getYears());
+            String b = birthday.trim();
+            LocalDate birth = b.length() >= 10
+                    ? LocalDate.parse(b.substring(0, 10))
+                    : YearMonth.parse(b.substring(0, 7)).atDay(1);
+            return String.valueOf(Period.between(birth, LocalDate.now()).getYears());
         } catch (Exception e) {
             return "—";
         }
