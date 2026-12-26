@@ -123,6 +123,9 @@ public class TrainingService {
 
     /** 当月有打卡的日期 */
     public List<String> checkinDates(Long patientId, int year, int month) {
+        if (month < 1 || month > 12 || year < 1970 || year > 9999) {
+            throw new BizException("年月参数不正确");
+        }
         YearMonth ym = YearMonth.of(year, month);
         return checkinMapper.selectDates(patientId, ym.atDay(1).atStartOfDay(),
                 ym.plusMonths(1).atDay(1).atStartOfDay());
@@ -142,12 +145,15 @@ public class TrainingService {
                 }).collect(Collectors.toList());
     }
 
-    /** 完整播放打卡（重复播放同内容 = 新增一条已完成记录） */
+    /** 打卡（点击【打卡】按钮；今日同一内容已打卡则幂等返回，不重复新增记录） */
     @Transactional(rollbackFor = Exception.class)
     public void reportWatched(Long patientId, Long contentId) {
         TrainingContent content = contentMapper.selectById(contentId);
         if (content == null || !Boolean.TRUE.equals(content.getPublished())) {
             throw new BizException(404, "训练内容不存在或未发布");
+        }
+        if (checkedToday(patientId, contentId)) {
+            return;
         }
         TrainingCheckin checkin = new TrainingCheckin();
         checkin.setPatientId(patientId);
@@ -231,6 +237,28 @@ public class TrainingService {
         if (row == null) {
             throw new BizException(404, "训练内容不存在");
         }
+        return toContentDetail(row);
+    }
+
+    /** 患者端内容详情（播放页取媒体地址 + 今日是否已打卡；仅已发布可见） */
+    public ContentDetailResponse patientContentDetail(Long contentId, Long patientId) {
+        TrainContentMapper.ContentDetailRow row = contentMapper.selectDetail(contentId);
+        if (row == null || !Boolean.TRUE.equals(row.getPublished())) {
+            throw new BizException(404, "训练内容不存在或未发布");
+        }
+        ContentDetailResponse response = toContentDetail(row);
+        response.setCheckedToday(checkedToday(patientId, contentId));
+        return response;
+    }
+
+    /** 今日是否已打卡该内容（按钮每日刷新） */
+    private boolean checkedToday(Long patientId, Long contentId) {
+        LocalDate today = LocalDate.now();
+        return checkinMapper.countContentCheckins(patientId, contentId,
+                today.atStartOfDay(), today.plusDays(1).atStartOfDay()) > 0;
+    }
+
+    private ContentDetailResponse toContentDetail(TrainContentMapper.ContentDetailRow row) {
         ContentDetailResponse response = new ContentDetailResponse();
         response.setId(row.getId());
         response.setCategoryId(row.getCategoryId());
@@ -239,6 +267,7 @@ public class TrainingService {
         response.setForm(row.getForm());
         response.setDurationSeconds(row.getDurationSeconds());
         response.setDescription(row.getDescription());
+        response.setUrl(row.getUrl());
         return response;
     }
 

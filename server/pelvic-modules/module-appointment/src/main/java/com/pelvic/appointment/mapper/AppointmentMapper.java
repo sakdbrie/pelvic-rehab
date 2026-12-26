@@ -14,7 +14,7 @@ import java.util.List;
 public interface AppointmentMapper extends BaseMapper<Appointment> {
 
     /** 患者预约列表投影（join 时段/项目/院区，按 开始时间 倒序） */
-    @Select("SELECT a.预约ID AS appointmentId, DATE_FORMAT(s.开始时间, '%Y-%m-%d') AS date, "
+    @Select("SELECT a.预约ID AS appointmentId, ti.项目ID AS itemId, DATE_FORMAT(s.开始时间, '%Y-%m-%d') AS date, "
             + "COALESCE(tc.分类名称, ti.项目分类, '其他') AS type, ti.项目名称 AS itemName, "
             + "DATE_FORMAT(s.开始时间, '%H:%i') AS slotTime, cl.院区名称 AS area, a.预约状态 AS status "
             + "FROM appointment a "
@@ -29,6 +29,7 @@ public interface AppointmentMapper extends BaseMapper<Appointment> {
     /** 患者预约行 */
     class PatientApptRow {
         public Long appointmentId;
+        public Long itemId;
         public String date;
         public String type;
         public String itemName;

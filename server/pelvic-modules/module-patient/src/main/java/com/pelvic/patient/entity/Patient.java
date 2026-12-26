@@ -34,9 +34,9 @@ public class Patient {
     @TableField("性别")
     private String gender;
 
-    /** 出生年月（YYYY-MM，CHAR(7)） */
+    /** 出生日期（YYYY-MM-DD，CHAR(10)；兼容历史 YYYY-MM 数据） */
     @TableField("出生年月")
-    private String birthYearMonth;
+    private String birthday;
 
     @TableField("身高cm")
     private BigDecimal heightCm;

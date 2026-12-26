@@ -74,3 +74,22 @@ pelvic:
   report:
     # 导出文件目录
     export-dir: ./export
+  appointment:
+    # 预约提醒提前量（分钟）：时段开始前 X 分钟推送（功能文档 15 原为 30，产品定 2 小时）
+    remind-advance-minutes: 120
+  job:
+    # 订阅消息推送扫描间隔（毫秒）
+    push-interval-ms: 60000
+    # 训练提醒时间：每天 20:00（功能文档 15）
+    training-remind-cron: "0 0 20 * * ?"
+    # 导尿超时预警扫描间隔（毫秒）
+    catheter-scan-ms: 1800000
+    catheter-scan-initial-ms: 60000
+    # 订阅消息接口与跳转环境（formal=正式版 / trial=体验版 / developer=开发版）
+    subscribe-message-url: https://api.weixin.qq.com/cgi-bin/message/subscribe/send
+    miniprogram-state: ${WECHAT_MINIPROGRAM_STATE:formal}
+    # 订阅消息模板 ID（公众平台申请后填写；为空时推送行落"失败：模板ID未配置"，站内消息不受影响）
+    templates:
+      appointment: ${WECHAT_TEMPLATE_APPOINTMENT:}
+      training: ${WECHAT_TEMPLATE_TRAINING:}
+      alert: ${WECHAT_TEMPLATE_ALERT:}

@@ -2,11 +2,13 @@ package com.pelvic.notify.controller;
 
 import com.pelvic.common.core.result.Result;
 import com.pelvic.common.security.AuthContext;
+import com.pelvic.notify.dto.MessageDetailResponse;
 import com.pelvic.notify.dto.MessageRow;
 import com.pelvic.notify.service.NotifyService;
 import com.pelvic.common.web.audit.OperateLog;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
@@ -24,5 +26,11 @@ public class PatientNotifyController {
     @GetMapping
     public Result<List<MessageRow>> messages() {
         return Result.ok(notifyService.messages(AuthContext.require().getAccountId()));
+    }
+
+    /** 消息详情（功能文档 16-01） */
+    @GetMapping("/{id}")
+    public Result<MessageDetailResponse> detail(@PathVariable Long id) {
+        return Result.ok(notifyService.messageDetail(AuthContext.require().getAccountId(), id));
     }
 }

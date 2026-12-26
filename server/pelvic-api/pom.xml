@@ -53,5 +53,9 @@
       <groupId>com.pelvic</groupId>
       <artifactId>module-appointment</artifactId>
     </dependency>
+    <dependency>
+      <groupId>com.pelvic</groupId>
+      <artifactId>pelvic-job</artifactId>
+    </dependency>
   </dependencies>
 </project>

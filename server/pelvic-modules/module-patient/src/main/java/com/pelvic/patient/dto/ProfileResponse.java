@@ -11,7 +11,12 @@ public class ProfileResponse {
     private Long patientId;
     private String name;
     private String gender;
+    /** 出生年月（YYYY-MM，兼容旧版小程序；取出生日期前 7 位） */
     private String birthYearMonth;
+    /** 出生日期（YYYY-MM-DD） */
+    private String birthday;
+    /** 年龄（按出生日期计算周岁；无法解析为 null） */
+    private Integer age;
     private BigDecimal heightCm;
     private BigDecimal weightKg;
     private String hospitalNo;
@@ -24,4 +29,14 @@ public class ProfileResponse {
     private String phoneFull;
     /** 既往运动情况（健康档案） */
     private String exerciseHistory;
+    /** 生活习惯（字段名与 BasicInfoRequest 一致；单位：久坐/久站 h/天、抽烟 支/天、喝酒/茶咖啡 ml/天） */
+    private BigDecimal sitHours;
+    private BigDecimal standHours;
+    private BigDecimal drinkCount;
+    private BigDecimal smokeCount;
+    private BigDecimal teaCoffeeCount;
+    /** 病史（18 页回填/只读展示，无记录为 null） */
+    private MedicalHistoryResponse medicalHistory;
+    /** 孕产情况（19 页回填/只读展示，无记录为 null） */
+    private PregnancyResponse pregnancy;
 }

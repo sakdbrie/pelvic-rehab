@@ -2,6 +2,7 @@ package com.pelvic.training.controller;
 
 import com.pelvic.common.core.result.Result;
 import com.pelvic.common.security.AuthContext;
+import com.pelvic.training.dto.ContentDetailResponse;
 import com.pelvic.training.dto.DayCheckinRow;
 import com.pelvic.training.dto.TrainingPlanResponse;
 import com.pelvic.training.dto.TrainingStatsResponse;
@@ -53,7 +54,14 @@ public class PatientTrainingController {
         return Result.ok(trainingService.dayCheckins(patientId, date));
     }
 
-    /** 完整播放打卡成功 */
+    /** 训练内容详情（播放页：含媒体地址、今日是否已打卡） */
+    @GetMapping("/contents/{contentId}")
+    public Result<ContentDetailResponse> contentDetail(@PathVariable Long contentId) {
+        Long patientId = trainingService.requirePatientId(AuthContext.require().getAccountId());
+        return Result.ok(trainingService.patientContentDetail(contentId, patientId));
+    }
+
+    /** 打卡（看完视频后点击【打卡】按钮） */
     @OperateLog(module = "训练", resourceType = "训练打卡", action = "CREATE")
     @PostMapping("/contents/{contentId}/watched")
     public Result<Void> watched(@PathVariable Long contentId) {

@@ -20,7 +20,7 @@ public interface PatientMapper extends BaseMapper<Patient> {
 
     /** 当前登录账号对应的患者档案（患者端小程序用） */
     @Select("SELECT 患者ID AS id, 账号ID AS accountId, 患者编号 AS patientNo, 住院号 AS hospitalNo, "
-            + "姓名 AS name, 性别 AS gender, 出生年月 AS birthYearMonth, 身高cm AS heightCm, 体重kg AS weightKg, "
+            + "姓名 AS name, 性别 AS gender, 出生年月 AS birthday, 身高cm AS heightCm, 体重kg AS weightKg, "
             + "婚姻状况 AS marriage, 教育程度 AS education, 从事职业 AS job, 备注 AS remark, "
             + "是否删除 AS deleted, 创建时间 AS createTime, 更新时间 AS updateTime "
             + "FROM patient WHERE 账号ID = #{accountId} AND 是否删除 = 0 LIMIT 1")

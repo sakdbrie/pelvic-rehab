@@ -17,7 +17,7 @@ public class ScaleDetailResponse {
     @Data
     public static class Question {
         private Long id;
-        /** 题号（沿用原表题号，如 ICIQ-SF 的 3~6） */
+        /** 题号（小程序内从 1 起连续编号；无题号时为空字符串，前端不显示序号） */
         private String no;
         private String text;
         /** 单选 / 多选 / 数值 / 文本 / 矩阵 */

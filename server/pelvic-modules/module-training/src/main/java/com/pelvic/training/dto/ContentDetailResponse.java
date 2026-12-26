@@ -21,4 +21,10 @@ public class ContentDetailResponse {
 
     /** 训练说明（含动作要领，前端按行拼接后整体保存） */
     private String description;
+
+    /** 媒体地址（视频 URL，COS 地址） */
+    private String url;
+
+    /** 今日是否已打卡该内容（仅患者端详情返回，每日刷新） */
+    private Boolean checkedToday;
 }

@@ -200,7 +200,10 @@ public class AssessmentService {
                 value = texts.isEmpty()
                         ? (answer.getTextValue() == null || answer.getTextValue().isBlank() ? "—" : answer.getTextValue())
                         : String.join("、", texts);
-                lines.add(new SubmissionDetailResponse.Line(question.getQuestionNo() + ". " + question.getTitle(), value));
+                String label = question.getQuestionNo() == null || question.getQuestionNo().isBlank()
+                        ? question.getTitle()
+                        : question.getQuestionNo() + ". " + question.getTitle();
+                lines.add(new SubmissionDetailResponse.Line(label, value));
             }
         }
         for (AnswerDetailRow cell : cellAnswers) {

@@ -39,6 +39,7 @@
     <module>pelvic-modules/module-training</module>
     <module>pelvic-modules/module-notify</module>
     <module>pelvic-modules/module-appointment</module>
+    <module>pelvic-job</module>
     <module>pelvic-api</module>
     <module>pelvic-boot</module>
   </modules>
@@ -124,6 +125,11 @@
       <dependency>
         <groupId>com.pelvic</groupId>
         <artifactId>module-appointment</artifactId>
+        <version>${project.version}</version>
+      </dependency>
+      <dependency>
+        <groupId>com.pelvic</groupId>
+        <artifactId>pelvic-job</artifactId>
         <version>${project.version}</version>
       </dependency>
     </dependencies>

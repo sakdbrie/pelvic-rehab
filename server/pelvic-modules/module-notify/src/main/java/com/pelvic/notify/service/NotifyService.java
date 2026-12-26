@@ -1,5 +1,7 @@
 package com.pelvic.notify.service;
 
+import com.pelvic.common.core.exception.BizException;
+import com.pelvic.notify.dto.MessageDetailResponse;
 import com.pelvic.notify.dto.MessageRow;
 import com.pelvic.notify.dto.UnreadCountResponse;
 import com.pelvic.notify.dto.WorkbenchSummaryResponse;
@@ -9,6 +11,8 @@ import com.pelvic.notify.mapper.WorkbenchMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -24,8 +28,28 @@ public class NotifyService {
     @Autowired
     private WorkbenchMapper workbenchMapper;
 
+    private static final DateTimeFormatter TIME_FMT = DateTimeFormatter.ofPattern("yyyy-MM-dd HH:mm");
+
     public List<MessageRow> messages(Long accountId) {
         return notificationMapper.selectMessages(accountId).stream().map(this::toRow).collect(Collectors.toList());
+    }
+
+    /** 消息详情（16 页）：仅本人可见；发送时间优先取实际发送时间，否则计划发送时间 */
+    public MessageDetailResponse messageDetail(Long accountId, Long id) {
+        Notification n = notificationMapper.selectMessageDetail(id, accountId);
+        if (n == null) {
+            throw new BizException(404, "消息不存在");
+        }
+        MessageRow row = toRow(n);
+        MessageDetailResponse response = new MessageDetailResponse();
+        response.setId(row.getId());
+        response.setType(row.getType());
+        response.setContent(row.getContent());
+        response.setTag(row.getTag());
+        response.setTagType(row.getTagType());
+        LocalDateTime time = n.getSentTime() != null ? n.getSentTime() : n.getPlanTime();
+        response.setTime(time == null ? "" : time.format(TIME_FMT));
+        return response;
     }
 
     public UnreadCountResponse unreadCount(Long accountId) {
@@ -56,8 +80,8 @@ public class NotifyService {
             row.setTag("异常提醒");
             row.setTagType("red");
         } else {
-            row.setType("系统通知");
-            row.setTag("系统通知");
+            row.setType("训练提醒");
+            row.setTag("训练提醒");
             row.setTagType("gray");
         }
         return row;

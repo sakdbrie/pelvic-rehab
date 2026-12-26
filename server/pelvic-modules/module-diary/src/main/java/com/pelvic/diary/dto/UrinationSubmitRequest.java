@@ -24,5 +24,8 @@ public class UrinationSubmitRequest {
     /** 导尿量(ml) */
     private Integer catheter;
 
+    /** 残余尿量(ml)（间歇导尿时测得，用于导尿间隔分档预警） */
+    private Integer residual;
+
     private String remark;
 }

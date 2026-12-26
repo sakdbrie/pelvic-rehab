@@ -18,6 +18,7 @@ public class DiaryRecordRow {
     private Integer urine;
     private Integer leak;
     private Integer catheter;
+    private Integer residual;
 
     private String stoolType;
     private String speed;

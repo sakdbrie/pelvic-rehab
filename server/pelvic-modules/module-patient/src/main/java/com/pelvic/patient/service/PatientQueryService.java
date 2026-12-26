@@ -44,6 +44,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.time.LocalDate;
+import java.time.Period;
+import java.time.YearMonth;
 import java.util.List;
 
 /** 患者详情聚合查询（后端实现逻辑.md 第 9 节：按性别分别 join 查询不同的表） */
@@ -114,8 +116,9 @@ public class PatientQueryService {
         resp.setPatientId(patient.getPatientNo());
         resp.setName(patient.getName());
         resp.setGender(patient.getGender());
-        resp.setBirthYearMonth(patient.getBirthYearMonth());
-        resp.setAge(ageOf(patient.getBirthYearMonth()));
+        String birthday = patient.getBirthday();
+        resp.setBirthYearMonth(birthday == null || birthday.length() < 7 ? null : birthday.substring(0, 7));
+        resp.setAge(ageOf(birthday));
         resp.setPhone(maskPhone(patient.getAccountId()));
         resp.setHeightCm(patient.getHeightCm());
         resp.setWeightKg(patient.getWeightKg());
@@ -194,14 +197,18 @@ public class PatientQueryService {
         return resp;
     }
 
-    /** 出生年月（YYYY-MM）→ 年龄；解析失败返回 null */
-    private Integer ageOf(String birthYearMonth) {
-        if (birthYearMonth == null || birthYearMonth.length() < 4) {
+    /** 出生日期（YYYY-MM-DD；兼容历史 YYYY-MM）→ 周岁；解析失败返回 null */
+    private Integer ageOf(String birthday) {
+        if (birthday == null || birthday.isBlank()) {
             return null;
         }
         try {
-            return LocalDate.now().getYear() - Integer.parseInt(birthYearMonth.substring(0, 4));
-        } catch (NumberFormatException e) {
+            String b = birthday.trim();
+            LocalDate birth = b.length() >= 10
+                    ? LocalDate.parse(b.substring(0, 10))
+                    : YearMonth.parse(b.substring(0, 7)).atDay(1);
+            return Period.between(birth, LocalDate.now()).getYears();
+        } catch (Exception e) {
             return null;
         }
     }

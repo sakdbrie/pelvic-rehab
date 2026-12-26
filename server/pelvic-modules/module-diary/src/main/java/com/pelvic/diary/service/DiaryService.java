@@ -1,6 +1,7 @@
 package com.pelvic.diary.service;
 
 import com.pelvic.common.core.exception.BizException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.pelvic.diary.dto.DefecationSubmitRequest;
 import com.pelvic.diary.dto.DiaryRecordDetailResponse;
 import com.pelvic.diary.dto.DiaryRecordRow;
@@ -24,6 +25,7 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
 
@@ -46,6 +48,8 @@ public class DiaryService {
     private AlertRuleMapper alertRuleMapper;
     @Autowired
     private DiaryAlertMapper diaryAlertMapper;
+    @Autowired
+    private ObjectMapper objectMapper;
 
     /** 当前登录账号 → 患者ID（未建档时引导去 02 个人信息页） */
     public Long requirePatientId(Long accountId) {
@@ -68,6 +72,7 @@ public class DiaryService {
         record.setUrineMl(request.getUrine());
         record.setLeakMl(request.getLeak());
         record.setCatheterMl(request.getCatheter());
+        record.setResidualMl(request.getResidual());
         record.setRemark(request.getRemark());
         urinationMapper.insert(record);
         evaluateUrinationAlerts(patientId, record);
@@ -152,6 +157,7 @@ public class DiaryService {
                     new DiaryRecordDetailResponse.Line("漏尿量", ml(r.getLeakMl())),
                     new DiaryRecordDetailResponse.Line("自排尿量", ml(r.getUrineMl())),
                     new DiaryRecordDetailResponse.Line("导尿量", ml(r.getCatheterMl())),
+                    new DiaryRecordDetailResponse.Line("残余尿量", ml(r.getResidualMl())),
                     new DiaryRecordDetailResponse.Line("其他描述", orDash(r.getRemark())));
             DiaryRecordDetailResponse response = new DiaryRecordDetailResponse();
             response.setCap("排尿记录详情");
@@ -208,6 +214,10 @@ public class DiaryService {
 
     private void evaluateUrinationAlerts(Long patientId, UrinationRecord record) {
         for (AlertRule rule : alertRuleMapper.selectEnabled()) {
+            // 超时扫描型规则（如导尿间隔超时）由 pelvic-job 定时任务评估，写入时不触发
+            if (rule.getTimeoutHours() != null) {
+                continue;
+            }
             BigDecimal value = switch (rule.getMetricType()) {
                 case "单次排尿量" -> bd(record.getUrineMl());
                 case "单次漏尿量" -> bd(record.getLeakMl());
@@ -265,8 +275,21 @@ public class DiaryService {
                 + rule.getThreshold() + "，当前 " + value + "（" + rule.getLevel() + "）");
         alert.setStatus("待处理");
         diaryAlertMapper.insert(alert);
-        // 异常预警闭环（开发方案 3.9）：同步写入患者"异常提醒"通知
-        queryMapper.insertAlertNotification(patientId, alert.getId(), alert.getContent());
+        // 异常预警闭环（开发方案 3.9）：患者 + 全体医生站内通知（暂无患者-医生绑定表，绑定上线后再精确推送）
+        String templateData = buildAlertTemplateData(alert.getContent());
+        queryMapper.insertAlertNotification(patientId, alert.getId(), alert.getContent(), templateData);
+        queryMapper.insertAlertDoctorNotifications(alert.getId(), alert.getContent(), templateData);
+    }
+
+    /** 订阅消息模板数据 JSON（模板字段键 thing1/thing2 为占位，申请模板后按实际字段调整） */
+    private String buildAlertTemplateData(String content) {
+        try {
+            return objectMapper.writeValueAsString(Map.of(
+                    "thing1", Map.of("value", "排尿异常提醒"),
+                    "thing2", Map.of("value", content.length() > 20 ? content.substring(0, 20) : content)));
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     // ---------- 工具 ----------
@@ -281,6 +304,7 @@ public class DiaryService {
             row.setUrine(r.getUrineMl());
             row.setLeak(r.getLeakMl());
             row.setCatheter(r.getCatheterMl());
+            row.setResidual(r.getResidualMl());
         } else {
             row.setRecordId(d.getId());
             row.setType("stool");
