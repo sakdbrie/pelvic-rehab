@@ -20,8 +20,10 @@ public class ScheduleDayResponse {
         /** HH:mm */
         private String time;
         private String loc;
-        /** true=已核销 */
+        /** true=已核销（预约状态=已完成） */
         private Boolean done;
+        /** 预约原始状态：待就诊 / 已完成 / 已取消 / 爽约（医生端 29 页据此显示 待核销/已核销/已取消） */
+        private String status;
     }
 
     public static class OpenDayRequest {

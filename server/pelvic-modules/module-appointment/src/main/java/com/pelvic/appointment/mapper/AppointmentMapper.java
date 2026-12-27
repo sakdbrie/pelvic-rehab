@@ -64,6 +64,11 @@ public interface AppointmentMapper extends BaseMapper<Appointment> {
         public String locationName;
     }
 
+    /** 有预约的日期列表（医生端 29 页日历绿点标记，一次返回全部有预约的日期，yyyy-MM-dd 升序去重；口径同 selectScheduleRows 含全部状态） */
+    @Select("SELECT DISTINCT DATE_FORMAT(s.开始时间, '%Y-%m-%d') AS apptDate FROM appointment a "
+            + "JOIN appointment_slot s ON s.时段ID = a.时段ID ORDER BY apptDate")
+    List<String> selectAppointmentDates();
+
     @Update("UPDATE appointment SET 预约状态 = #{status} WHERE 预约ID = #{appointmentId}")
     int updateStatus(@Param("appointmentId") Long appointmentId, @Param("status") String status);
 

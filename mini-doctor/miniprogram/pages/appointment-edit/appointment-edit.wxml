@@ -74,7 +74,7 @@
       </view>
       <view class="ape-btn-row">
         <view class="btn2 ape-danger" bindtap="openDelModal">删除</view>
-        <view class="btn" bindtap="saveItem">保 存</view>
+        <view class="btn {{saving ? 'dis' : ''}}" bindtap="saveItem">保 存</view>
       </view>
     </block>
 
@@ -100,7 +100,7 @@
         <view class="ape-modal-desc">确认要删除「{{item.name}}」吗？删除后不可恢复。</view>
         <view class="ape-modal-btns">
           <view class="btn2" bindtap="closeDelModal">取 消</view>
-          <view class="btn btn-danger" bindtap="confirmDelModal">删 除</view>
+          <view class="btn btn-danger {{deleting ? 'dis' : ''}}" bindtap="confirmDelModal">删 除</view>
         </view>
       </view>
     </view>

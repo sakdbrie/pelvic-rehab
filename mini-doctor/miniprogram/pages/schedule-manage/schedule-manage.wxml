@@ -16,17 +16,17 @@
           <text bindtap="calNav" data-delta="1">›</text>
         </text>
       </view>
-      <view class="calwk"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></view>
+      <view class="calwk"><text class="calwk-item">一</text><text class="calwk-item">二</text><text class="calwk-item">三</text><text class="calwk-item">四</text><text class="calwk-item">五</text><text class="calwk-item">六</text><text class="calwk-item">日</text></view>
       <view class="cal">
         <view
           wx:for="{{calDays}}"
-          wx:key="index"
-          class="d {{item.off ? 'off' : ''}} {{item.date === selDate ? 'on' : ''}}"
+          wx:key="key"
+          class="d {{item.off ? 'off' : ''}} {{item.rest ? 'rest' : ''}} {{item.date === selDate ? 'on' : ''}}"
           bindtap="pickDay"
           data-date="{{item.date}}"
-          data-off="{{item.off}}"
         >
           {{item.day}}
+          <text class="rest-tag" wx:if="{{item.rest}}">休</text>
           <view class="dot" wx:if="{{item.hasAppt}}"></view>
         </view>
       </view>
@@ -36,26 +36,32 @@
     <view class="card">
       <view class="cap sm-day-cap">{{dayTitle}}</view>
       <view class="rows">
-        <view class="row" wx:for="{{dayAppts}}" wx:key="index">
+        <view class="row" wx:for="{{dayAppts}}" wx:key="id">
           <view class="grow">
             <view>{{item.name}} · {{item.item}}</view>
             <view class="s">{{item.time}} · {{item.loc}}</view>
           </view>
-          <view class="sm-verify-btn {{item.done ? 'done' : ''}}" bindtap="verifyRow" data-id="{{item.id}}">{{item.done ? '已核销' : '核销'}}</view>
+          <view class="sm-verify-btn {{item.cls}}" bindtap="verifyRow" data-id="{{item.id}}">{{item.statusText}}</view>
         </view>
       </view>
       <view class="tip sm-empty" wx:if="{{dayAppts.length === 0}}">{{!isOpen ? '今日无安排' : '今日暂无预约'}}</view>
-      <view class="btn2" wx:if="{{!isOpen}}" bindtap="openOpenModal">手动开放预约权限</view>
+      <!-- 任意日期均可开放或关闭预约权限：未开放显示"开放"，已开放显示"关闭"（加载中不显示，避免切换日期时按钮状态闪烁） -->
+      <block wx:if="{{!loading}}">
+        <view class="btn2" wx:if="{{!isOpen}}" bindtap="openOpenModal">手动开放预约权限</view>
+        <view class="btn2 sm-close" wx:else bindtap="openCloseModal">手动关闭预约权限</view>
+      </block>
     </view>
 
-    <!-- 手动开放预约权限确认弹窗 -->
-    <view class="modal-bg" wx:if="{{openModalVisible}}" bindtap="closeOpenModal">
+    <!-- 手动开放/关闭预约权限确认弹窗 -->
+    <view class="modal-bg" wx:if="{{dayModalVisible}}" bindtap="closeDayModal">
       <view class="modal" catchtap="noop">
-        <view class="mt">手动开放预约权限</view>
-        <view class="sm-modal-desc">是否确认开放「{{selDate}}」的预约权限？开放后患者可以预约当日项目。</view>
+        <view class="mt">{{modalAction === 'open' ? '手动开放预约权限' : '手动关闭预约权限'}}</view>
+        <view class="sm-modal-desc" wx:if="{{modalAction === 'open'}}">是否确认开放「{{selDate}}」的预约权限？开放后患者可以预约当日项目。</view>
+        <view class="sm-modal-desc" wx:else>是否确认关闭「{{selDate}}」的预约权限？关闭后患者将无法预约当日项目，已有预约不受影响。</view>
         <view class="sm-modal-btns">
-          <view class="btn2" bindtap="closeOpenModal">否</view>
-          <view class="btn" bindtap="confirmOpenModal">是</view>
+          <view class="btn2" bindtap="closeDayModal">否</view>
+          <view class="btn {{daySubmitting ? 'dis' : ''}} sm-close-solid" wx:if="{{modalAction === 'close'}}" bindtap="confirmDayModal">是</view>
+          <view class="btn {{daySubmitting ? 'dis' : ''}}" wx:else bindtap="confirmDayModal">是</view>
         </view>
       </view>
     </view>

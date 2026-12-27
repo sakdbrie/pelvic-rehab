@@ -2,20 +2,35 @@
 // 行为依据：功能文档 28（基本信息/打卡记录/膀胱监测/预约记录四页签；核销扫码）
 // 四个页签均已接后端接口（/doctor/v1/patients/{id} 系列）
 import {
+  BladderRecordRow,
   getPatientAppointments,
   getPatientBladderRecords,
   getPatientCheckinDates,
   getPatientCheckins,
   getPatientDetail,
   getPatientStats,
+  PatientApptRow,
+  PatientCheckinRow,
   PatientInfoLine,
   verifyAppointment,
 } from '../../utils/api'
 
-interface BladderLog { id: number; date: string; type: string; status: string; title: string; sub: string; tag: string }
+interface BladderLog { key: string; id: number; date: string; type: string; status: string; title: string; sub: string; tag: string }
 interface ApptRow { id: number; date: string; type: string; area: string; title: string; sub: string; done: boolean }
+interface CalDay { key: string; day: number; date: string; off: boolean; hasRecord: boolean }
+interface BladderOverview { urinePerDay: number; stoolPerDay: number; urineAvg: number; waterPerDay: number }
 
 function pad(n: number): string { return n < 10 ? '0' + n : '' + n }
+function fmtDate(d: Date): string { return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}` }
+function safeDecode(v: string): string {
+  try {
+    return decodeURIComponent(v)
+  } catch (e) {
+    return v
+  }
+}
+// 日均保留 1 位小数（如 0.9），整数则直接显示整数
+function round1(n: number): number { return Math.round(n * 10) / 10 }
 
 Page({
   data: {
@@ -25,8 +40,8 @@ Page({
     infoRows: { basic: [], history: [], pregnancy: [] } as Record<string, PatientInfoLine[]>,
     stats: { days: 0, count: 0, streak: 0 },
     calYear: 2026, calMonth: 9, selDate: '',
-    calDays: [] as { day: number; date: string; off: boolean; hasRecord: boolean }[],
-    dayRecords: [] as { time: string; title: string; form: string; tag: string }[],
+    calDays: [] as CalDay[],
+    dayRecords: [] as PatientCheckinRow[],
     filter: { date: '全部时间', type: '全部类型', status: '全部状态' },
     dateOptions: ['全部时间'] as string[],
     typeOptions: ['全部类型', '排尿', '排便'],
@@ -35,6 +50,7 @@ Page({
     bladderLogs: [] as BladderLog[],
     filteredBladderLogs: [] as BladderLog[],
     bladderLoading: false,
+    bladderOverview: { urinePerDay: 0, stoolPerDay: 0, urineAvg: 0, waterPerDay: 0 } as BladderOverview,
     apptFilter: { date: '全部时间', type: '全部类型', area: '全部院区' },
     apptDateOptions: ['全部时间'] as string[],
     apptTypeOptions: ['全部类型'] as string[],
@@ -45,15 +61,19 @@ Page({
   },
   onLoad(query: Record<string, string>) {
     const now = new Date()
-    const today = `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`
+    const today = fmtDate(now)
     this.setData({
       patientId: Number(query.patientId) || 0,
-      'patient.name': query.name ? decodeURIComponent(query.name) : '',
+      'patient.name': query.name ? safeDecode(query.name) : '',
       calYear: now.getFullYear(),
       calMonth: now.getMonth() + 1,
       selDate: today,
     })
-    if (!this.data.patientId) return
+    if (!this.data.patientId) {
+      // 缺少患者ID（如消息占位跳转）：仅渲染空页面骨架，不请求数据
+      this.renderCalendar({})
+      return
+    }
     this.loadBasicInfo()
     this.loadStats()
     this.loadCheckinDates()
@@ -93,8 +113,12 @@ Page({
   },
   loadCheckinDates() {
     const { calYear, calMonth } = this.data
-    getPatientCheckinDates(this.data.patientId, calYear, calMonth)
+    const year = calYear
+    const month = calMonth
+    getPatientCheckinDates(this.data.patientId, year, month)
       .then((dates) => {
+        // 已切换月份则丢弃过期响应
+        if (year !== this.data.calYear || month !== this.data.calMonth) return
         const set: Record<string, boolean> = {}
         ;(dates || []).forEach((d) => { set[d] = true })
         this.renderCalendar(set)
@@ -107,17 +131,18 @@ Page({
     const startWeek = (first.getDay() + 6) % 7
     const daysInMon = new Date(calYear, calMonth, 0).getDate()
     const prevMonDays = new Date(calYear, calMonth - 1, 0).getDate()
-    const calDays: { day: number; date: string; off: boolean; hasRecord: boolean }[] = []
+    const calDays: CalDay[] = []
     for (let i = startWeek - 1; i >= 0; i--) {
-      calDays.push({ day: prevMonDays - i, date: '', off: true, hasRecord: false })
+      const day = prevMonDays - i
+      calDays.push({ key: `p${day}`, day, date: '', off: true, hasRecord: false })
     }
     for (let day = 1; day <= daysInMon; day++) {
       const date = `${calYear}-${pad(calMonth)}-${pad(day)}`
-      calDays.push({ day, date, off: false, hasRecord: !!hasRecordSet[date] })
+      calDays.push({ key: date, day, date, off: false, hasRecord: !!hasRecordSet[date] })
     }
     const tail = (7 - (calDays.length % 7)) % 7
     for (let k = 1; k <= tail; k++) {
-      calDays.push({ day: k, date: '', off: true, hasRecord: false })
+      calDays.push({ key: `n${k}`, day: k, date: '', off: true, hasRecord: false })
     }
     this.setData({ calDays })
   },
@@ -131,50 +156,85 @@ Page({
     this.loadDayRecords()
   },
   pickDay(e: any) {
-    if (e.currentTarget.dataset.off) return
-    this.setData({ selDate: e.currentTarget.dataset.date })
-    this.renderCalendarFromSelected()
+    const date = e.currentTarget.dataset.date
+    // 上/下月补齐格与休息日没有日期，忽略
+    if (!date) return
+    if (date === this.data.selDate) return
+    this.setData({ selDate: date })
     this.loadDayRecords()
   },
-  renderCalendarFromSelected() {
-    // 仅切换选中态（不重新拉接口）
-    const calDays = this.data.calDays.map((c) => ({ ...c }))
-    this.setData({ calDays })
-  },
   loadDayRecords() {
-    getPatientCheckins(this.data.patientId, this.data.selDate)
-      .then((rows) => this.setData({ dayRecords: rows || [] }))
-      .catch(() => this.setData({ dayRecords: [] }))
+    const date = this.data.selDate
+    getPatientCheckins(this.data.patientId, date)
+      .then((rows) => {
+        if (date !== this.data.selDate) return
+        this.setData({ dayRecords: rows || [] })
+      })
+      .catch(() => {
+        if (date === this.data.selDate) this.setData({ dayRecords: [] })
+      })
   },
 
   /* ---------- 膀胱监测（GET /patients/{id}/bladder-records） ---------- */
+  // 一次拉取全部记录，筛选在本地完成：保证"筛选时间"下拉选项不随筛选结果丢失
   loadBladder() {
     if (!this.data.patientId) return
     this.setData({ bladderLoading: true })
-    const { date, type, status } = this.data.filter
-    getPatientBladderRecords(this.data.patientId, {
-      date: date === '全部时间' ? undefined : date,
-      type: type === '全部类型' ? undefined : (type === '排尿' ? 'urine' : 'stool'),
-      status: status === '全部状态' ? undefined : status,
-    })
+    getPatientBladderRecords(this.data.patientId, {})
       .then((rows) => {
-        const logs = rows.map((r) => this.toBladderLog(r))
-        const dates = Array.from(new Set(logs.map((l) => l.date))).sort().reverse()
+        const list = rows || []
+        const logs = list.map((r) => this.toBladderLog(r))
+        const dates = Array.from(new Set(logs.map((l) => l.date).filter((d) => !!d))).sort().reverse()
+        const dateOptions = ['全部时间'].concat(dates)
+        // 重新加载后若当前所选日期已不存在，回到"全部时间"
+        const curDate = dateOptions.indexOf(this.data.filter.date) > -1 ? this.data.filter.date : '全部时间'
         this.setData({
           bladderLogs: logs,
-          dateOptions: ['全部时间'].concat(dates),
+          dateOptions,
+          'filter.date': curDate,
           bladderLoading: false,
+          bladderOverview: this.computeBladderOverview(list),
         })
         this.applyBladderFilter()
       })
       .catch(() => this.setData({ bladderLoading: false }))
   },
-  toBladderLog(r: { recordId: number; type: string; time: string; water?: number; urine?: number; leak?: number; catheter?: number; stoolType?: string; speed?: string; amount?: string; abnormal?: boolean }): BladderLog {
+  // 近 7 日概览：按最近 7 个自然日统计（含无记录日）
+  computeBladderOverview(rows: BladderRecordRow[]): BladderOverview {
+    const start = new Date()
+    start.setHours(0, 0, 0, 0)
+    start.setDate(start.getDate() - 6)
+    const startStr = fmtDate(start)
+    const endStr = fmtDate(new Date())
+    let urineCount = 0
+    let stoolCount = 0
+    let urineSum = 0
+    let waterSum = 0
+    rows.forEach((r) => {
+      const date = String(r.time || '').replace('T', ' ').substring(0, 10)
+      if (!date || date < startStr || date > endStr) return
+      if (r.type === 'urine') {
+        urineCount++
+        urineSum += Number(r.urine) || 0
+        waterSum += Number(r.water) || 0
+      } else if (r.type === 'stool') {
+        stoolCount++
+      }
+    })
+    return {
+      urinePerDay: round1(urineCount / 7),
+      stoolPerDay: round1(stoolCount / 7),
+      urineAvg: urineCount ? Math.round(urineSum / urineCount) : 0,
+      waterPerDay: Math.round(waterSum / 7),
+    }
+  },
+  toBladderLog(r: BladderRecordRow): BladderLog {
     const dt = String(r.time || '').replace('T', ' ').substring(5, 16)
     if (r.type === 'urine') {
       return {
+        key: `urine-${r.recordId}`,
         id: r.recordId,
-        date: String(r.time || '').substring(0, 10),
+        date: String(r.time || '').replace('T', ' ').substring(0, 10),
         type: 'urine',
         status: r.abnormal ? 'abnormal' : 'normal',
         title: `${dt} 排尿`,
@@ -183,8 +243,9 @@ Page({
       }
     }
     return {
+      key: `stool-${r.recordId}`,
       id: r.recordId,
-      date: String(r.time || '').substring(0, 10),
+      date: String(r.time || '').replace('T', ' ').substring(0, 10),
       type: 'stool',
       status: r.abnormal ? 'abnormal' : 'normal',
       title: `${dt} 排便`,
@@ -195,9 +256,9 @@ Page({
   toggleDateDd() { this.setData({ dateDdOpen: !this.data.dateDdOpen, typeDdOpen: false, statusDdOpen: false }) },
   toggleTypeDd() { this.setData({ typeDdOpen: !this.data.typeDdOpen, dateDdOpen: false, statusDdOpen: false }) },
   toggleStatusDd() { this.setData({ statusDdOpen: !this.data.statusDdOpen, dateDdOpen: false, typeDdOpen: false }) },
-  pickDate(e: any) { this.setData({ 'filter.date': e.currentTarget.dataset.val, dateDdOpen: false }); this.loadBladder() },
-  pickType(e: any) { this.setData({ 'filter.type': e.currentTarget.dataset.val, typeDdOpen: false }); this.loadBladder() },
-  pickStatus(e: any) { this.setData({ 'filter.status': e.currentTarget.dataset.val, statusDdOpen: false }); this.loadBladder() },
+  pickDate(e: any) { this.setData({ 'filter.date': e.currentTarget.dataset.val, dateDdOpen: false }); this.applyBladderFilter() },
+  pickType(e: any) { this.setData({ 'filter.type': e.currentTarget.dataset.val, typeDdOpen: false }); this.applyBladderFilter() },
+  pickStatus(e: any) { this.setData({ 'filter.status': e.currentTarget.dataset.val, statusDdOpen: false }); this.applyBladderFilter() },
   applyBladderFilter() {
     const { date, type, status } = this.data.filter
     const logs = this.data.bladderLogs.filter((l) => {
@@ -216,16 +277,13 @@ Page({
   },
 
   /* ---------- 预约记录（GET /patients/{id}/appointments） ---------- */
+  // 一次拉取全部预约，三个筛选条件在本地组合过滤：保证下拉选项始终来自全量数据
   loadAppointments() {
     if (!this.data.patientId) return
-    const { date, type, area } = this.data.apptFilter
-    getPatientAppointments(this.data.patientId, {
-      date: date === '全部时间' ? undefined : date,
-      type: type === '全部类型' ? undefined : type,
-      area: area === '全部院区' ? undefined : area,
-    })
+    getPatientAppointments(this.data.patientId, {})
       .then((rows) => {
-        const appts: ApptRow[] = (rows || []).map((r) => ({
+        const list: PatientApptRow[] = rows || []
+        const appts: ApptRow[] = list.map((r) => ({
           id: r.id,
           date: r.date,
           type: r.type,
@@ -237,24 +295,38 @@ Page({
         const dates = Array.from(new Set(appts.map((a) => a.date))).sort().reverse()
         const types = Array.from(new Set(appts.map((a) => a.type)))
         const areas = Array.from(new Set(appts.map((a) => a.area)))
+        const apptDateOptions = ['全部时间'].concat(dates)
+        const apptTypeOptions = ['全部类型'].concat(types)
+        const apptAreaOptions = ['全部院区'].concat(areas)
+        const cur = this.data.apptFilter
         this.setData({
           appointments: appts,
-          filteredAppointments: appts,
-          apptDateOptions: ['全部时间'].concat(dates),
-          apptTypeOptions: ['全部类型'].concat(types),
-          apptAreaOptions: ['全部院区'].concat(areas),
+          apptDateOptions,
+          apptTypeOptions,
+          apptAreaOptions,
+          'apptFilter.date': apptDateOptions.indexOf(cur.date) > -1 ? cur.date : '全部时间',
+          'apptFilter.type': apptTypeOptions.indexOf(cur.type) > -1 ? cur.type : '全部类型',
+          'apptFilter.area': apptAreaOptions.indexOf(cur.area) > -1 ? cur.area : '全部院区',
         })
+        this.applyApptFilter()
       })
       .catch(() => {})
   },
   toggleApptDateDd() { this.setData({ apptDateDdOpen: !this.data.apptDateDdOpen, apptTypeDdOpen: false, apptAreaDdOpen: false }) },
   toggleApptTypeDd() { this.setData({ apptTypeDdOpen: !this.data.apptTypeDdOpen, apptDateDdOpen: false, apptAreaDdOpen: false }) },
   toggleApptAreaDd() { this.setData({ apptAreaDdOpen: !this.data.apptAreaDdOpen, apptDateDdOpen: false, apptTypeDdOpen: false }) },
-  pickApptDate(e: any) { this.setData({ 'apptFilter.date': e.currentTarget.dataset.val, apptDateDdOpen: false }); this.loadAppointments() },
-  pickApptType(e: any) { this.setData({ 'apptFilter.type': e.currentTarget.dataset.val, apptTypeDdOpen: false }); this.loadAppointments() },
-  pickApptArea(e: any) { this.setData({ 'apptFilter.area': e.currentTarget.dataset.val, apptAreaDdOpen: false }); this.loadAppointments() },
+  pickApptDate(e: any) { this.setData({ 'apptFilter.date': e.currentTarget.dataset.val, apptDateDdOpen: false }); this.applyApptFilter() },
+  pickApptType(e: any) { this.setData({ 'apptFilter.type': e.currentTarget.dataset.val, apptTypeDdOpen: false }); this.applyApptFilter() },
+  pickApptArea(e: any) { this.setData({ 'apptFilter.area': e.currentTarget.dataset.val, apptAreaDdOpen: false }); this.applyApptFilter() },
   applyApptFilter() {
-    // 筛选由后端完成（loadAppointments 带参），此方法保留供下拉回显
+    const { date, type, area } = this.data.apptFilter
+    const list = this.data.appointments.filter((a) => {
+      if (date !== '全部时间' && a.date !== date) return false
+      if (type !== '全部类型' && a.type !== type) return false
+      if (area !== '全部院区' && a.area !== area) return false
+      return true
+    })
+    this.setData({ filteredAppointments: list })
   },
 
   /* ---------- 核销（POST /doctor/v1/appointments/{id}/verify） ---------- */
@@ -269,7 +341,10 @@ Page({
         verifyAppointment(appt.id, res.result)
           .then(() => {
             wx.showToast({ title: '核销成功', icon: 'success' })
-            this.setData({ [`filteredAppointments[${index}].done`]: true })
+            // 同步更新源列表与筛选列表中的核销状态
+            const appointments = this.data.appointments.map((a) => (a.id === appt.id ? { ...a, done: true } : a))
+            this.setData({ appointments })
+            this.applyApptFilter()
           })
           .catch(() => {})
       },

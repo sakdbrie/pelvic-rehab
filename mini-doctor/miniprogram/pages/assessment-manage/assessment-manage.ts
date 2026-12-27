@@ -7,12 +7,13 @@ Page({
     scales: [] as ScaleManageRow[],
     loading: true,
   },
-  onLoad() {
+  onShow() {
+    // 从量表编辑页（26）返回时重新拉取（新增/编辑/删除后列表同步）
     this.loadScales()
   },
   loadScales() {
     getScaleManageList()
-      .then((scales) => this.setData({ scales, loading: false }))
+      .then((scales) => this.setData({ scales: scales || [], loading: false }))
       .catch(() => this.setData({ loading: false }))
   },
   onBack() {

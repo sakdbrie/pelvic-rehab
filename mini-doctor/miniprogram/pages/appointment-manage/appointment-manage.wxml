@@ -19,7 +19,7 @@
 
       <view class="apm-panel">
         <!-- 新增分类占位（点击"+ 新增"直接弹窗，不切换面板） -->
-        <view class="apm-empty" wx:if="{{cats.length === 0}}">点击“+ 新增”创建新的分类模块</view>
+        <view class="apm-empty" wx:if="{{!loading && cats.length === 0}}">点击“+ 新增”创建新的分类模块</view>
 
         <!-- 分类项目列表 -->
         <block wx:if="{{cur}}">
@@ -49,7 +49,7 @@
         <input class="inp" placeholder="请输入分类名称" maxlength="20" value="{{newCatName}}" bindinput="onNewCatInput" />
         <view class="apm-modal-btns">
           <view class="btn2" bindtap="closeAddModal">取 消</view>
-          <view class="btn" bindtap="confirmAddModal">确 定</view>
+          <view class="btn {{submitting ? 'dis' : ''}}" bindtap="confirmAddModal">确 定</view>
         </view>
       </view>
     </view>
@@ -61,7 +61,7 @@
         <view class="apm-modal-desc">确认要删除分类「{{cur.name}}」吗？删除后该分类下的内容也会一并移除。</view>
         <view class="apm-modal-btns">
           <view class="btn2" bindtap="closeDelModal">取 消</view>
-          <view class="btn btn-danger" bindtap="confirmDelModal">删 除</view>
+          <view class="btn btn-danger {{deleting ? 'dis' : ''}}" bindtap="confirmDelModal">删 除</view>
         </view>
       </view>
     </view>

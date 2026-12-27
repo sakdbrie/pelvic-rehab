@@ -8,6 +8,7 @@ import com.pelvic.training.dto.DayCheckinRow;
 import com.pelvic.training.dto.DoctorCategoryListResponse;
 import com.pelvic.training.dto.TrainingPlanResponse;
 import com.pelvic.training.dto.TrainingStatsResponse;
+import com.pelvic.training.dto.VideoUploadResponse;
 import com.pelvic.training.entity.TrainingCategory;
 import com.pelvic.training.entity.TrainingCheckin;
 import com.pelvic.training.entity.TrainingContent;
@@ -15,29 +16,45 @@ import com.pelvic.training.mapper.TrainingCategoryMapper;
 import com.pelvic.training.mapper.TrainCheckinMapper;
 import com.pelvic.training.mapper.TrainContentMapper;
 import com.pelvic.training.mapper.TrainingQueryMapper;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.multipart.MultipartFile;
 
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.Paths;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
+import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.UUID;
 import java.util.stream.Collectors;
 
 /**
  * 训练打卡（后端实现逻辑-小程序患者端.md 第 12/13 节、医生端第 3/4 节）：
  * 患者端：训练计划（已发布内容）、打卡记录/统计、完整播放打卡；
- * 医生端：分类增删、内容增删改（动作要领由前端拼入 description 整体保存，后端不单独存列）。
+ * 医生端：分类增删、内容增删改（动作要领由前端拼入 description 整体保存，后端不单独存列）、训练视频上传（本地存储）。
  */
+@Slf4j
 @Service
 public class TrainingService {
+
+    /** 站内相对地址前缀：由 WebMvcConfig 的 /files/** 静态资源映射提供访问（完整地址 /api/files/...） */
+    private static final String VIDEO_URL_PREFIX = "/files/training/videos/";
+    /** 允许上传的视频扩展名（与微信 video 组件支持格式对齐） */
+    private static final List<String> VIDEO_EXTS = List.of("mp4", "mov", "m4v", "3gp", "webm", "avi", "mpg", "mpeg");
 
     @Autowired
     private TrainingQueryMapper queryMapper;
@@ -47,6 +64,13 @@ public class TrainingService {
     private TrainContentMapper contentMapper;
     @Autowired
     private TrainCheckinMapper checkinMapper;
+
+    /** 本地上传文件根目录（与 WebMvcConfig 的 /files/** 映射同一配置） */
+    @Value("${pelvic.upload.dir:./uploads}")
+    private String uploadDir;
+    /** 训练视频单个文件大小上限（MB） */
+    @Value("${pelvic.upload.video-max-mb:200}")
+    private long videoMaxMb;
 
     // ---------- 患者端 ----------
 
@@ -218,12 +242,15 @@ public class TrainingService {
 
     @Transactional(rollbackFor = Exception.class)
     public void deleteCategory(Long categoryId) {
+        // 先取出分类下内容（用于删除成功后清理本地上传的视频文件）
+        List<TrainingContent> contents = contentMapper.selectByCategoryId(categoryId);
         try {
             contentMapper.deleteByCategoryId(categoryId);
         } catch (DataIntegrityViolationException e) {
             throw new BizException("该分类下存在打卡记录，无法删除");
         }
         categoryMapper.deleteById(categoryId);
+        contents.forEach(c -> deleteLocalVideo(c.getUrl()));
     }
 
     public ContentDetailResponse contentDetail(Long contentId) {
@@ -239,6 +266,7 @@ public class TrainingService {
         response.setForm(row.getForm());
         response.setDurationSeconds(row.getDurationSeconds());
         response.setDescription(row.getDescription());
+        response.setUrl(row.getUrl() == null ? "" : row.getUrl());
         return response;
     }
 
@@ -250,7 +278,8 @@ public class TrainingService {
         content.setName(request.getName());
         content.setForm(request.getForm());
         content.setDescription(request.getDescription());
-        content.setUrl(""); // TODO: 接入 COS 后保存媒体地址（开发方案 3.3，先不执行）
+        // 视频上传接口返回的站内相对地址（未上传时为空串）
+        content.setUrl(normalizeUrl(request.getUrl()));
         content.setDurationSeconds(request.getDurationSeconds());
         content.setSortNo(0);
         content.setPublished(true);
@@ -266,21 +295,116 @@ public class TrainingService {
         if (content == null) {
             throw new BizException(404, "训练内容不存在");
         }
+        String oldUrl = content.getUrl() == null ? "" : content.getUrl();
+        String newUrl = normalizeUrl(request.getUrl());
         content.setCategoryId(request.getCategoryId());
         content.setName(request.getName());
         content.setForm(request.getForm());
         content.setDescription(request.getDescription());
         content.setDurationSeconds(request.getDurationSeconds());
+        // 传空串/不传表示保持原地址不变（只改文字信息时不要求重新上传）
+        if (!newUrl.isEmpty()) {
+            content.setUrl(newUrl);
+        }
         contentMapper.updateById(content);
+        // 视频已替换：清理旧的本地上传文件（新文件在保存前取消编辑时已由前端调用丢弃接口清理）
+        if (!newUrl.isEmpty() && !newUrl.equals(oldUrl)) {
+            deleteLocalVideo(oldUrl);
+        }
     }
 
     @Transactional(rollbackFor = Exception.class)
     public void deleteContent(Long contentId) {
+        TrainingContent content = contentMapper.selectById(contentId);
         try {
             contentMapper.deleteById(contentId);
         } catch (DataIntegrityViolationException e) {
             throw new BizException("该内容已有打卡记录，无法删除");
         }
+        if (content != null) {
+            deleteLocalVideo(content.getUrl());
+        }
+    }
+
+    // ---------- 训练视频上传（本地存储，后续可替换为 COS） ----------
+
+    /**
+     * 上传训练视频：校验扩展名/Content-Type/大小后保存到 ${pelvic.upload.dir}/training/videos/yyyyMM/UUID.ext，
+     * 返回站内相对地址（/files/training/videos/...）；小程序端通过 resolveFileUrl 拼接 BASE_URL 访问/播放。
+     */
+    public VideoUploadResponse uploadVideo(MultipartFile file) {
+        if (file == null || file.isEmpty()) {
+            throw new BizException("请选择要上传的视频文件");
+        }
+        if (file.getSize() > videoMaxMb * 1024L * 1024L) {
+            throw new BizException("单个视频不能超过 " + videoMaxMb + "MB");
+        }
+        String original = file.getOriginalFilename() == null ? "" : file.getOriginalFilename();
+        int dot = original.lastIndexOf('.');
+        String ext = dot >= 0 ? original.substring(dot + 1).toLowerCase(Locale.ROOT) : "";
+        String supported = "仅支持上传视频文件（" + String.join("/", VIDEO_EXTS) + "）";
+        if (!VIDEO_EXTS.contains(ext)) {
+            throw new BizException(supported);
+        }
+        String contentType = file.getContentType();
+        if (contentType != null && !contentType.isBlank()) {
+            String ct = contentType.toLowerCase(Locale.ROOT);
+            if (!ct.startsWith("video/") && !ct.startsWith("application/octet-stream")) {
+                throw new BizException(supported);
+            }
+        }
+        String month = YearMonth.now().format(DateTimeFormatter.ofPattern("yyyyMM"));
+        String fileName = UUID.randomUUID().toString().replace("-", "") + "." + ext;
+        Path dir = Paths.get(uploadDir, "training", "videos", month).toAbsolutePath().normalize();
+        try {
+            Files.createDirectories(dir);
+            file.transferTo(dir.resolve(fileName).toFile());
+        } catch (IOException e) {
+            log.error("保存训练视频失败：dir={} file={}", dir, fileName, e);
+            throw new BizException(500, "视频保存失败，请稍后重试");
+        }
+        VideoUploadResponse response = new VideoUploadResponse();
+        response.setUrl(VIDEO_URL_PREFIX + month + "/" + fileName);
+        response.setSize(file.getSize());
+        return response;
+    }
+
+    /** 丢弃尚未保存的上传视频（编辑时取消/替换上传由前端调用；仅处理本地上传目录内文件，幂等） */
+    public void deleteUploadedVideo(String url) {
+        deleteLocalVideo(url);
+    }
+
+    /** 删除本地上传的视频文件：非本地地址（如外部 http 地址）或文件不存在时忽略，任何失败只记日志不影响业务 */
+    private void deleteLocalVideo(String url) {
+        if (url == null || !url.startsWith(VIDEO_URL_PREFIX)) {
+            return;
+        }
+        String relative = url.substring(VIDEO_URL_PREFIX.length());
+        if (relative.isEmpty() || relative.contains("..") || relative.contains("\\")) {
+            return;
+        }
+        try {
+            Path root = Paths.get(uploadDir, "training", "videos").toAbsolutePath().normalize();
+            Path target = root.resolve(relative).normalize();
+            if (target.startsWith(root)) {
+                Files.deleteIfExists(target);
+            }
+        } catch (Exception e) {
+            log.warn("删除训练视频文件失败：{}", url, e);
+        }
+    }
+
+    /** 校验并规整内容地址：空串表示未上传；允许 http(s) 绝对地址或本站上传相对地址（/files/...），长度不超过库列 1024 */
+    private String normalizeUrl(String url) {
+        String value = url == null ? "" : url.trim();
+        if (value.length() > 1024) {
+            throw new BizException("内容地址过长");
+        }
+        if (!value.isEmpty() && !value.startsWith("http://") && !value.startsWith("https://")
+                && !value.startsWith("/files/")) {
+            throw new BizException("内容地址不正确，请重新上传视频");
+        }
+        return value;
     }
 
     // ---------- 工具 ----------

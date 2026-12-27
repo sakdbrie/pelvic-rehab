@@ -10,7 +10,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.validation.FieldError;
+import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
@@ -20,6 +22,7 @@ import org.springframework.web.context.request.RequestContextHolder;
 import org.springframework.web.context.request.ServletRequestAttributes;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.http.converter.HttpMessageNotReadableException;
+import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.io.PrintWriter;
@@ -32,6 +35,10 @@ public class GlobalExceptionHandler {
 
     @Autowired
     private ErrorLogWriter errorLogWriter;
+
+    /** 上传文件大小上限（MB），用于超限提示文案（与 pelvic.upload.video-max-mb 一致） */
+    @Value("${pelvic.upload.video-max-mb:200}")
+    private long uploadMaxMb;
 
     @ExceptionHandler(BizException.class)
     public Result<Void> handleBiz(BizException e, HttpServletResponse response) {
@@ -78,6 +85,18 @@ public class GlobalExceptionHandler {
     public Result<Void> handleNotFound(NoResourceFoundException e, HttpServletResponse response) {
         response.setStatus(404);
         return Result.error(404, "接口不存在");
+    }
+
+    /** 上传文件超过容器限制（spring.servlet.multipart.max-file-size 等）→ 友好提示而非兜底 500 */
+    @ExceptionHandler(MaxUploadSizeExceededException.class)
+    public Result<Void> handleUploadTooLarge(MaxUploadSizeExceededException e) {
+        return Result.error(400, "上传文件过大，请压缩后重试（单个视频不能超过 " + uploadMaxMb + "MB）");
+    }
+
+    /** 请求 Content-Type 不支持（如上传接口未用 multipart/form-data）→ 400 */
+    @ExceptionHandler(HttpMediaTypeNotSupportedException.class)
+    public Result<Void> handleMediaTypeNotSupported(HttpMediaTypeNotSupportedException e) {
+        return Result.error(400, "请求格式不支持（Content-Type 不正确）");
     }
 
     @ExceptionHandler(Exception.class)

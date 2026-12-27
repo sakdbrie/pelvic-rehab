@@ -21,4 +21,10 @@ public class ContentSaveRequest {
     private Integer durationSeconds;
 
     private String description;
+
+    /**
+     * 媒体地址（视频上传接口返回的站内相对地址 /files/training/videos/...，或外部 http(s) 地址）。
+     * 新建时为空串/不传表示暂未上传；编辑时为空/不传表示保持原地址不变。
+     */
+    private String url;
 }

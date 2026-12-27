@@ -27,6 +27,12 @@ public class OperateLogBodyFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
+        // 文件上传（multipart/form-data）不缓存请求体：视频文件可达数百 MB，缓存会占满内存且无审计价值
+        String contentType = request.getContentType();
+        if (contentType != null && contentType.toLowerCase(java.util.Locale.ROOT).startsWith("multipart/")) {
+            chain.doFilter(request, response);
+            return;
+        }
         ContentCachingRequestWrapper wrapped = new ContentCachingRequestWrapper(request);
         chain.doFilter(wrapped, response);
         byte[] body = wrapped.getContentAsByteArray();

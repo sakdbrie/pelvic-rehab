@@ -14,7 +14,7 @@
         <view
           wx:for="{{cats}}"
           wx:key="id"
-          class="tm-cat {{sel[tab] === item.id ? 'on' : ''}}"
+          class="tm-cat {{selId === item.id ? 'on' : ''}}"
           bindtap="switchCat"
           data-id="{{item.id}}"
         >{{item.name}}</view>
@@ -22,7 +22,7 @@
       </view>
       <view class="tm-panel">
         <block wx:if="{{cur.items.length === 0}}">
-          <view class="tm-empty">分类「{{cur.name}}」下暂无内容</view>
+          <view class="tm-empty" wx:if="{{!loading}}">分类「{{cur.name}}」下暂无内容</view>
         </block>
         <block wx:else>
           <view class="row" wx:for="{{cur.items}}" wx:key="id">
@@ -39,7 +39,6 @@
         </view>
       </view>
     </view>
-    <view class="todo">【待确认】上传素材的格式与时长限制。</view>
 
     <!-- 新增分类弹窗 -->
     <view class="modal-bg" wx:if="{{addModalVisible}}" bindtap="closeAddModalByMask">
@@ -49,7 +48,7 @@
         <input class="inp" placeholder="如：腹直肌分离" maxlength="20" value="{{newCatName}}" bindinput="onNewCatInput" />
         <view class="modal-btns">
           <view class="btn2" bindtap="closeAddModal">取 消</view>
-          <view class="btn" bindtap="confirmAddModal">确 定</view>
+          <view class="btn {{submitting ? 'dis' : ''}}" bindtap="confirmAddModal">确 定</view>
         </view>
       </view>
     </view>
@@ -61,7 +60,7 @@
         <view class="modal-desc">确认要删除分类「{{cur.name}}」吗？删除后该分类下的内容也会一并移除。</view>
         <view class="modal-btns">
           <view class="btn2" bindtap="closeDelModal">取 消</view>
-          <view class="btn btn-danger" bindtap="confirmDelModal">删 除</view>
+          <view class="btn btn-danger {{deleting ? 'dis' : ''}}" bindtap="confirmDelModal">删 除</view>
         </view>
       </view>
     </view>

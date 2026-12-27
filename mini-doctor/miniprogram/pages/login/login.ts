@@ -1,6 +1,7 @@
 // 原型图：21 登录/注册页（医生端）
 // 行为依据：功能文档 21（姓名+科室+医生ID 校验，与后台 doctor 表一致；决策：删除 00 角色选择页相关功能）
 import { doctorLogin, wechatLogin } from '../../utils/api'
+import { MOCK_TOKEN, isMockMode } from '../../utils/config'
 
 Page({
   data: {
@@ -10,6 +11,11 @@ Page({
     logging: false,
   },
   onLoad() {
+    // 离线演示模式（后端不可达时的回退会话）：直接进入工作台，工作台顶部可退出该模式
+    if (isMockMode()) {
+      wx.reLaunch({ url: '/pages/workbench/workbench' })
+      return
+    }
     // 静默微信登录：已绑定过微信身份的医生直接进工作台（开发方案 3.5）
     this.silentWechatLogin()
   },
@@ -25,12 +31,13 @@ Page({
             // 非 DOCTOR 角色的账号不能进入工作台，按未绑定处理（停留表单走 doctorLogin）
             if (resp.user && resp.user.roleCode && resp.user.roleCode !== 'DOCTOR') {
               wx.removeStorageSync('token')
+              wx.removeStorageSync('mockMode')
               return
             }
             this.afterLogin(resp)
           })
           .catch(() => {
-            // 静默登录失败（如未配置 AppID）：停留表单，表单登录仍可用
+            // 静默登录失败（如后端未启动 / 未配置 AppID）：停留表单，表单登录仍可用
           })
       },
     })
@@ -38,12 +45,19 @@ Page({
   afterLogin(resp: { accessToken?: string }) {
     if (resp.accessToken) {
       wx.setStorageSync('token', resp.accessToken)
+      // 离线演示会话：记录 mockMode，后续请求由 request.ts 直接返回演示数据
+      if (resp.accessToken === MOCK_TOKEN) {
+        wx.setStorageSync('mockMode', '1')
+      } else {
+        wx.removeStorageSync('mockMode')
+        wx.removeStorageSync('mockReason')
+      }
     }
-    // 缓存登录信息：工作台问候语展示（TODO: 后端 workbench/summary 实现后替换）
+    // 缓存登录信息：工作台问候语兜底展示
     wx.setStorageSync('doctorLoginInfo', {
-      name: this.data.name,
-      department: this.data.department,
-      doctorId: this.data.doctorId,
+      name: this.data.name.trim(),
+      department: this.data.department.trim(),
+      doctorId: this.data.doctorId.trim(),
     })
     wx.reLaunch({ url: '/pages/workbench/workbench' })
   },
@@ -57,7 +71,10 @@ Page({
     this.setData({ doctorId: e.detail.value })
   },
   onLogin() {
-    const { name, department, doctorId, logging } = this.data
+    const { logging } = this.data
+    const name = this.data.name.trim()
+    const department = this.data.department.trim()
+    const doctorId = this.data.doctorId.trim()
     if (logging) return
     if (!name || !department || !doctorId) {
       wx.showToast({ title: '请填写完整信息', icon: 'none' })
@@ -72,8 +89,11 @@ Page({
           .finally(() => this.setData({ logging: false }))
       },
       fail: () => {
-        this.setData({ logging: false })
-        wx.showToast({ title: '微信登录失败，请重试', icon: 'none' })
+        // 开发者工具/离线演示时 wx.login 可能不可用：仍尝试登录（离线演示数据不依赖 code）
+        doctorLogin({ code: '', name, department, doctorId })
+          .then((resp) => this.afterLogin(resp))
+          .catch(() => {})
+          .finally(() => this.setData({ logging: false }))
       },
     })
   },

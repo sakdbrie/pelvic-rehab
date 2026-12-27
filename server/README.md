@@ -80,7 +80,7 @@ server/
 
 - **登录鉴权**：患者端 `/api/patient/v1/auth/**`（sms-code、wechat/login、bind-phone）；医生端 `/api/doctor/v1/auth/**`（wechat/login、login）；拦截器已注册两条前缀，白名单见 application.yml；微信配置 `pelvic.wechat.apps.MINI_PATIENT/MINI_DOCTOR`（环境变量 `WECHAT_PATIENT_APP_ID/SECRET`、`WECHAT_DOCTOR_APP_ID/SECRET`）
 - **患者端**：档案 `/patient/v1/profile`；日记 `/patient/v1/diary/**`；量表 `/patient/v1/assessment/**`；训练 `/patient/v1/training/**`；消息 `/patient/v1/messages`；预约 `/patient/v1/appointment/**`
-- **医生端**（@RequireRole("DOCTOR")）：训练 `/doctor/v1/training/**` 与 `/doctor/v1/patients/{id}/checkins|checkin-dates|stats`；量表 `/doctor/v1/assessment/**`；膀胱监测 `/doctor/v1/patients/{id}/bladder-records`；消息 `/doctor/v1/messages[/unread-count]`；预约管理 `/doctor/v1/appointment/**` 与 `/doctor/v1/schedule[/open-day]`
+- **医生端**（@RequireRole("DOCTOR")）：训练 `/doctor/v1/training/**` 与 `/doctor/v1/patients/{id}/checkins|checkin-dates|stats`；量表 `/doctor/v1/assessment/**`；膀胱监测 `/doctor/v1/patients/{id}/bladder-records`；消息 `/doctor/v1/messages[/unread-count]`；预约管理 `/doctor/v1/appointment/**` 与 `/doctor/v1/schedule[/open-day|close-day]`
 - **模块**：module-diary / module-assessment / module-training / module-notify / module-appointment（pom 与 MapperScan 已接线）；`treatment_item_category` 为 ER 增量 #5（存量库迁移脚本见 deploy/README.md 或设计说明 README 升级节）
 - **测试账号**：`docs/数据库测试患者账号.sql`（患者 13700137000，验证码登录；验证码由后端日志打印）
 

@@ -9,25 +9,38 @@ Page({
     keyword: '',
     loading: true,
   },
-  onLoad() {
-    this.loadPatients()
+  // 请求序号：输入搜索时只采纳最后一次请求的结果，避免慢响应覆盖新结果
+  searchSeq: 0 as number,
+  onShow() {
+    // 首次进入与从患者详情返回时都按当前关键字刷新列表
+    this.loadPatients(this.data.keyword.trim() || undefined)
   },
   loadPatients(keyword?: string) {
+    const seq = ++this.searchSeq
     searchPatients(keyword)
       .then((rows) => {
-        this.setData({ patients: rows, filtered: rows, loading: false })
+        if (seq !== this.searchSeq) return
+        const list = rows || []
+        this.setData({ patients: list, filtered: list, loading: false })
       })
-      .catch(() => this.setData({ loading: false }))
+      .catch(() => {
+        if (seq === this.searchSeq) this.setData({ loading: false })
+      })
   },
   onBack() {
     wx.navigateBack()
   },
   onSearchInput(e: any) {
-    const kw = (e.detail.value || '').trim()
-    this.setData({ keyword: e.detail.value })
+    const value = e.detail.value || ''
+    const kw = value.trim()
+    this.setData({ keyword: value })
     // 功能文档 27：查询对应的患者（按姓名）
+    const seq = ++this.searchSeq
     searchPatients(kw || undefined)
-      .then((rows) => this.setData({ filtered: rows }))
+      .then((rows) => {
+        if (seq !== this.searchSeq) return
+        this.setData({ filtered: rows || [] })
+      })
       .catch(() => {})
   },
   goDetail(e: any) {

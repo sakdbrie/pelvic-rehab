@@ -44,6 +44,8 @@ Desktop.ini
 *.tsbuildinfo
 admin-web/src/**/*.js
 **/export/
+# 本地上传文件（训练视频等，见 application.yml pelvic.upload.dir）
+**/uploads/
 application-local.yml
 
 rehab_test/reports/
