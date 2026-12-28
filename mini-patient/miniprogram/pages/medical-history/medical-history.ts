@@ -1,7 +1,7 @@
 // 原型图：18 病史（患者端）
 // 行为依据：功能文档 18（病史采集表字段；保存→修改患者数据→返回 16 个人中心）
 // 决策：字段以数据库为准（月经史 + 健康档案二便/性生活/手术史状态；ICD-11 分类暂不落库）
-import { saveMedicalHistory } from '../../utils/api'
+import { getMyProfile, saveMedicalHistory } from '../../utils/api'
 
 Page({
   data: {
@@ -28,6 +28,32 @@ Page({
     // 既往史
     history: '有', historyOpen: false, historyOptions: ['无', '有'],
     saving: false,
+  },
+  onLoad() {
+    this.prefill()
+  },
+  prefill() {
+    getMyProfile()
+      .then((profile) => {
+        const mh = profile.medicalHistory
+        if (!mh) return
+        const patch: Record<string, unknown> = {}
+        if (mh.menopause) patch.menopause = mh.menopause
+        if (mh.cycleDays != null) patch.cycle = String(mh.cycleDays)
+        if (mh.menstruationDays != null) patch.duration = String(mh.menstruationDays)
+        if (mh.dysmenorrhea) patch.dysmenorrhea = mh.dysmenorrhea
+        if (mh.menopauseAge != null) patch.menopauseAge = String(mh.menopauseAge)
+        if (mh.lastMenstrualYearMonth) patch.lastPeriod = mh.lastMenstrualYearMonth
+        if (mh.stool) patch.stool = mh.stool
+        if (mh.urine) patch.urine = mh.urine
+        if (mh.sexFreq != null) patch.sexFreq = String(Number(mh.sexFreq))
+        if (mh.sexFreqUnit) patch.sexFreqUnit = mh.sexFreqUnit
+        if (mh.promiscuity) patch.yeyou = mh.promiscuity
+        if (mh.surgery) patch.surgery = mh.surgery
+        if (mh.pastHistory) patch.history = mh.pastHistory
+        this.setData(patch as any)
+      })
+      .catch(() => {})
   },
   toggleDropdown(e: any) {
     if (!this.data.editMode) return

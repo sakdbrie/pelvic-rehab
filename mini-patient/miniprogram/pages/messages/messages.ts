@@ -1,5 +1,5 @@
 // 原型图：15 消息提醒页面（患者端）
-// 行为依据：功能文档 15（消息包括预约提醒、训练提醒和异常提醒）；决策：跳转行为保持现状，仅替换数据源
+// 行为依据：功能文档 15（消息包括预约提醒、训练提醒和异常提醒；15-02 点击任意消息 → 16 消息提醒详情页面）
 import { getMyMessages } from '../../utils/api'
 
 interface ViewMsg { id: number; title: string; content: string; tag: string; tagType: string }
@@ -25,12 +25,9 @@ Page({
       })
   },
   onRowTap(e: any) {
-    const title = e.currentTarget.dataset.title as string
-    if (title === '预约提醒') {
-      wx.redirectTo({ url: '/pages/appointment/appointment?tab=mine' })
-    } else if (title === '训练提醒') {
-      wx.redirectTo({ url: '/pages/training-checkin/training-checkin' })
-    }
-    // 异常提醒/系统通知：仅展示，无跳转（功能文档未定义跳转）
+    // 功能文档 15-02：点击任意消息 → 16 消息提醒详情页面
+    const id = Number(e.currentTarget.dataset.id) || 0
+    if (!id) return
+    wx.navigateTo({ url: `/pages/message-detail/message-detail?id=${id}` })
   },
 })

@@ -46,3 +46,6 @@
 .rv-label { flex-shrink: 0; }
 .rv-label::after { content: '：'; }
 .rv-val { min-width: 0; }
+.rv-val.rv-wrap { white-space: pre-wrap; word-break: break-word; }
+.rv-life { display: inline; }
+.rv-life-item { white-space: nowrap; margin-right: 28rpx; }

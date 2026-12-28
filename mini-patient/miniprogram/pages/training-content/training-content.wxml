@@ -1,4 +1,4 @@
-<!-- 原型图：11 训练内容（患者端） -->
+<!-- 训练内容（患者端） -->
 <view class="page">
   <view class="hd">
     <view class="back" bindtap="onBack"><view class="svg-ic svg-back"></view></view>
@@ -7,18 +7,23 @@
   </view>
   <view class="ct">
 
-    <!-- 媒体区：视频 / 音频（mock 播放器） -->
-    <view class="player" bindtap="onTogglePlay">
-      <!-- TODO: 替换为 <video> 组件 + COS 视频地址 -->
-      <!-- 原型 11 页播放按钮：播放 play / 暂停 pause SVG（fill #1F2937，22px≈41rpx） -->
-      <view class="pc"><view class="svg-ic {{playing ? 'svg-pause' : 'svg-play'}} pc-ic"></view></view>
+    <!-- 媒体区：视频播放（完整播放结束后解锁下方【打卡】按钮） -->
+    <view class="player">
+      <video
+        class="vd"
+        src="{{videoUrl}}"
+        controls
+        show-center-play-btn
+        enable-progress-gesture
+        object-fit="contain"
+        bindended="onVideoEnded"
+        binderror="onVideoError"
+      ></video>
     </view>
     <view class="p-meta">
       <view class="p-name">{{mediaName}}</view>
       <view class="p-sub">{{mediaSub}}</view>
     </view>
-    <view class="bar"><view class="bar-in" style="width: {{progress}}%"></view></view>
-    <view class="p-times"><text>{{cur}}</text><text>{{total}}</text></view>
 
     <!-- 元信息 -->
     <view class="meta">
@@ -33,15 +38,14 @@
       <view class="desc">{{desc}}</view>
     </view>
 
-    <!-- 动作要领 -->
-    <view class="card">
-      <view class="cap">动作要领</view>
-      <!-- TODO: 动作要领条目待设计（原型未定义具体内容） -->
-      <view class="desc">—</view>
-    </view>
-
     <!-- 注意事项 -->
     <view class="note">{{note}}</view>
 
+  </view>
+
+  <!-- 底部打卡栏：完整看完视频才可点击；今日已打卡显示【已打卡】 -->
+  <view class="foot">
+    <view class="f-tip">{{checkedToday ? '今日已完成该训练打卡' : (videoEnded ? '视频已看完，点击打卡' : '完整观看视频后可打卡')}}</view>
+    <view class="btn {{checkedToday ? 'done' : (videoEnded && !checking ? '' : 'dis')}}" bindtap="onCheckin">{{checkedToday ? '已打卡' : (checking ? '打卡中…' : '打卡')}}</view>
   </view>
 </view>

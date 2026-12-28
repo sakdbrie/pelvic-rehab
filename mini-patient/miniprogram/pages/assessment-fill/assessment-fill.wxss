@@ -6,6 +6,15 @@
 .btn-row { display: flex; gap: 15rpx; }
 .btn-row .btn2, .btn-row .btn { flex: 1; }
 
+/* 提交校验：未填项红色边框脉冲 3 下 */
+.pulse-err { animation: pulse-err 0.5s ease-in-out 3; }
+@keyframes pulse-err {
+  50% {
+    border-color: #DC2626;
+    box-shadow: 0 0 0 3rpx rgba(220, 38, 38, 0.35), inset 0 0 0 2rpx #DC2626;
+  }
+}
+
 /* 多选 */
 .multi-opts { display: flex; flex-wrap: wrap; gap: 12rpx; }
 .m-opt {
@@ -29,10 +38,13 @@
   display: flex; flex-direction: column; justify-content: center;
 }
 .mx-cell.cell-on { background: #E6F7F5; }
-/* 单列矩阵 */
-.mx-single { display: flex; flex-direction: column; gap: 6rpx; }
-.mx-single .mx-rlabel { flex: 1; border-bottom: none; }
-.mx-single .mx-cell { flex: 0 0 260rpx; min-width: 260rpx; border-bottom: none; }
+/* 单列矩阵：每行=行文字+下拉选择框（与单选同交互，如 PSQI 条目5） */
+.mx-single { display: flex; flex-direction: column; gap: 12rpx; }
+.mx-single .mx-srow { display: flex; align-items: flex-start; gap: 12rpx; }
+.mx-single .mx-rlabel { flex: 1; border-bottom: none; padding: 0; }
+.mx-single .mx-dd { flex: 0 0 300rpx; }
+.mx-single .mx-dd .inp { min-height: 0; padding: 12rpx 16rpx; font-size: 22rpx; }
+.mx-single .mx-dd .dd-opt { padding: 12rpx 16rpx; font-size: 22rpx; }
 /* 展开格子的选项面板 */
 .mx-pick { display: flex; flex-direction: column; gap: 10rpx; padding: 14rpx; background: #F9FAFB; border-radius: 10rpx; }
 .mx-pick-title { font-size: 22rpx; color: #6B7280; }

@@ -8,6 +8,19 @@ for (let y = 2026; y >= 1926; y--) YEARS.push(String(y))
 const MONTHS: string[] = []
 for (let m = 1; m <= 12; m++) MONTHS.push(m < 10 ? '0' + m : String(m))
 
+// 出生日期 → 周岁（与后端 ProfileService.ageOf 口径一致：按完整年月日计算）
+function calcAge(year: string, month: string, day: string): string {
+  const y = Number(year)
+  const m = Number(month)
+  const d = Number(day)
+  if (!y || !m || !d) return ''
+  const now = new Date()
+  const nowMonth = now.getMonth() + 1
+  let age = now.getFullYear() - y
+  if (nowMonth < m || (nowMonth === m && now.getDate() < d)) age -= 1
+  return age >= 0 ? String(age) : ''
+}
+
 Page({
   data: {
     editMode: false, // 编辑 / 只读 切换（决策：默认非编辑态）
@@ -18,7 +31,7 @@ Page({
     year: '1994', yearOpen: false, years: YEARS,
     month: '03', monthOpen: false, months: MONTHS,
     day: '15', dayOpen: false, days: [] as string[],
-    age: '',          // 只读：出生年月日换算（原型未给值，占位）
+    age: '',          // 只读：按出生日期自动计算
     phone: '—',
     height: '',
     weight: '',
@@ -32,30 +45,45 @@ Page({
     job: '全职类工作',
     jobOpen: false,
     jobOptions: ['全职类工作', '兼职类工作', '待业', '退休', '因身体状况糟糕无法工作', '学生'],
-    // 生活习惯（原型：横向数字卡片；单位以数据库为准：小时/支/次按数值存入，换算 TODO）
+    // 生活习惯（编辑/只读统一顺序与单位：抽烟 支/天、喝酒 ml/天、茶/咖啡 ml/天、久坐/久站 h/天；保存按名称映射后端字段）
     life: [
-      { name: '久坐', value: '0', unit: 'h' },
-      { name: '久站', value: '0', unit: 'h' },
-      { name: '喝酒', value: '0', unit: '次' },
-      { name: '抽烟', value: '0', unit: '支' },
-      { name: '茶/咖啡', value: '0', unit: '杯' },
+      { name: '抽烟', value: '0', unit: '支/天' },
+      { name: '喝酒', value: '0', unit: 'ml/天' },
+      { name: '茶/咖啡', value: '0', unit: 'ml/天' },
+      { name: '久坐', value: '0', unit: 'h/天' },
+      { name: '久站', value: '0', unit: 'h/天' },
     ],
     saving: false,
   },
   onLoad() {
     this.rebuildDays()
+    this.updateAge()
     this.prefill()
   },
   prefill() {
     getMyProfile()
       .then((profile) => {
-        const birth = profile.birthYearMonth || '1994-03'
+        const birth = profile.birthday || profile.birthYearMonth || '1994-03'
         const parts = birth.split('-')
+        const year = parts[0] || '1994'
+        const month = parts[1] || '03'
+        const day = parts[2] || '15'
+        const life = this.data.life.map((item) => {
+          let v: number | null | undefined
+          if (item.name === '久坐') v = profile.sitHours
+          else if (item.name === '久站') v = profile.standHours
+          else if (item.name === '喝酒') v = profile.drinkCount
+          else if (item.name === '抽烟') v = profile.smokeCount
+          else if (item.name === '茶/咖啡') v = profile.teaCoffeeCount
+          return { ...item, value: v != null ? String(Number(v)) : '0' }
+        })
         this.setData({
           name: profile.name || '',
           gender: profile.gender || '女',
-          year: parts[0] || '1994',
-          month: parts[1] || '03',
+          year,
+          month,
+          day,
+          age: profile.age != null ? String(profile.age) : calcAge(year, month, day),
           phone: profile.phoneMask || '—',
           height: profile.heightCm != null ? String(profile.heightCm) : '',
           weight: profile.weightKg != null ? String(profile.weightKg) : '',
@@ -63,6 +91,7 @@ Page({
           marriage: profile.marriage || '已婚',
           education: profile.education || '大学',
           job: profile.job || '全职类工作',
+          life,
         })
         this.rebuildDays()
       })
@@ -75,6 +104,10 @@ Page({
     let day = this.data.day
     if (Number(day) > max) day = days[days.length - 1]
     this.setData({ days, day })
+  },
+  updateAge() {
+    const { year, month, day } = this.data
+    this.setData({ age: calcAge(year, month, day) })
   },
   toggleEdit() {
     this.setData({ editMode: !this.data.editMode })
@@ -91,6 +124,7 @@ Page({
     const { key, val } = e.currentTarget.dataset
     this.setData({ [key as string]: val, [`${key}Open`]: false } as any)
     if (key === 'year' || key === 'month') this.rebuildDays()
+    if (key === 'year' || key === 'month' || key === 'day') this.updateAge()
   },
   onInput(e: any) {
     const key = e.currentTarget.dataset.key as string

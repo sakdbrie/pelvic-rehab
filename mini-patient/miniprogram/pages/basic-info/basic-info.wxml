@@ -152,11 +152,19 @@
         <view class="rv-fld"><text class="rv-label">姓名</text><text class="rv-val">{{name}}</text></view>
         <view class="rv-fld"><text class="rv-label">性别</text><text class="rv-val">{{gender}}</text></view>
         <view class="rv-fld"><text class="rv-label">出生年月日</text><text class="rv-val">{{year}}-{{month}}-{{day}}</text></view>
+        <view class="rv-fld"><text class="rv-label">年龄</text><text class="rv-val">{{age || '—'}}</text></view>
         <view class="rv-fld"><text class="rv-label">联系电话</text><text class="rv-val">{{phone}}</text></view>
         <view class="rv-fld"><text class="rv-label">身高</text><text class="rv-val">{{height}} cm</text></view>
         <view class="rv-fld"><text class="rv-label">体重</text><text class="rv-val">{{weight}} Kg</text></view>
+        <view class="rv-fld"><text class="rv-label">既往运动情况</text><text class="rv-val rv-wrap">{{exercise || '—'}}</text></view>
         <view class="rv-fld"><text class="rv-label">婚姻状况</text><text class="rv-val">{{marriage}}</text></view>
         <view class="rv-fld"><text class="rv-label">教育程度</text><text class="rv-val">{{education}}</text></view>
+        <view class="rv-fld">
+          <text class="rv-label">生活习惯</text>
+          <view class="rv-val rv-life">
+            <text class="rv-life-item" wx:for="{{life}}" wx:key="name">{{item.name}} {{item.value || '0'}} {{item.unit}}</text>
+          </view>
+        </view>
         <view class="rv-fld"><text class="rv-label">从事职业</text><text class="rv-val">{{job}}</text></view>
       </block>
 

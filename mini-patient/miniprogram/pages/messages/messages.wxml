@@ -3,7 +3,7 @@
   <view class="hd"><view class="ph"></view><view class="t">消息</view><view class="ph"></view></view>
   <view class="ct">
     <view class="rows">
-      <view class="row" wx:for="{{messages}}" wx:key="id" data-title="{{item.title}}" bindtap="onRowTap">
+      <view class="row" wx:for="{{messages}}" wx:key="id" data-id="{{item.id}}" bindtap="onRowTap">
         <!-- 原型 15 页行图标：预约提醒 calendar / 训练提醒 bell / 其余（异常提醒等）alert（.row svg 20px≈38rpx，#1E9E8F） -->
         <view class="row-ic svg-ic {{item.title === '预约提醒' ? 'svg-calendar' : (item.title === '训练提醒' ? 'svg-bell' : 'svg-alert')}}"></view>
         <view class="grow">

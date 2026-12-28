@@ -16,6 +16,7 @@
     <view class="card col-gap">
       <view class="cap" style="padding:0">孕产情况</view>
 
+      <block wx:if="{{editMode}}">
       <view class="fld">
         <label>产科史</label>
       </view>
@@ -336,11 +337,42 @@
           </view>
         </view>
       </view>
+      </block>
 
-      <!-- VAS 评分参考（原型为参考图，TODO: 待补充图片资源） -->
-      <view class="fld">
+      <!-- 只读态（纯文本排版，与 basic-info 一致） -->
+      <block wx:else>
+        <view class="rv-fld"><text class="rv-label">分娩日期</text><text class="rv-val">{{birthYear}}-{{birthMonth}}-{{birthDay}}</text></view>
+        <view class="rv-fld"><text class="rv-label">怀孕 / 分娩 / 流产</text><text class="rv-val">{{pregnant}} 次 / {{delivery}} 次 / {{abort}} 次</text></view>
+        <view class="rv-fld"><text class="rv-label">分娩方式</text><text class="rv-val">{{deliveryMode}}</text></view>
+        <view class="rv-fld"><text class="rv-label">顺产情况</text><text class="rv-val">{{naturalType}}</text></view>
+        <view class="rv-fld"><text class="rv-label">无痛分娩</text><text class="rv-val">{{painless}}</text></view>
+        <view class="rv-fld"><text class="rv-label">头位正常分娩</text><text class="rv-val">{{headDelivery}}</text></view>
+        <view class="rv-fld"><text class="rv-label">胎儿出生体重</text><text class="rv-val">{{birthWeight ? birthWeight + ' Kg' : '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">助产方式</text><text class="rv-val">{{midwifery}}</text></view>
+        <view class="rv-fld"><text class="rv-label">孕前 / 产前 / 增重</text><text class="rv-val">{{preWeight || '—'}} kg / {{preBirthWeight || '—'}} kg / {{gainWeight || '—'}} Kg</text></view>
+        <view class="rv-fld"><text class="rv-label">睡觉体位</text><text class="rv-val">{{sleep}}</text></view>
+        <view class="rv-fld"><text class="rv-label">尿失禁</text><text class="rv-val">{{incontinence}}</text></view>
+        <view class="rv-fld"><text class="rv-label">大便</text><text class="rv-val">{{stool}}</text></view>
+        <view class="rv-fld"><text class="rv-label">血压</text><text class="rv-val">{{bp}}</text></view>
+        <view class="rv-fld"><text class="rv-label">血糖</text><text class="rv-val">{{bg}}</text></view>
+        <view class="rv-fld"><text class="rv-label">甲状腺功能</text><text class="rv-val">{{thyroid}}</text></view>
+        <view class="rv-fld"><text class="rv-label">腰背痛</text><text class="rv-val">{{lowBack}}</text></view>
+        <view class="rv-fld"><text class="rv-label">耻骨疼痛</text><text class="rv-val">{{pubis}}</text></view>
+        <view class="rv-fld"><text class="rv-label">下肢疼痛</text><text class="rv-val">{{leg}}</text></view>
+        <view class="rv-fld"><text class="rv-label">妊娠反应</text><text class="rv-val">{{morning}}</text></view>
+        <view class="rv-fld"><text class="rv-label">会阴瘙痒</text><text class="rv-val">{{itch}}</text></view>
+        <view class="rv-fld"><text class="rv-label">饮食情况</text><text class="rv-val">{{diet}}</text></view>
+        <view class="rv-fld"><text class="rv-label">性生活</text><text class="rv-val">{{sex}}</text></view>
+      </block>
+
+      <!-- VAS 评分参考图 -->
+      <view class="fld" wx:if="{{editMode}}">
         <label>VAS 评分参考</label>
-        <view class="imgph vas">VAS 疼痛评分参考图（待补充）</view>
+        <image class="vas-img" src="/images/vas.png" mode="widthFix" />
+      </view>
+      <view wx:else class="vas-read">
+        <view class="rv-fld"><text class="rv-label">VAS 评分参考</text></view>
+        <image class="vas-img" src="/images/vas.png" mode="widthFix" />
       </view>
 
     </view>

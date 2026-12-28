@@ -85,6 +85,11 @@
       </view>
 
       <view class="fld">
+        <label>残余尿量 (ml)</label>
+        <input class="inp" type="number" value="{{residual}}" placeholder="导尿时测得（选填）" placeholder-class="input-ph" data-key="residual" bindinput="onInput" />
+      </view>
+
+      <view class="fld">
         <label>其他描述</label>
         <textarea class="txt" value="{{remark}}" placeholder="如排不尽感、尿失禁等（选填）" placeholder-class="input-ph" data-key="remark" bindinput="onInput" />
       </view>

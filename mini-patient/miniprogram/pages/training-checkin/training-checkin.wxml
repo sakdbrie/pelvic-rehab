@@ -43,8 +43,6 @@
           </view>
         </view>
       </view>
-
-      <view class="todo">【待确认】① 各训练项目的单次时长、组数、频次；② 感知训练的图文内容是否需要独立页面；③ 慢肌训练是否按 3s / 5s / 10s 拆分独立入口。</view>
     </view>
 
     <!-- 面板二：打卡记录 -->
@@ -61,8 +59,10 @@
         <view class="cal-head">
           <text class="cal-title">{{calTitle}}</text>
           <view class="cal-nav">
+            <text data-dir="-12" bindtap="calNav">‹‹</text>
             <text data-dir="-1" bindtap="calNav">‹</text>
             <text data-dir="1" bindtap="calNav">›</text>
+            <text data-dir="12" bindtap="calNav">››</text>
           </view>
         </view>
         <view class="calwk"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></view>

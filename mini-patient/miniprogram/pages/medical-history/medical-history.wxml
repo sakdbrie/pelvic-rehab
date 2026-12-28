@@ -16,6 +16,7 @@
     <view class="card col-gap">
       <view class="cap" style="padding:0">病史</view>
 
+      <block wx:if="{{editMode}}">
       <view class="fld">
         <label>是否绝经</label>
         <view class="dd">
@@ -186,11 +187,38 @@
           </view>
         </view>
       </view>
+      </block>
 
-      <!-- VAS 评分参考（原型为参考图，TODO: 待补充图片资源） -->
-      <view class="fld">
+      <!-- 只读态（纯文本排版，与 basic-info 一致） -->
+      <block wx:else>
+        <view class="rv-fld"><text class="rv-label">是否绝经</text><text class="rv-val">{{menopause}}</text></view>
+        <view class="rv-fld"><text class="rv-label">月经周期</text><text class="rv-val">{{cycle ? cycle + ' 天' : '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">持续时间</text><text class="rv-val">{{duration ? duration + ' 天' : '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">痛经</text><text class="rv-val">{{dysmenorrhea}}</text></view>
+        <view class="rv-fld"><text class="rv-label">绝经年龄</text><text class="rv-val">{{menopauseAge ? menopauseAge + ' 岁' : '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">末次月经</text><text class="rv-val">{{lastPeriod || '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">女性性功能障碍（ICD-11分类）</text><text class="rv-val rv-wrap">{{icd11 || '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">大便情况</text><text class="rv-val">{{stool}}</text></view>
+        <view class="rv-fld"><text class="rv-label">小便情况</text><text class="rv-val">{{urine}}</text></view>
+        <view class="rv-fld"><text class="rv-label">性生活频率</text><text class="rv-val">{{sexFreq ? sexFreq + ' ' + sexFreqUnit : '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">冶游史</text><text class="rv-val">{{yeyou}}</text></view>
+        <view class="rv-fld"><text class="rv-label">手术史</text><text class="rv-val">{{surgery}}</text></view>
+        <block wx:if="{{surgery === '有'}}">
+          <view class="rv-fld"><text class="rv-label">腔镜手术</text><text class="rv-val">{{lapSurgery}}</text></view>
+          <view class="rv-fld"><text class="rv-label">盆底手术</text><text class="rv-val">{{pfdSurgery}}</text></view>
+          <view class="rv-fld"><text class="rv-label">其他手术</text><text class="rv-val">{{otherSurgery}}</text></view>
+        </block>
+        <view class="rv-fld"><text class="rv-label">既往史</text><text class="rv-val">{{history}}</text></view>
+      </block>
+
+      <!-- VAS 评分参考图 -->
+      <view class="fld" wx:if="{{editMode}}">
         <label>VAS 评分参考</label>
-        <view class="imgph vas">VAS 疼痛评分参考图（待补充）</view>
+        <image class="vas-img" src="/images/vas.png" mode="widthFix" />
+      </view>
+      <view wx:else class="vas-read">
+        <view class="rv-fld"><text class="rv-label">VAS 评分参考</text></view>
+        <image class="vas-img" src="/images/vas.png" mode="widthFix" />
       </view>
 
     </view>

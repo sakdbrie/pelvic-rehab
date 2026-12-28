@@ -1,63 +1,90 @@
-// 原型图：11 训练内容（患者端）
-// 行为依据：功能文档 11（视频完整播放完即视为打卡成功；返回→10 训练打卡）
-// 决策：真实视频播放"先不执行"，保留 mock 播放器；播放完成调用打卡接口
-import { reportVideoWatched } from '../../utils/api'
+// 训练内容（患者端）
+// 行为依据：功能文档 11-03（完整看完视频后【打卡】按钮才可点击，点击才新增打卡记录；今日已打卡则显示【已打卡】）
+// 视频来源：GET /training/contents/{id} 返回 COS 媒体地址与 checkedToday
+import { getTrainingContentDetail, reportVideoWatched, subscribeMessage, SUBSCRIBE_TEMPLATES } from '../../utils/api'
+
+/** 秒 → mm:ss */
+function fmt(seconds: number | null | undefined): string {
+  const s = seconds || 0
+  const m = Math.floor(s / 60)
+  const sec = s % 60
+  return `${m < 10 ? '0' + m : m}:${sec < 10 ? '0' + sec : sec}`
+}
+
+/** 训练形式显示名 */
+function formLabel(form: string): string {
+  if (form === '视频') return '视频'
+  if (form === '音频') return '语音'
+  return '图文'
+}
 
 Page({
   data: {
     contentId: 0,
     mediaName: '训练名称',
-    mediaSub: '语音视频 · 跟练模式',
+    mediaSub: '',
     metaCat: '—',
     metaForm: '—',
     metaDur: '—',
     desc: '—',
-    note: '—',
-    // 播放器状态（mock 计时）
-    playing: false,
-    cur: '00:00',
-    total: '03:00',
-    progress: 0, // 0-100
+    note: '请在专业指导下按动作要领完成训练',
+    videoUrl: '',
+    videoEnded: false,
+    checkedToday: false,
+    checking: false,
   },
-  _timer: null as number | null,
   onLoad(query: Record<string, string | undefined>) {
     if (query.name) this.setData({ mediaName: decodeURIComponent(query.name) })
-    if (query.contentId) this.setData({ contentId: Number(query.contentId) })
-    if (query.desc) this.setData({ desc: decodeURIComponent(query.desc), note: '请在专业指导下按动作要领完成训练' })
+    const contentId = Number(query.contentId) || 0
+    this.setData({ contentId })
+    if (contentId > 0) {
+      getTrainingContentDetail(contentId)
+        .then((d) => {
+          const form = formLabel(d.form)
+          this.setData({
+            mediaName: d.name,
+            mediaSub: `${form} · 跟练模式`,
+            metaCat: d.categoryName || '—',
+            metaForm: form,
+            metaDur: fmt(d.durationSeconds),
+            desc: d.description || '—',
+            videoUrl: d.url || '',
+            checkedToday: !!d.checkedToday,
+            videoEnded: false,
+          })
+        })
+        .catch(() => {
+          // 错误已由 request 层统一提示
+        })
+    }
   },
-  onUnload() {
-    this.stopTimer()
+  /** 视频完整播放结束 → 解锁【打卡】按钮（不自动打卡，需用户点击按钮） */
+  onVideoEnded() {
+    if (this.data.checkedToday) return
+    this.setData({ videoEnded: true })
+    wx.showToast({ title: '视频已看完，可以打卡了', icon: 'none' })
   },
-  stopTimer() {
-    if (this._timer) { clearInterval(this._timer); this._timer = null }
-  },
-  onTogglePlay() {
-    if (this.data.playing) {
-      this.stopTimer()
-      this.setData({ playing: false })
+  /** 点击【打卡】：新增今日打卡记录，成功后按钮变为【已打卡】；同时请求训练提醒订阅授权（点击行为中同步调用） */
+  onCheckin() {
+    subscribeMessage(SUBSCRIBE_TEMPLATES.training)
+    if (this.data.checking || this.data.checkedToday) return
+    if (!this.data.videoEnded) {
+      wx.showToast({ title: '请先完整观看视频', icon: 'none' })
       return
     }
-    // TODO: 真实视频播放（video 组件 + COS 视频地址，开发方案 3.7 ER 增量 #1）——决策"先不执行"
-    this.setData({ playing: true })
-    let seconds = 0
-    this._timer = setInterval(() => {
-      seconds++
-      const m = Math.floor(seconds / 60)
-      const s = seconds % 60
-      this.setData({ cur: `${m < 10 ? '0' + m : m}:${s < 10 ? '0' + s : s}`, progress: Math.min((seconds / 180) * 100, 100) })
-      if (seconds >= 180) {
-        this.stopTimer()
-        this.setData({ playing: false, progress: 100 })
-        // 完整播放即打卡成功（有真实内容ID时调后端；mock 播放器阶段跳过）
-        if (this.data.contentId > 0) {
-          reportVideoWatched(this.data.contentId)
-            .then(() => wx.showToast({ title: '打卡成功', icon: 'success' }))
-            .catch(() => {})
-        } else {
-          wx.showToast({ title: '打卡成功', icon: 'success' })
-        }
-      }
-    }, 1000) as unknown as number
+    if (this.data.contentId <= 0) return
+    this.setData({ checking: true })
+    reportVideoWatched(this.data.contentId)
+      .then(() => {
+        this.setData({ checkedToday: true, checking: false })
+        wx.showToast({ title: '打卡成功', icon: 'success' })
+      })
+      .catch(() => {
+        this.setData({ checking: false })
+      })
+  },
+  onVideoError() {
+    wx.showToast({ title: '视频加载失败', icon: 'none' })
   },
   onBack() {
     wx.navigateBack()
