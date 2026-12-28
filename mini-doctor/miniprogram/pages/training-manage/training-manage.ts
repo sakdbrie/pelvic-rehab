@@ -21,6 +21,7 @@ Page({
   data: {
     tab: 'sport' as string,
     sel: { sport: -1, pelvic: -1 } as Record<string, number>,
+    selId: -1,
     catsByKey: {} as Record<string, TrainingCategoryGroup[]>,
     cats: [] as TrainingCategoryGroup[],
     cur: { id: -1, name: '', items: [] as TrainItem[] },
@@ -28,11 +29,18 @@ Page({
     addModalVisible: false,
     delModalVisible: false,
     newCatName: '',
+    submitting: false,
+    deleting: false,
   },
-  onLoad() {
+  onShow() {
+    // 从训练内容编辑页（24）返回时重新拉取，保证新增/编辑/删除后列表同步
     this.loadData()
   },
+  onBack() {
+    wx.navigateBack()
+  },
   loadData() {
+    const prevSel = this.data.sel || {}
     getTrainingCategories()
       .then((resp) => {
         const modules = resp.modules || []
@@ -43,7 +51,9 @@ Page({
         })
         const sel: Record<string, number> = {}
         Object.keys(byKey).forEach((k) => {
-          sel[k] = byKey[k].length ? byKey[k][0].id : -1
+          // 刷新后尽量保留原来选中的分类，不存在则回到第一个
+          const keep = byKey[k].some((c) => c.id === prevSel[k])
+          sel[k] = keep ? prevSel[k] : (byKey[k].length ? byKey[k][0].id : -1)
         })
         this.setData({ catsByKey: byKey, sel, loading: false })
         this.render()
@@ -56,6 +66,7 @@ Page({
     const cur = cats.find((c: TrainingCategoryGroup) => c.id === sel[tab]) || cats[0] || null
     this.setData({
       cats,
+      selId: cur ? cur.id : -1,
       cur: cur
         ? {
             id: cur.id,
@@ -104,12 +115,14 @@ Page({
     this.setData({ newCatName: e.detail.value })
   },
   confirmAddModal() {
+    if (this.data.submitting) return
     const name = this.data.newCatName.trim()
     if (!name) {
       wx.showToast({ title: '请输入分类名称', icon: 'none' })
       return
     }
     const module = this.data.tab === 'pelvic' ? '盆底训练' : '运动训练'
+    this.setData({ submitting: true })
     createTrainingCategory({ name, module })
       .then(() => {
         this.setData({ addModalVisible: false })
@@ -117,16 +130,24 @@ Page({
         this.loadData()
       })
       .catch(() => this.setData({ addModalVisible: false }))
+      .finally(() => this.setData({ submitting: false }))
   },
   openDelModal() {
+    const curId = this.data.sel[this.data.tab]
+    if (!curId || curId < 0) {
+      wx.showToast({ title: '暂无可删除的分类', icon: 'none' })
+      return
+    }
     this.setData({ delModalVisible: true })
   },
   closeDelModal() {
     this.setData({ delModalVisible: false })
   },
   confirmDelModal() {
+    if (this.data.deleting) return
     const id = this.data.sel[this.data.tab]
     if (!id || id < 0) return
+    this.setData({ deleting: true })
     deleteTrainingCategory(id)
       .then(() => {
         this.setData({ delModalVisible: false })
@@ -134,6 +155,7 @@ Page({
         this.loadData()
       })
       .catch(() => this.setData({ delModalVisible: false }))
+      .finally(() => this.setData({ deleting: false }))
   },
   noop() {},
 })

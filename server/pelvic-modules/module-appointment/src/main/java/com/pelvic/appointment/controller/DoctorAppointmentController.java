@@ -89,11 +89,25 @@ public class DoctorAppointmentController {
         return Result.ok(appointmentService.schedule(date));
     }
 
-    /** 手动开放预约权限 */
+    /** 有预约的日期列表（日历绿点标记：一次返回全部有预约的日期 yyyy-MM-dd） */
+    @GetMapping("/schedule/appointment-dates")
+    public Result<List<String>> appointmentDates() {
+        return Result.ok(appointmentService.appointmentDates());
+    }
+
+    /** 手动开放预约权限（任意日期均可开放，含周末/过去日期） */
     @OperateLog(module = "排班", resourceType = "排班例外", action = "CREATE")
     @PostMapping("/schedule/open-day")
     public Result<Void> openDay(@Valid @RequestBody OpenDayRequest request) {
         appointmentService.openDay(request.getDate(), AuthContext.require().getAccountId());
+        return Result.ok();
+    }
+
+    /** 手动关闭预约权限（任意日期均可关闭，含工作日/已开放日期；仅阻止新预约，不影响已有预约） */
+    @OperateLog(module = "排班", resourceType = "排班例外", action = "UPDATE")
+    @PostMapping("/schedule/close-day")
+    public Result<Void> closeDay(@Valid @RequestBody OpenDayRequest request) {
+        appointmentService.closeDay(request.getDate(), AuthContext.require().getAccountId());
         return Result.ok();
     }
 

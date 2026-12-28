@@ -1,7 +1,7 @@
 <view class="page">
   <view class="hd">
     <view class="back" bindtap="onBack"><view class="svg-ic svg-back"></view></view>
-    <view class="t">患者管理</view>
+    <view class="t">患者详情</view>
     <view class="ph"></view>
   </view>
   <view class="ct pd-ct">
@@ -33,10 +33,7 @@
             <text class="pd-k">{{item.k}}</text>
             <text class="pd-v">{{item.v}}</text>
           </view>
-          <view class="pd-info-row pd-info-multi">
-            <text class="pd-k">生活习惯</text>
-            <text class="pd-v">抽烟 0 支/天\n喝酒 0 ml/天\n茶/咖啡 0 ml/天\n久坐 6 h/天\n久站 2 h/天</text>
-          </view>
+          <view class="pd-empty" wx:if="{{infoRows.basic.length === 0}}">暂无基本信息</view>
         </view>
         <view class="card">
           <view class="cap pd-cap">病史</view>
@@ -44,14 +41,7 @@
             <text class="pd-k">{{item.k}}</text>
             <text class="pd-v">{{item.v}}</text>
           </view>
-          <view class="pd-info-row pd-info-multi">
-            <text class="pd-k">手术详情</text>
-            <text class="pd-v">腔镜手术：2020-06\n盆底手术：无\n其他手术：无</text>
-          </view>
-          <view class="pd-info-row pd-info-multi">
-            <text class="pd-k">既往史</text>
-            <text class="pd-v">高血压\n腰椎疾病</text>
-          </view>
+          <view class="pd-empty" wx:if="{{infoRows.history.length === 0}}">暂无病史信息</view>
         </view>
         <view class="card">
           <view class="cap pd-cap">孕产情况</view>
@@ -59,14 +49,7 @@
             <text class="pd-k">{{item.k}}</text>
             <text class="pd-v">{{item.v}}</text>
           </view>
-          <view class="pd-info-row pd-info-multi">
-            <text class="pd-k">分娩详情</text>
-            <text class="pd-v">无痛分娩：否\n头位正常分娩：否\n胎儿出生体重：3.2 Kg\n助产方式：无</text>
-          </view>
-          <view class="pd-info-row pd-info-multi">
-            <text class="pd-k">孕期情况</text>
-            <text class="pd-v">睡觉体位：左侧\n尿失禁：无\n大便：便秘\n血压：正常\n血糖：正常\n甲状腺功能：—\n腰背痛：无\n耻骨疼痛：无\n下肢疼痛：无\n妊娠反应：轻微\n会阴瘙痒：无\n饮食情况：正常\n性生活：无</text>
-          </view>
+          <view class="pd-empty" wx:if="{{infoRows.pregnancy.length === 0}}">暂无孕产信息</view>
         </view>
       </view>
 
@@ -85,15 +68,14 @@
               <text bindtap="calNav" data-delta="1">›</text>
             </text>
           </view>
-          <view class="calwk"><span>一</span><span>二</span><span>三</span><span>四</span><span>五</span><span>六</span><span>日</span></view>
+          <view class="calwk"><text class="calwk-item">一</text><text class="calwk-item">二</text><text class="calwk-item">三</text><text class="calwk-item">四</text><text class="calwk-item">五</text><text class="calwk-item">六</text><text class="calwk-item">日</text></view>
           <view class="cal">
             <view
               wx:for="{{calDays}}"
-              wx:key="index"
+              wx:key="key"
               class="d {{item.off ? 'off' : ''}} {{item.date === selDate ? 'on' : ''}}"
               bindtap="pickDay"
               data-date="{{item.date}}"
-              data-off="{{item.off}}"
             >
               {{item.day}}
               <view class="dot" wx:if="{{item.hasRecord}}"></view>
@@ -119,10 +101,10 @@
         <view class="card">
           <view class="cap pd-cap">近 7 日概览</view>
           <view class="pd-stat-grid">
-            <view class="pd-stat"><view class="pd-stat-t">日均排尿次数</view><view class="pd-stat-n">7<text class="pd-stat-u">次</text></view></view>
-            <view class="pd-stat"><view class="pd-stat-t">日均排便次数</view><view class="pd-stat-n">1<text class="pd-stat-u">次</text></view></view>
-            <view class="pd-stat"><view class="pd-stat-t">日均单次尿量</view><view class="pd-stat-n">268<text class="pd-stat-u">ml</text></view></view>
-            <view class="pd-stat"><view class="pd-stat-t">日均饮水量</view><view class="pd-stat-n">1520<text class="pd-stat-u">ml</text></view></view>
+            <view class="pd-stat"><view class="pd-stat-t">日均排尿次数</view><view class="pd-stat-n">{{bladderOverview.urinePerDay}}<text class="pd-stat-u">次</text></view></view>
+            <view class="pd-stat"><view class="pd-stat-t">日均排便次数</view><view class="pd-stat-n">{{bladderOverview.stoolPerDay}}<text class="pd-stat-u">次</text></view></view>
+            <view class="pd-stat"><view class="pd-stat-t">日均单次尿量</view><view class="pd-stat-n">{{bladderOverview.urineAvg}}<text class="pd-stat-u">ml</text></view></view>
+            <view class="pd-stat"><view class="pd-stat-t">日均饮水量</view><view class="pd-stat-n">{{bladderOverview.waterPerDay}}<text class="pd-stat-u">ml</text></view></view>
           </view>
         </view>
         <view class="card">
@@ -167,7 +149,7 @@
           </view>
         </view>
         <view class="rows">
-          <view class="row" wx:for="{{filteredBladderLogs}}" wx:key="index">
+          <view class="row" wx:for="{{filteredBladderLogs}}" wx:key="key">
             <view class="pd-row-icon svg-ic {{item.type === 'stool' ? 'svg-stool' : 'svg-droplet'}}"></view>
             <view class="grow">
               <view>{{item.title}}</view>
@@ -223,7 +205,7 @@
           </view>
         </view>
         <view class="rows">
-          <view class="row" wx:for="{{filteredAppointments}}" wx:key="index">
+          <view class="row" wx:for="{{filteredAppointments}}" wx:key="id">
             <view class="pd-row-icon svg-ic svg-calendar"></view>
             <view class="grow">
               <view>{{item.title}}</view>

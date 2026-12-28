@@ -21,4 +21,7 @@ public class ContentDetailResponse {
 
     /** 训练说明（含动作要领，前端按行拼接后整体保存） */
     private String description;
+
+    /** 媒体地址（站内相对路径 /files/training/videos/... 或 http(s) 绝对地址；未上传时为空串） */
+    private String url;
 }

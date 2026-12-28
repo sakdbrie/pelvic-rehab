@@ -22,6 +22,10 @@ public interface TrainContentMapper extends BaseMapper<TrainingContent> {
     @Select("SELECT " + COLS + "FROM training_content ORDER BY 排序号, 内容ID")
     List<TrainingContent> selectAll();
 
+    /** 分类下的内容（医生端删除分类前查询，用于清理本地上传的视频文件） */
+    @Select("SELECT " + COLS + "FROM training_content WHERE 分类ID = #{categoryId}")
+    List<TrainingContent> selectByCategoryId(Long categoryId);
+
     /** 内容详情（含分类名称，编辑回显） */
     @Select("SELECT c.内容ID AS id, c.分类ID AS categoryId, c.内容名称 AS name, c.内容形式 AS form, "
             + "c.内容说明 AS description, c.内容地址 AS url, c.时长秒 AS durationSeconds, "
@@ -37,6 +41,7 @@ public interface TrainContentMapper extends BaseMapper<TrainingContent> {
         private String name;
         private String form;
         private String description;
+        private String url;
         private Integer durationSeconds;
 
         public Long getId() { return id; }
@@ -51,6 +56,8 @@ public interface TrainContentMapper extends BaseMapper<TrainingContent> {
         public void setForm(String form) { this.form = form; }
         public String getDescription() { return description; }
         public void setDescription(String description) { this.description = description; }
+        public String getUrl() { return url; }
+        public void setUrl(String url) { this.url = url; }
         public Integer getDurationSeconds() { return durationSeconds; }
         public void setDurationSeconds(Integer durationSeconds) { this.durationSeconds = durationSeconds; }
     }

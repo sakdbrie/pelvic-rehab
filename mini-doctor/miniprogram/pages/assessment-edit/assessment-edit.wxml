@@ -52,7 +52,7 @@
       <!-- 编辑态操作区 -->
       <view class="ae-actions">
         <view class="btn2 ae-flex" wx:if="{{mode === 'edit'}}" bindtap="openDelScaleModal">删 除</view>
-        <view class="btn ae-flex" bindtap="saveScale">保 存</view>
+        <view class="btn ae-flex {{saving ? 'dis' : ''}}" bindtap="saveScale">保 存</view>
       </view>
     </block>
 
@@ -96,7 +96,7 @@
         <view class="modal-desc">确认要删除吗？删除后该量表及其所有题目将被移除。</view>
         <view class="modal-btns">
           <view class="btn2" bindtap="closeDelScaleModal">取 消</view>
-          <view class="btn btn-danger" bindtap="confirmDelScale">删 除</view>
+          <view class="btn btn-danger {{deleting ? 'dis' : ''}}" bindtap="confirmDelScale">删 除</view>
         </view>
       </view>
     </view>

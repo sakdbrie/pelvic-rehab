@@ -6,10 +6,22 @@
 .sm-cal-title { font-weight: 600; font-size: 24rpx; }
 .sm-cal-nav { color: #6B7280; }
 .sm-cal-nav text { padding: 0 11rpx; }
+/* 休息日标记：默认周六日休息（粉底），接口返回 open=false 的日期同样标"休"；选中日仍用主色高亮 */
+.cal .d.rest { background: #FEF2F2; border-color: #FECACA; color: #B91C1C; }
+.cal .d.rest.on { background: #EAF6F4; border-color: #1E9E8F; color: #1E9E8F; }
+.cal .d .rest-tag { position: absolute; top: 4rpx; right: 8rpx; font-size: 16rpx; line-height: 1; color: #DC2626; font-weight: 600; }
+.cal .d.rest.on .rest-tag { color: #DC2626; }
 .sm-day-cap { padding: 19rpx 0 11rpx; }
 .sm-empty { text-align: center; padding: 22rpx 0; }
 .sm-verify-btn { display: flex; align-items: center; justify-content: center; padding: 9rpx 22rpx; font-size: 22rpx; font-weight: 600; line-height: 1.2; color: #fff; background: #1E9E8F; border-radius: 15rpx; flex-shrink: 0; white-space: nowrap; }
+/* 三种状态：待核销（绿，可点击核销）/ 已核销（灰）/ 已取消（浅红，含后端 已取消+爽约，不可核销） */
+.sm-verify-btn.pending { background: #1E9E8F; color: #fff; }
 .sm-verify-btn.done { background: #E5E7EB; color: #6B7280; }
+.sm-verify-btn.cancel { background: #FEF2F2; color: #B91C1C; }
 .sm-modal-desc { font-size: 23rpx; color: #6B7280; text-align: center; line-height: 1.6; margin-top: -8rpx; }
 .sm-modal-btns { display: flex; gap: 19rpx; width: 100%; }
 .sm-modal-btns .btn, .sm-modal-btns .btn2 { flex: 1; }
+/* 手动关闭预约权限：与 .btn2 同形，红色描边区分；确认弹窗"是"按钮关闭时用红色实心 */
+.btn2.sm-close { border-color: #DC2626; color: #DC2626; }
+.btn.sm-close-solid { background: #DC2626; color: #fff; }
+.btn.sm-close-solid.dis { background: #E5E7EB; color: #9CA3AF; }

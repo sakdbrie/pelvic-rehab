@@ -11,16 +11,20 @@ Page({
     addModalVisible: false,
     delModalVisible: false,
     newCatName: '',
+    submitting: false,
+    deleting: false,
   },
-  onLoad() {
+  onShow() {
+    // 从预约管理详情页（31）返回时重新拉取（新增/编辑/删除后列表同步）
     this.loadData()
   },
   loadData() {
     getAppointmentItemCategories()
       .then((cats) => {
-        const sel = cats.length ? cats[0].categoryId : -1
-        const cur = cats.length ? cats[0] : null
-        this.setData({ cats, sel, cur, loading: false })
+        const list = cats || []
+        // 刷新后尽量保留原来选中的分类，不存在则回到第一个
+        const keep = list.find((c) => c.categoryId === this.data.sel) || list[0] || null
+        this.setData({ cats: list, sel: keep ? keep.categoryId : -1, cur: keep, loading: false })
       })
       .catch(() => this.setData({ loading: false }))
   },
@@ -48,13 +52,19 @@ Page({
     wx.navigateTo({ url })
   },
   openDelModal() {
+    if (!this.data.cur) {
+      wx.showToast({ title: '暂无可删除的分类', icon: 'none' })
+      return
+    }
     this.setData({ delModalVisible: true })
   },
   closeDelModal() {
     this.setData({ delModalVisible: false })
   },
   confirmDelModal() {
+    if (this.data.deleting) return
     if (!this.data.cur) return
+    this.setData({ deleting: true })
     deleteAppointmentItemCategory(this.data.cur.categoryId)
       .then(() => {
         this.setData({ delModalVisible: false })
@@ -62,6 +72,7 @@ Page({
         this.loadData()
       })
       .catch(() => this.setData({ delModalVisible: false }))
+      .finally(() => this.setData({ deleting: false }))
   },
   closeAddModal() {
     this.setData({ addModalVisible: false })
@@ -70,11 +81,13 @@ Page({
     this.setData({ newCatName: e.detail.value })
   },
   confirmAddModal() {
+    if (this.data.submitting) return
     const name = this.data.newCatName.trim()
     if (!name) {
       wx.showToast({ title: '请输入分类名称', icon: 'none' })
       return
     }
+    this.setData({ submitting: true })
     createAppointmentItemCategory({ name })
       .then(() => {
         this.setData({ addModalVisible: false })
@@ -82,6 +95,7 @@ Page({
         this.loadData()
       })
       .catch(() => this.setData({ addModalVisible: false }))
+      .finally(() => this.setData({ submitting: false }))
   },
   noop() {},
 })

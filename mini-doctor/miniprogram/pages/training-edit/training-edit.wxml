@@ -1,30 +1,62 @@
 <view class="page">
   <view class="hd">
-    <view class="back" bindtap="onBack"><view class="svg-ic svg-back"></view></view>
-    <view class="t">{{data.title}}</view>
+    <view class="back" bindtap="onBack">
+      <view class="svg-ic svg-back"></view>
+    </view>
+    <view class="t">{{data.title || (mode === 'new' ? '新建训练内容' : '训练内容详情')}}</view>
     <view class="ph"></view>
   </view>
   <view class="ct te-ct">
-    <!-- 媒体播放器 -->
+    <!-- 媒体播放器：有视频地址且为视频形式时用真实 <video> 播放；否则保留演示播放器 -->
     <view class="te-player">
-      <view class="te-cover">
-        <view class="te-btn" bindtap="onTogglePlay"><view class="te-btn-ic svg-ic {{playing ? 'svg-pause-white' : 'svg-play-white'}}"></view></view>
-        <view class="te-name">{{data.title}}</view>
-        <view class="te-sub">{{data.form}} · 跟练模式</view>
-        <view class="te-upload" wx:if="{{edit}}" bindtap="onReupload"><view class="te-upload-ic svg-ic svg-upload-tray"></view><text>重新上传视频</text></view>
-      </view>
-      <view class="te-bar"><view class="te-bar-in" style="width: {{progress}}%"></view></view>
-      <view class="te-times">
-        <text>{{curTime}}</text>
-        <text>{{totalTime}}</text>
+      <block wx:if="{{videoSrc && videoForm}}">
+        <video id="teVideo" class="te-video" src="{{videoSrc}}" controls object-fit="contain" show-center-play-btn></video>
+        <view class="te-upload-row" wx:if="{{edit}}">
+          <view class="te-upload {{uploading ? 'dis' : ''}}" bindtap="onReupload">
+            <view class="te-upload-ic svg-ic svg-upload-tray"></view><text>{{uploading ? '上传中 ' + uploadPercent + '%' : '重新上传视频'}}</text>
+          </view>
+        </view>
+      </block>
+      <block wx:else>
+        <view class="te-cover">
+          <view class="te-btn" bindtap="onTogglePlay">
+            <view class="te-btn-ic svg-ic {{playing ? 'svg-pause-white' : 'svg-play-white'}}"></view>
+          </view>
+          <view class="te-name">{{data.title || '训练视频'}}</view>
+          <view class="te-sub">{{data.form}} · 跟练模式</view>
+          <view class="te-upload {{uploading ? 'dis' : ''}}" wx:if="{{edit && videoForm}}" bindtap="onReupload">
+            <view class="te-upload-ic svg-ic svg-upload-tray"></view><text>{{uploading ? '上传中 ' + uploadPercent + '%' : '上传视频'}}</text>
+          </view>
+          <view class="te-upload-tip" wx:if="{{edit && videoForm}}">当前仅支持上传视频（mp4/mov 等），单个不超过 {{maxVideoMb}}MB</view>
+        </view>
+        <view class="te-bar">
+          <view class="te-bar-in" style="width: {{progress}}"></view>
+        </view>
+        <view class="te-times">
+          <text>{{curTime}}</text>
+          <text>{{totalTime}}</text>
+        </view>
+      </block>
+      <!-- 上传进度条 -->
+      <view class="te-upbar" wx:if="{{uploading}}">
+        <view class="te-upbar-in" style="width: {{uploadPercent}}%"></view>
       </view>
     </view>
 
     <!-- 元信息（显示态） -->
     <view class="te-meta" wx:if="{{!edit}}">
-      <view class="te-mi te-mi-big"><view class="v">{{data.moduleLabel}}</view><view class="k">所属模块</view></view>
-      <view class="te-mi"><view class="v">{{data.form}}</view><view class="k">训练形式</view></view>
-      <view class="te-mi"><view class="v">{{data.duration}}</view><view class="k">建议时长</view></view>
+      <view class="te-mi te-mi-big">
+        <view class="v">{{data.moduleLabel}}</view>
+        <view class="k">所属模块</view>
+      </view>
+      <view class="te-mi">
+        <view class="v">{{data.form}}</view>
+        <view class="k">训练形式</view>
+      </view>
+      <view class="te-mi">
+        <view class="v">{{data.duration}}</view>
+        <view class="k">建议时长</view>
+      </view>
     </view>
 
     <!-- 元信息（编辑态） -->
@@ -42,14 +74,7 @@
               <text class="arw">▾</text>
             </view>
             <view class="dd-menu" wx:if="{{moduleDdOpen}}">
-              <view
-                wx:for="{{moduleOptions}}"
-                wx:key="id"
-                class="dd-opt {{selectedCategoryId === item.id ? 'on' : ''}}"
-                bindtap="pickModule"
-                data-id="{{item.id}}"
-                data-label="{{item.label}}"
-              >{{item.label}}</view>
+              <view wx:for="{{moduleOptions}}" wx:key="id" class="dd-opt {{selectedCategoryId === item.id ? 'on' : ''}}" bindtap="pickModule" data-id="{{item.id}}" data-label="{{item.label}}">{{item.label}}</view>
             </view>
           </view>
         </view>
@@ -61,13 +86,7 @@
               <text class="arw">▾</text>
             </view>
             <view class="dd-menu" wx:if="{{formDdOpen}}">
-              <view
-                wx:for="{{formOptions}}"
-                wx:key="*this"
-                class="dd-opt {{data.form === item ? 'on' : ''}}"
-                bindtap="pickForm"
-                data-val="{{item}}"
-              >{{item}}</view>
+              <view wx:for="{{formOptions}}" wx:key="*this" class="dd-opt {{data.form === item ? 'on' : ''}}" bindtap="pickForm" data-val="{{item}}">{{item}}</view>
             </view>
           </view>
         </view>
@@ -86,15 +105,16 @@
         <textarea class="txt te-textarea" value="{{descInput}}" bindinput="onDescInput" placeholder="请输入训练说明"></textarea>
       </view>
     </view>
-
     <!-- 动作要领 -->
     <view class="card">
       <view class="cap">动作要领</view>
+      <view class="te-desc" wx:if="{{!edit}}">{{data.points}}</view>
       <view class="te-field" wx:else>
         <textarea class="txt te-textarea" value="{{pointsInput}}" bindinput="onPointsInput" placeholder="每行一条动作要领，如：&#10;缓慢收紧盆底肌，保持 5 秒&#10;缓慢放松，同样保持 5 秒"></textarea>
         <view class="te-hint">每行一条，保存后自动按行拆分</view>
       </view>
     </view>
+
 
     <!-- 底部操作栏（显示态） -->
     <view class="te-foot" wx:if="{{!edit}}">
@@ -104,8 +124,8 @@
 
     <!-- 底部操作栏（编辑态） -->
     <view class="te-foot" wx:else>
-      <view class="te-fbtn ghost" bindtap="cancelEdit">取消</view>
-      <view class="te-fbtn main" bindtap="saveEdit">保存</view>
+      <view class="te-fbtn ghost {{uploading ? 'dis' : ''}}" bindtap="cancelEdit">取消</view>
+      <view class="te-fbtn main {{saving || uploading ? 'dis' : ''}}" bindtap="saveEdit">保存</view>
     </view>
 
     <!-- 删除确认弹窗 -->
@@ -115,7 +135,7 @@
         <view class="modal-desc">确认要删除「{{data.title}}」吗？删除后不可恢复。</view>
         <view class="modal-btns">
           <view class="btn2" bindtap="closeDelModal">取 消</view>
-          <view class="btn btn-danger" bindtap="confirmDel">删 除</view>
+          <view class="btn btn-danger {{deleting ? 'dis' : ''}}" bindtap="confirmDel">删 除</view>
         </view>
       </view>
     </view>

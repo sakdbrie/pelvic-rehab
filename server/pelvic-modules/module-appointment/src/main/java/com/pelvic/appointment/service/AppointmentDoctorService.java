@@ -29,7 +29,7 @@ import java.util.stream.Collectors;
 
 /**
  * 医生端预约管理（后端实现逻辑-小程序医生端.md 第 9~11 节）：
- * 分类/项目维护（treatment_item_category，ER 增量 #5）、排班查询与手动开放、扫码核销
+ * 分类/项目维护（treatment_item_category，ER 增量 #5）、排班查询与手动开放/关闭、扫码核销
  * （按 appointment.预约二维码令牌哈希 校验）。
  */
 @Service
@@ -195,26 +195,47 @@ public class AppointmentDoctorService {
                     appt.setTime(r.slotTime);
                     appt.setLoc(r.locationName);
                     appt.setDone("已完成".equals(r.status));
+                    appt.setStatus(r.status);
                     return appt;
                 }).collect(Collectors.toList());
         response.setAppointments(appts);
         return response;
     }
 
-    /** 手动开放预约：upsert 排班例外（开放=1） */
+    /** 有预约的日期列表（29 页日历绿点标记：进入页面一次拿全，不需要逐日点击）；口径与当日排班查询一致（含全部预约状态） */
+    public List<String> appointmentDates() {
+        return appointmentMapper.selectAppointmentDates();
+    }
+
+    /** 手动开放预约：upsert 排班例外（开放=1）；任意日期均可开放（含周末、过去日期） */
     @Transactional(rollbackFor = Exception.class)
     public void openDay(String date, Long operatorAccountId) {
+        setDayOpen(date, true, "医生手动开放", operatorAccountId);
+    }
+
+    /**
+     * 手动关闭预约：upsert 排班例外（开放=0）；任意日期均可关闭（含工作日、已手动开放的日期）。
+     * 关闭后仅阻止患者新预约（患者端 isDateOpen 为 false），当日已有预约记录不受影响。
+     */
+    @Transactional(rollbackFor = Exception.class)
+    public void closeDay(String date, Long operatorAccountId) {
+        setDayOpen(date, false, "医生手动关闭", operatorAccountId);
+    }
+
+    /** 按日期 upsert 排班例外：无记录插入、有记录更新 是否开放预约/例外说明/操作账号ID（开始/结束时间列不动） */
+    private void setDayOpen(String date, boolean open, String note, Long operatorAccountId) {
         LocalDate day = parseDate(date);
         ScheduleException exception = exceptionMapper.selectByDate(day);
         if (exception == null) {
             exception = new ScheduleException();
             exception.setDate(day);
-            exception.setOpen(true);
-            exception.setNote("医生手动开放");
+            exception.setOpen(open);
+            exception.setNote(note);
             exception.setOperatorAccountId(operatorAccountId);
             exceptionMapper.insert(exception);
         } else {
-            exception.setOpen(true);
+            exception.setOpen(open);
+            exception.setNote(note);
             exception.setOperatorAccountId(operatorAccountId);
             exceptionMapper.updateById(exception);
         }
