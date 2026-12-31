@@ -1,7 +1,7 @@
 // 原型图：19 孕产情况（患者端）
 // 行为依据：功能文档 19（孕产情况采集表字段；保存→修改患者数据→返回 16 个人中心；仅女性可见入口）
 // 决策：字段以数据库为准（孕产史摘要 + 妊娠记录序号1；VAS 精确值待采集表确认，按"有=5/无=0"）
-import { savePregnancy } from '../../utils/api'
+import { getMyProfile, savePregnancy } from '../../utils/api'
 
 const YEARS: string[] = []
 for (let y = 2026; y >= 1926; y--) YEARS.push(String(y))
@@ -45,6 +45,49 @@ Page({
   },
   onLoad() {
     this.rebuildDays()
+    this.prefill()
+  },
+  prefill() {
+    getMyProfile()
+      .then((profile) => {
+        const p = profile.pregnancy
+        if (!p) return
+        const patch: Record<string, unknown> = {}
+        if (p.pregnant != null) patch.pregnant = String(p.pregnant)
+        if (p.delivery != null) patch.delivery = String(p.delivery)
+        if (p.abort != null) patch.abort = String(p.abort)
+        if (p.deliveryDate) {
+          const parts = p.deliveryDate.split('-')
+          if (parts[0]) patch.birthYear = parts[0]
+          if (parts[1]) patch.birthMonth = parts[1]
+          if (parts[2]) patch.birthDay = parts[2]
+        }
+        if (p.deliveryMode) patch.deliveryMode = p.deliveryMode
+        if (p.naturalType) patch.naturalType = p.naturalType
+        if (p.painless) patch.painless = p.painless
+        if (p.headDelivery) patch.headDelivery = p.headDelivery
+        if (p.birthWeight != null) patch.birthWeight = String(Number(p.birthWeight))
+        if (p.midwifery) patch.midwifery = p.midwifery
+        if (p.preWeight != null) patch.preWeight = String(Number(p.preWeight))
+        if (p.preBirthWeight != null) patch.preBirthWeight = String(Number(p.preBirthWeight))
+        if (p.gainWeight != null) patch.gainWeight = String(Number(p.gainWeight))
+        if (p.sleep) patch.sleep = p.sleep
+        if (p.incontinence) patch.incontinence = p.incontinence
+        if (p.stool) patch.stool = p.stool
+        if (p.bp) patch.bp = p.bp
+        if (p.bg) patch.bg = p.bg
+        if (p.thyroid) patch.thyroid = p.thyroid
+        if (p.lowBack) patch.lowBack = p.lowBack
+        if (p.pubis) patch.pubis = p.pubis
+        if (p.leg) patch.leg = p.leg
+        if (p.morning) patch.morning = p.morning
+        if (p.itch) patch.itch = p.itch
+        if (p.diet) patch.diet = p.diet
+        if (p.sex) patch.sex = p.sex
+        this.setData(patch as any)
+        this.rebuildDays()
+      })
+      .catch(() => {})
   },
   rebuildDays() {
     const max = new Date(Number(this.data.birthYear), Number(this.data.birthMonth), 0).getDate()

@@ -5,7 +5,7 @@ import { getScaleDetail, getSubmissionDetail, saveSubmission, submitSubmission }
 
 interface Opt { id: number; text: string; score: number }
 interface GridRow { id: number; text: string; cells: GridCell[] }
-interface GridCell { colId: number; colText: string; key: string; val: number | null; valText: string }
+interface GridCell { colId: number; colText: string; key: string; val: number | null; valText: string; warn: boolean }
 interface Question {
   id: number
   no: string
@@ -19,10 +19,12 @@ interface Question {
   sel: Record<number, boolean> // 多选选中态（WXML 不支持 indexOf，预计算）
   open: boolean
   // 矩阵
+  cols: { id: number; text: string }[] // 矩阵题列（WXML 按 cols.length 区分单列/多列矩阵）
   grid: GridRow[]
   openCell: string // 展开选项面板的格子 key `row_col`
   openCellTitle: string // 展开格子标题（行文字｜列文字）
   openCellVal: number | null // 展开格子当前值
+  warn: boolean // 提交校验未填时红色脉冲标记（单选/多选/数值/文本）
 }
 
 Page({
@@ -32,11 +34,13 @@ Page({
     description: '',
     questions: [] as Question[],
     submissionId: 0, // 保存草稿后返回
+    fromPage: 'assessment-list', // 来源页：draft-box / assessment-list（返回图标按来源跳转）
     saving: false,
   },
   onLoad(query: Record<string, string | undefined>) {
     const scaleId = Number(query.scaleId)
-    this.setData({ scaleId, scaleName: query.scaleName ? decodeURIComponent(query.scaleName) : '' })
+    const fromPage = query.from === 'draft-box' ? 'draft-box' : 'assessment-list'
+    this.setData({ scaleId, scaleName: query.scaleName ? decodeURIComponent(query.scaleName) : '', fromPage })
     // 从草稿箱进入（draft=1）：回填上次填写内容
     const submissionId = Number(query.submissionId)
     if (query.draft === '1' && submissionId > 0) {
@@ -58,7 +62,7 @@ Page({
           const grid: GridRow[] = (q.rows || []).map((row) => ({
             id: row.id,
             text: row.text,
-            cells: (q.cols || []).map((col) => ({ colId: col.id, colText: col.text, key: `${row.id}_${col.id}`, val: null, valText: '' })),
+            cells: (q.cols || []).map((col) => ({ colId: col.id, colText: col.text, key: `${row.id}_${col.id}`, val: null, valText: '', warn: false })),
           }))
           const question: Question = {
             id: q.id,
@@ -71,10 +75,12 @@ Page({
             answerText: '',
             sel: {},
             open: false,
+            cols: q.cols || [],
             grid,
             openCell: '',
             openCellTitle: '',
             openCellVal: null,
+            warn: false,
           }
           // 草稿回填
           if (lines) {
@@ -197,15 +203,31 @@ Page({
     })
     this.setData({ questions })
   },
-  checkIncomplete(): boolean {
-    return this.data.questions.some((q) => {
-      if (!q.required) return false
+  /** 校验全部题目是否已填（不区分是否必答）：标记未填项（红色脉冲），存在未填项返回 true */
+  markIncomplete(): boolean {
+    let hasMissing = false
+    const questions = this.data.questions.map((q) => {
       if (q.type === '矩阵') {
-        return q.grid.some((row) => row.cells.some((c) => c.val == null))
+        let questionMissing = false
+        const grid = q.grid.map((g) => ({
+          ...g,
+          cells: g.cells.map((c) => {
+            const missing = c.val == null
+            if (missing) questionMissing = true
+            return { ...c, warn: missing }
+          }),
+        }))
+        if (questionMissing) hasMissing = true
+        return { ...q, warn: false, grid }
       }
-      if (q.type === '单选' || q.type === '多选') return q.answer.length === 0
-      return !q.answerText || q.answerText.trim() === ''
+      const missing = q.type === '单选' || q.type === '多选'
+        ? q.answer.length === 0
+        : !q.answerText || q.answerText.trim() === ''
+      if (missing) hasMissing = true
+      return { ...q, warn: missing }
     })
+    this.setData({ questions })
+    return hasMissing
   },
   buildAnswers() {
     const answers: { questionId: number; rowId?: number; colId?: number; optionIds: number[]; textValue: string | null }[] = []
@@ -233,10 +255,8 @@ Page({
     return answers
   },
   onSave() {
-    if (this.checkIncomplete()) {
-      wx.showToast({ title: '未完成', icon: 'none' })
-      return
-    }
+    if (this.data.saving) return
+    // 保存草稿：不校验必填，未填项直接存草稿并跳转 09 查看页
     this.setData({ saving: true })
     saveSubmission({ scaleId: this.data.scaleId, answers: this.buildAnswers() })
       .then((resp) => {
@@ -247,10 +267,31 @@ Page({
       .finally(() => this.setData({ saving: false }))
   },
   onSubmit() {
-    if (this.checkIncomplete()) {
-      wx.showToast({ title: '未完成', icon: 'none' })
-      return
-    }
+    if (this.data.saving) return
+    // 先清除上一次的脉冲标记，再重新标记未填必答项，保证连续点击时红色脉冲动画能重新播放
+    const cleared = this.data.questions.map((q) => ({
+      ...q,
+      warn: false,
+      grid: q.grid.map((g) => ({ ...g, cells: g.cells.map((c) => ({ ...c, warn: false })) })),
+    }))
+    this.setData({ questions: cleared }, () => {
+      setTimeout(() => {
+        if (this.markIncomplete()) {
+          wx.showToast({ title: '请先完成填写', icon: 'none' })
+          return
+        }
+        wx.showModal({
+          title: '提示',
+          content: '是否确认提交？',
+          success: (res) => {
+            if (res.confirm) this.doSubmit()
+          },
+        })
+      }, 30)
+    })
+  },
+  doSubmit() {
+    if (this.data.saving) return
     const submissionId = this.data.submissionId
     if (!submissionId) {
       // 未保存过：先保存草稿再提交
@@ -276,7 +317,12 @@ Page({
       .finally(() => this.setData({ saving: false }))
   },
   onBack() {
-    // 返回 07 自评表"新建记录"
-    wx.redirectTo({ url: '/pages/assessment-list/assessment-list' })
+    if (this.data.fromPage === 'draft-box') {
+      // 从草稿箱进入：返回草稿箱
+      wx.navigateBack({ fail: () => wx.redirectTo({ url: '/pages/draft-box/draft-box' }) })
+      return
+    }
+    // 从 07 自评表"新建记录"进入：返回自评表
+    wx.navigateBack({ fail: () => wx.redirectTo({ url: '/pages/assessment-list/assessment-list' }) })
   },
 })

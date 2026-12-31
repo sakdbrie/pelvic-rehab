@@ -13,7 +13,7 @@ import java.util.List;
 public interface TrainingCheckinMapper extends BaseMapper<TrainingCheckin> {
 
     String COLUMNS = "打卡ID AS id, 患者ID AS patientId, 内容ID AS contentId, "
-            + "训练日程ID AS trainingDayId, 开始播放时间 AS startPlayTime, 完成时间 AS completeTime, "
+            + "开始播放时间 AS startPlayTime, 完成时间 AS completeTime, "
             + "播放进度百分比 AS progressPercent, 打卡状态 AS checkinStatus";
 
     @Select("SELECT COUNT(*) FROM training_checkin WHERE 患者ID = #{patientId} "

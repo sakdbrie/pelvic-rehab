@@ -13,8 +13,14 @@ public interface DiaryQueryMapper {
     Long selectPatientIdByAccountId(Long accountId);
 
     /** 异常预警触发 → 患者"异常提醒"通知（开发方案 3.9 预警闭环） */
-    @Insert("INSERT INTO notification (接收账号ID, 预警ID, 通知渠道, 通知内容, 发送状态, 计划发送时间) "
-            + "SELECT p.账号ID, #{alertId}, '小程序', #{content}, '待发送', NOW() "
+    @Insert("INSERT INTO notification (接收账号ID, 预警ID, 通知渠道, 通知内容, 发送状态, 计划发送时间, 模板数据) "
+            + "SELECT p.账号ID, #{alertId}, '小程序', #{content}, '待发送', NOW(), #{templateData} "
             + "FROM patient p WHERE p.患者ID = #{patientId}")
-    int insertAlertNotification(Long patientId, Long alertId, String content);
+    int insertAlertNotification(Long patientId, Long alertId, String content, String templateData);
+
+    /** 异常预警触发 → 全体医生站内通知（暂无患者-医生绑定表，绑定上线后改精确推送） */
+    @Insert("INSERT INTO notification (接收账号ID, 预警ID, 通知渠道, 通知内容, 发送状态, 计划发送时间, 模板数据) "
+            + "SELECT d.账号ID, #{alertId}, '小程序', #{content}, '待发送', NOW(), #{templateData} "
+            + "FROM doctor d WHERE d.账号ID IS NOT NULL")
+    int insertAlertDoctorNotifications(Long alertId, String content, String templateData);
 }

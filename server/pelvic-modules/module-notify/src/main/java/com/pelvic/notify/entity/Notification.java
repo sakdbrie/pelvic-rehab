@@ -32,7 +32,7 @@ public class Notification {
     @TableField("通知内容")
     private String content;
 
-    /** 待发送 / 已发送 / 失败 */
+    /** 待发送 / 已发送 / 失败 / 已取消 */
     @TableField("发送状态")
     private String sendStatus;
 
@@ -41,4 +41,12 @@ public class Notification {
 
     @TableField("实际发送时间")
     private LocalDateTime sentTime;
+
+    /** 订阅消息模板数据 JSON */
+    @TableField("模板数据")
+    private String templateData;
+
+    /** 推送失败原因（订阅消息） */
+    @TableField("失败原因")
+    private String failReason;
 }

@@ -16,9 +16,9 @@
 
           <!-- 单选：下拉选择 -->
           <block wx:if="{{q.type === '单选'}}">
-            <view class="q-text">{{q.no}}. {{q.text}}</view>
+            <view class="q-text">{{q.no ? q.no + '. ' : ''}}{{q.text}}</view>
             <view class="dd">
-              <view class="inp" data-id="{{q.id}}" bindtap="toggleQuestion">
+              <view class="inp {{q.warn ? 'pulse-err' : ''}}" data-id="{{q.id}}" bindtap="toggleQuestion">
                 <text class="{{q.answer.length === 0 ? 'ph-color' : ''}}">{{q.answerText || '请选择'}}</text>
                 <text class="arw">▾</text>
               </view>
@@ -38,10 +38,10 @@
 
           <!-- 多选：多选项 -->
           <block wx:elif="{{q.type === '多选'}}">
-            <view class="q-text">{{q.no}}. {{q.text}}</view>
+            <view class="q-text">{{q.no ? q.no + '. ' : ''}}{{q.text}}</view>
             <view class="multi-opts">
               <view
-                class="m-opt {{q.sel[opt.id] ? 'on' : ''}}"
+                class="m-opt {{q.sel[opt.id] ? 'on' : ''}} {{q.warn ? 'pulse-err' : ''}}"
                 wx:for="{{q.options}}"
                 wx:for-item="opt"
                 wx:key="id"
@@ -54,19 +54,19 @@
 
           <!-- 数值：数字输入 -->
           <block wx:elif="{{q.type === '数值'}}">
-            <view class="q-text">{{q.no}}. {{q.text}}</view>
-            <input class="inp" type="digit" value="{{q.answerText}}" placeholder="请输入数字" placeholder-class="input-ph" data-id="{{q.id}}" bindinput="onInputText" />
+            <view class="q-text">{{q.no ? q.no + '. ' : ''}}{{q.text}}</view>
+            <input class="inp {{q.warn ? 'pulse-err' : ''}}" type="digit" value="{{q.answerText}}" placeholder="请输入数字" placeholder-class="input-ph" data-id="{{q.id}}" bindinput="onInputText" />
           </block>
 
           <!-- 文本：多行输入 -->
           <block wx:elif="{{q.type === '文本'}}">
-            <view class="q-text">{{q.no}}. {{q.text}}</view>
-            <textarea class="txt" value="{{q.answerText}}" placeholder="请输入" placeholder-class="input-ph" data-id="{{q.id}}" bindinput="onInputText" />
+            <view class="q-text">{{q.no ? q.no + '. ' : ''}}{{q.text}}</view>
+            <textarea class="txt {{q.warn ? 'pulse-err' : ''}}" value="{{q.answerText}}" placeholder="请输入" placeholder-class="input-ph" data-id="{{q.id}}" bindinput="onInputText" />
           </block>
 
           <!-- 矩阵：行×列网格，点格子后在下方选择选项 -->
           <block wx:else>
-            <view class="q-text">{{q.no}}. {{q.text}}</view>
+            <view class="q-text">{{q.no ? q.no + '. ' : ''}}{{q.text}}</view>
             <scroll-view scroll-x class="mx-wrap" wx:if="{{q.cols.length > 1}}">
               <view class="mx-tbl">
                 <view class="mx-row mx-head">
@@ -76,7 +76,7 @@
                 <view class="mx-row" wx:for="{{q.grid}}" wx:for-item="row" wx:key="id">
                   <view class="mx-rlabel">{{row.text}}</view>
                   <view
-                    class="mx-cell {{q.openCell === cell.key ? 'cell-on' : ''}}"
+                    class="mx-cell {{q.openCell === cell.key ? 'cell-on' : ''}} {{cell.warn ? 'pulse-err' : ''}}"
                     wx:for="{{row.cells}}"
                     wx:for-item="cell"
                     wx:key="colId"
@@ -90,26 +90,31 @@
                 </view>
               </view>
             </scroll-view>
-            <!-- 单列矩阵（如 PSQI 条目5）：行列表，每行一个选择格 -->
+            <!-- 单列矩阵（如 PSQI 条目5）：行列表，每行一个下拉选择框（与单选同交互） -->
             <view class="mx-single" wx:else>
-              <view class="mx-row" wx:for="{{q.grid}}" wx:for-item="row" wx:key="id">
+              <view class="mx-srow" wx:for="{{q.grid}}" wx:for-item="row" wx:key="id">
                 <view class="mx-rlabel">{{row.text}}</view>
-                <view
-                  class="mx-cell {{q.openCell === cell.key ? 'cell-on' : ''}}"
-                  wx:for="{{row.cells}}"
-                  wx:for-item="cell"
-                  wx:key="colId"
-                  data-id="{{q.id}}"
-                  data-key="{{cell.key}}"
-                  data-title="{{row.text}}"
-                  bindtap="toggleCell"
-                >
-                  <text class="{{cell.val == null ? 'ph-color' : ''}}">{{cell.valText || '请选择'}}</text>
+                <view class="dd mx-dd">
+                  <view class="inp {{row.cells[0].warn ? 'pulse-err' : ''}}" data-id="{{q.id}}" data-key="{{row.cells[0].key}}" data-title="{{row.text}}" bindtap="toggleCell">
+                    <text class="{{row.cells[0].val == null ? 'ph-color' : ''}}">{{row.cells[0].valText || '请选择'}}</text>
+                    <text class="arw">▾</text>
+                  </view>
+                  <view class="dd-menu" wx:if="{{q.openCell === row.cells[0].key}}">
+                    <view
+                      class="dd-opt {{opt.id === row.cells[0].val ? 'on' : ''}}"
+                      wx:for="{{q.options}}"
+                      wx:for-item="opt"
+                      wx:key="id"
+                      data-id="{{q.id}}"
+                      data-val="{{opt.id}}"
+                      bindtap="pickOpenCell"
+                    >{{opt.text}}</view>
+                  </view>
                 </view>
               </view>
             </view>
-            <!-- 展开格子的选项面板（放表格外，避免被 scroll-view 裁切） -->
-            <view class="mx-pick" wx:if="{{q.openCell !== ''}}">
+            <!-- 展开格子的选项面板（放表格外，避免被 scroll-view 裁切；仅多列矩阵使用） -->
+            <view class="mx-pick" wx:if="{{q.openCell !== '' && q.cols.length > 1}}">
               <view class="mx-pick-title">{{q.openCellTitle}}</view>
               <view class="multi-opts">
                 <view

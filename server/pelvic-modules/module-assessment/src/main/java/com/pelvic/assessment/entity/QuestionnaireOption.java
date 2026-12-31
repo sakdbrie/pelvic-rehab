@@ -29,9 +29,6 @@ public class QuestionnaireOption {
     @TableField("排序号")
     private Integer sortNo;
 
-    @TableField("字典组合ID")
-    private Long dictGroupId;
-
     @TableField("逻辑删除")
     private Boolean deleted;
 

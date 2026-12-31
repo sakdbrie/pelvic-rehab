@@ -127,8 +127,6 @@ public class LoginService {
 
     private Account createAccount(String phone, String hmac) {
         Account account = new Account();
-        account.setAccountNo("ACC" + System.currentTimeMillis());
-        account.setNickname("用户" + phone.substring(phone.length() - 4));
         account.setStatus("NORMAL");
         account.setRegisterSource("WEB");
         account.setPhoneCipher(aesEncryptor.encrypt(phone));
@@ -157,10 +155,17 @@ public class LoginService {
         accountMapper.updateLastLoginTime(account.getId());
         String accessToken = TokenUtil.randomToken();
         String refreshToken = TokenUtil.randomToken();
-        // 患者端小程序会话 30 天长期有效（契约 #4）；网页后台 / 医生端仍 7200 秒
-        long ttl = MiniAuthService.PLATFORM_PATIENT.equals(platform)
-                ? securityProperties.getMiniPatientTokenTtlSeconds()
-                : securityProperties.getTokenTtlSeconds();
+        // 网页后台 5 小时滑动续期；患者端/医生端小程序 30 天滑动续期
+        long ttl;
+        if (MiniAuthService.PLATFORM_PATIENT.equals(platform)) {
+            ttl = securityProperties.getMiniPatientTokenTtlSeconds();
+        } else if (MiniAuthService.PLATFORM_DOCTOR.equals(platform)) {
+            ttl = securityProperties.getMiniDoctorTokenTtlSeconds();
+        } else if ("WEB_ADMIN".equals(platform)) {
+            ttl = securityProperties.getWebAdminTokenTtlSeconds();
+        } else {
+            ttl = securityProperties.getTokenTtlSeconds();
+        }
         AuthSession session = new AuthSession();
         session.setAccountId(account.getId());
         session.setClientType(clientType);
@@ -175,7 +180,7 @@ public class LoginService {
         response.setAccessToken(accessToken);
         response.setRefreshToken(refreshToken);
         response.setExpiresIn(ttl);
-        response.setAccount(new LoginResponse.AccountInfo(account.getId(), account.getNickname()));
+        response.setAccount(new LoginResponse.AccountInfo(account.getId(), resolveDisplayName(account)));
         LoginResponse.UserInfo user = new LoginResponse.UserInfo();
         user.setUserId(resolveUserId(account.getId()));
         UserInfo.RoleInfo primaryRole = resolvePrimaryRole(userInfo.getRoles());
@@ -185,6 +190,27 @@ public class LoginService {
         response.setUser(user);
         logLogin(account.getId(), loginType, clientType, true, null, ip, userAgent);
         return response;
+    }
+
+    /** 账号显示名：医生姓名 → 患者姓名 → 兜底「用户+手机尾号」 */
+    private String resolveDisplayName(Account account) {
+        String doctorName = accountMapper.selectDoctorName(account.getId());
+        if (doctorName != null && !doctorName.isBlank()) {
+            return doctorName;
+        }
+        String patientName = accountMapper.selectPatientName(account.getId());
+        if (patientName != null && !patientName.isBlank()) {
+            return patientName;
+        }
+        try {
+            String phone = aesEncryptor.decrypt(account.getPhoneCipher());
+            if (phone != null && phone.length() >= 4) {
+                return "用户" + phone.substring(phone.length() - 4);
+            }
+        } catch (Exception ignored) {
+            // 手机号解密失败按通用兜底
+        }
+        return "用户";
     }
 
     private String resolveUserId(Long accountId) {

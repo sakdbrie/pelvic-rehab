@@ -24,4 +24,7 @@ public class ContentDetailResponse {
 
     /** 媒体地址（站内相对路径 /files/training/videos/... 或 http(s) 绝对地址；未上传时为空串） */
     private String url;
+
+    /** 今日是否已打卡该内容（仅患者端详情返回，每日刷新） */
+    private Boolean checkedToday;
 }

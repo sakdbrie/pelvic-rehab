@@ -3,7 +3,6 @@ package com.pelvic.auth.service;
 import com.pelvic.auth.entity.AuthSmsCode;
 import com.pelvic.auth.mapper.AuthSmsCodeMapper;
 import com.pelvic.common.core.exception.BizException;
-import com.pelvic.common.core.util.AesEncryptor;
 import com.pelvic.common.core.util.HashUtil;
 import com.pelvic.common.core.util.HmacSigner;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -36,8 +35,6 @@ public class SmsCodeService {
     @Autowired
     private HmacSigner hmacSigner;
     @Autowired
-    private AesEncryptor aesEncryptor;
-    @Autowired
     private SmsSender smsSender;
 
     public void send(String phone, String scene, String ip) {
@@ -55,7 +52,6 @@ public class SmsCodeService {
         }
         String code = String.format("%06d", RANDOM.nextInt(1_000_000));
         AuthSmsCode entity = new AuthSmsCode();
-        entity.setPhoneCipher(aesEncryptor.encrypt(phone));
         entity.setPhoneHmac(hmac);
         entity.setScene(scene);
         entity.setCodeHash(HashUtil.sha256Hex(code));

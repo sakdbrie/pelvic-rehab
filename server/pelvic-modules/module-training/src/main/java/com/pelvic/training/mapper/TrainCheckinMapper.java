@@ -21,6 +21,12 @@ public interface TrainCheckinMapper extends BaseMapper<TrainingCheckin> {
             + "WHERE 患者ID = #{patientId} AND 打卡状态 = '已完成' AND 完成时间 >= #{from} AND 完成时间 < #{to}")
     int countTotal(Long patientId, LocalDateTime from, LocalDateTime to);
 
+    /** 某内容在时间窗内的已完成打卡次数（用于今日是否已打卡） */
+    @Select("SELECT COUNT(1) FROM training_checkin "
+            + "WHERE 患者ID = #{patientId} AND 内容ID = #{contentId} AND 打卡状态 = '已完成' "
+            + "AND 完成时间 >= #{from} AND 完成时间 < #{to}")
+    int countContentCheckins(Long patientId, Long contentId, LocalDateTime from, LocalDateTime to);
+
     /** 当月有打卡的日期（YYYY-MM-DD 升序） */
     @Select("SELECT DISTINCT DATE_FORMAT(完成时间, '%Y-%m-%d') FROM training_checkin "
             + "WHERE 患者ID = #{patientId} AND 打卡状态 = '已完成' AND 完成时间 >= #{from} AND 完成时间 < #{to}")

@@ -29,7 +29,7 @@ public interface AuthSessionMapper extends BaseMapper<AuthSession> {
     @Update("UPDATE auth_session SET 最后活跃时间 = NOW() WHERE 会话ID = #{sessionId}")
     int touch(Long sessionId);
 
-    /** 滑动续期：与最后活跃时间同次 UPDATE 更新过期时间（患者端 MINI_PATIENT 30 天长期有效，契约 #4） */
+    /** 滑动续期：与最后活跃时间同次 UPDATE 更新过期时间（WEB_ADMIN 5 小时；MINI_PATIENT / MINI_DOCTOR 30 天） */
     @Update("UPDATE auth_session SET 最后活跃时间 = NOW(), 过期时间 = #{expireTime} WHERE 会话ID = #{sessionId}")
     int renew(Long sessionId, LocalDateTime expireTime);
 }

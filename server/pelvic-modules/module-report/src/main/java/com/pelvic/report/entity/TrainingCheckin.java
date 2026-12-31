@@ -23,9 +23,6 @@ public class TrainingCheckin {
     @TableField("内容ID")
     private Long contentId;
 
-    @TableField("训练日程ID")
-    private Long trainingDayId;
-
     @TableField("开始播放时间")
     private LocalDateTime startPlayTime;
 

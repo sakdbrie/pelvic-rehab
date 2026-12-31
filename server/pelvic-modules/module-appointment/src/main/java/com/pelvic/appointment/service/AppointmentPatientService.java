@@ -1,6 +1,7 @@
 package com.pelvic.appointment.service;
 
 import com.pelvic.appointment.dto.CreateAppointmentRequest;
+import com.pelvic.appointment.dto.ItemDetailResponse;
 import com.pelvic.appointment.dto.MyAppointmentRow;
 import com.pelvic.appointment.dto.PatientItemGroup;
 import com.pelvic.appointment.dto.QrTokenResponse;
@@ -20,7 +21,9 @@ import com.pelvic.appointment.mapper.TreatmentItemCategoryMapper;
 import com.pelvic.appointment.mapper.TreatmentItemMapper;
 import com.pelvic.common.core.exception.BizException;
 import com.pelvic.common.security.TokenUtil;
+import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -65,6 +68,12 @@ public class AppointmentPatientService {
     private ClinicLocationMapper locationMapper;
     @Autowired
     private ScheduleExceptionMapper exceptionMapper;
+    @Autowired
+    private ObjectMapper objectMapper;
+
+    /** 预约提醒提前量（分钟）：预约开始前 X 分钟推送，可配置 */
+    @Value("${pelvic.appointment.remind-advance-minutes:120}")
+    private int remindAdvanceMinutes;
 
     public Long requirePatientId(Long accountId) {
         Long patientId = queryMapper.selectPatientIdByAccountId(accountId);
@@ -110,6 +119,27 @@ public class AppointmentPatientService {
         row.setDurationMinutes(item.getDurationMinutes());
         row.setBookedCount(appointmentMapper.countActiveBySlotOfItem(item.getId()));
         return row;
+    }
+
+    // ---------- 13 页：项目详情（项目分类、项目说明/适应症） ----------
+
+    public ItemDetailResponse patientItemDetail(Long itemId) {
+        TreatmentItem item = itemMapper.selectById(itemId);
+        if (item == null || !Boolean.TRUE.equals(item.getEnabled())) {
+            throw new BizException(404, "项目不存在或已停用");
+        }
+        ItemDetailResponse response = new ItemDetailResponse();
+        response.setId(item.getId());
+        response.setCategoryId(item.getCategoryId());
+        TreatmentItemCategory category = item.getCategoryId() == null ? null : categoryMapper.selectById(item.getCategoryId());
+        response.setCategoryName(category != null ? category.getName() : item.getCategoryName());
+        response.setName(item.getName());
+        response.setDurationMinutes(item.getDurationMinutes());
+        response.setDescription(item.getDescription());
+        response.setReservationType(item.getReservationType());
+        response.setCapacity(item.getCapacity());
+        response.setEnabled(item.getEnabled());
+        return response;
     }
 
     // ---------- 13 页：可预约时段 ----------
@@ -206,11 +236,25 @@ public class AppointmentPatientService {
         appointment.setQrTokenHash(TokenUtil.hash(token));
         appointment.setBookTime(LocalDateTime.now());
         appointmentMapper.insert(appointment);
-        // 功能文档 15：预约成功即写入"预约提醒"通知（计划发送时间=时段开始前 30 分钟）
+        // 功能文档 15：预约成功即写入"预约提醒"通知（计划发送时间=时段开始前 remind-advance-minutes 分钟，默认 2 小时）
         queryMapper.insertAppointmentNotification(appointment.getId(),
                 "您预约的「" + item.getName() + "」将于 " + request.getDate() + " " + request.getStartTime()
-                        + " 开始，请准时到院（" + location.getName() + "）");
+                        + " 开始，请准时到院（" + location.getName() + "）",
+                buildAppointmentTemplateData(item.getName(), request.getDate() + " " + request.getStartTime(), location.getName()),
+                remindAdvanceMinutes);
         return appointment.getId();
+    }
+
+    /** 订阅消息模板数据 JSON（模板字段键 thing1/time2/thing3 为占位，申请模板后按实际字段调整） */
+    private String buildAppointmentTemplateData(String itemName, String time, String area) {
+        try {
+            return objectMapper.writeValueAsString(Map.of(
+                    "thing1", Map.of("value", itemName),
+                    "time2", Map.of("value", time),
+                    "thing3", Map.of("value", area)));
+        } catch (Exception e) {
+            return null;
+        }
     }
 
     // ---------- 12 页：我的预约 ----------
@@ -223,6 +267,7 @@ public class AppointmentPatientService {
                 .map(r -> {
                     MyAppointmentRow row = new MyAppointmentRow();
                     row.setId(r.appointmentId);
+                    row.setItemId(r.itemId);
                     row.setDate(r.date);
                     row.setType(r.type);
                     row.setItemName(r.itemName);
@@ -233,7 +278,7 @@ public class AppointmentPatientService {
                 }).collect(Collectors.toList());
     }
 
-    /** 取消预约：仅待就诊可取消，时段名额回退 */
+    /** 取消预约：仅待就诊可取消，时段名额回退，未发送的预约提醒一并撤销 */
     @Transactional(rollbackFor = Exception.class)
     public void cancel(Long patientId, Long appointmentId) {
         Appointment appointment = appointmentMapper.selectById(appointmentId);
@@ -245,6 +290,7 @@ public class AppointmentPatientService {
         }
         appointmentMapper.updateStatus(appointmentId, "已取消");
         slotMapper.decrementBooked(appointment.getSlotId());
+        queryMapper.cancelPendingNotifications(appointmentId);
     }
 
     // ---------- 14 页：核销二维码（每次获取重新生成令牌，5 分钟刷新由前端倒计时触发） ----------

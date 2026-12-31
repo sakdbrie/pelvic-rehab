@@ -34,15 +34,12 @@ CREATE TABLE IF NOT EXISTS `account` (
   `账号ID`       BIGINT       NOT NULL AUTO_INCREMENT COMMENT '账号ID（PK）',
   `手机号密文`    VARCHAR(255) DEFAULT NULL COMMENT '手机号加密存储（微信自动注册账号可为 NULL）',
   `手机号HMAC`   VARCHAR(128) DEFAULT NULL COMMENT '手机号HMAC（查询/比对，微信自动注册账号可为 NULL）',
-  `账号编号`     VARCHAR(64)  NOT NULL COMMENT '账号编号（UK）',
-  `昵称`        VARCHAR(64)  DEFAULT NULL COMMENT '昵称',
   `账号状态`     ENUM('PENDING','NORMAL','DISABLED','CANCELLED') NOT NULL DEFAULT 'NORMAL' COMMENT '账号状态',
   `注册来源`     ENUM('MINI_PROGRAM','WEB','ADMIN') NOT NULL COMMENT '注册来源',
   `最后登录时间`  DATETIME     DEFAULT NULL COMMENT '最后登录时间',
   `创建时间`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `更新时间`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`账号ID`),
-  UNIQUE KEY `uk_account_no` (`账号编号`),
   UNIQUE KEY `uk_account_phone_hmac` (`手机号HMAC`),
   KEY `idx_account_phone_hmac` (`手机号HMAC`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='统一账号主体';
@@ -50,25 +47,22 @@ CREATE TABLE IF NOT EXISTS `account` (
 CREATE TABLE IF NOT EXISTS `account_identity` (
   `身份绑定ID`    BIGINT        NOT NULL AUTO_INCREMENT COMMENT '身份绑定ID（PK）',
   `账号ID`       BIGINT        NOT NULL COMMENT '账号ID（FK）',
-  `身份类型`     ENUM('PHONE','WECHAT_OPENID','WECHAT_UNIONID') NOT NULL COMMENT '身份类型',
-  `身份提供方`   ENUM('LOCAL','WECHAT') NOT NULL COMMENT '身份提供方',
   `小程序AppID`  VARCHAR(128)  DEFAULT NULL COMMENT '小程序AppID',
-  `身份值密文或标识` VARCHAR(512) NOT NULL COMMENT '身份值密文或标识',
-  `身份查询哈希`  VARCHAR(128)  DEFAULT NULL COMMENT '身份查询哈希',
+  `openid密文`   VARCHAR(512)  NOT NULL COMMENT '微信 openid 密文（AES 加密存储）',
+  `openid哈希`   VARCHAR(128)  DEFAULT NULL COMMENT 'openid SHA-256 哈希（登录反查账号）',
   `验证时间`     DATETIME      DEFAULT NULL COMMENT '验证时间',
   `绑定状态`     VARCHAR(20)   NOT NULL DEFAULT '有效' COMMENT '绑定状态',
   `创建时间`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `更新时间`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`身份绑定ID`),
   KEY `idx_identity_account` (`账号ID`),
-  KEY `idx_identity_query_hash` (`身份查询哈希`),
+  KEY `idx_identity_query_hash` (`openid哈希`),
   CONSTRAINT `fk_identity_account` FOREIGN KEY (`账号ID`) REFERENCES `account` (`账号ID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='账号登录身份绑定';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='账号微信身份绑定（openid ↔ 账号）';
 
 CREATE TABLE IF NOT EXISTS `account_credential` (
   `凭证ID`       BIGINT       NOT NULL AUTO_INCREMENT COMMENT '凭证ID（PK）',
   `账号ID`       BIGINT       NOT NULL COMMENT '账号ID（FK，UK：一账号最多一条）',
-  `网页登录名`    VARCHAR(64)  NOT NULL COMMENT '网页登录名（UK，登录名即手机号）',
   `密码哈希`     VARCHAR(255) NOT NULL COMMENT '密码哈希（不存明文）',
   `密码更新时间`  DATETIME     DEFAULT NULL COMMENT '密码更新时间',
   `连续失败次数`  INT          NOT NULL DEFAULT 0 COMMENT '连续失败次数',
@@ -77,13 +71,11 @@ CREATE TABLE IF NOT EXISTS `account_credential` (
   `更新时间`     DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`凭证ID`),
   UNIQUE KEY `uk_credential_account` (`账号ID`),
-  UNIQUE KEY `uk_credential_login_name` (`网页登录名`),
   CONSTRAINT `fk_credential_account` FOREIGN KEY (`账号ID`) REFERENCES `account` (`账号ID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='网页密码凭证（登录名即手机号，存于 account）';
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='网页密码凭证（登录按 account 手机号HMAC 定位账号）';
 
 CREATE TABLE IF NOT EXISTS `auth_sms_code` (
   `验证码ID`     BIGINT       NOT NULL AUTO_INCREMENT COMMENT '验证码ID（PK）',
-  `手机号密文`    VARCHAR(255) NOT NULL COMMENT '手机号密文',
   `手机号HMAC`   VARCHAR(128) NOT NULL COMMENT '手机号HMAC（按手机号关联业务）',
   `使用场景`     ENUM('REGISTER','LOGIN','BIND_PHONE','RESET_PASSWORD') NOT NULL COMMENT '使用场景',
   `验证码哈希`   VARCHAR(255) NOT NULL COMMENT '验证码哈希（不存明文）',
@@ -129,7 +121,7 @@ CREATE TABLE IF NOT EXISTS `patient` (
   `住院号`     VARCHAR(50)  DEFAULT NULL COMMENT '住院号',
   `姓名`      VARCHAR(50)  NOT NULL COMMENT '姓名',
   `性别`      ENUM('男','女') NOT NULL COMMENT '性别',
-  `出生年月`   CHAR(7)      DEFAULT NULL COMMENT '出生年月（YYYY-MM）',
+  `出生年月`   CHAR(10)     DEFAULT NULL COMMENT '出生日期（YYYY-MM-DD）',
   `身高cm`    DECIMAL(5,2) DEFAULT NULL COMMENT '身高cm',
   `体重kg`    DECIMAL(5,2) DEFAULT NULL COMMENT '体重kg',
   `婚姻状况`   VARCHAR(20)  DEFAULT NULL COMMENT '婚姻状况',
@@ -288,9 +280,6 @@ CREATE TABLE IF NOT EXISTS `patient_health_profile` (
   `性生活频率次每周`  DECIMAL(5,2) DEFAULT NULL COMMENT '性生活频率（次/周）',
   `性生活频率次每月`  DECIMAL(5,2) DEFAULT NULL COMMENT '性生活频率（次/月）',
   `冶游史`           TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '冶游史（1=有）',
-  `既往史状态`       ENUM('无','有') DEFAULT NULL COMMENT '既往史状态',
-  `手术史状态`       ENUM('无','有') DEFAULT NULL COMMENT '手术史状态',
-  `男性性功能障碍状态` ENUM('无','有') DEFAULT NULL COMMENT '男性性功能障碍状态（仅男患者）',
   `吸烟支每天`        DECIMAL(6,2) DEFAULT NULL COMMENT '吸烟（支/天）',
   `饮酒ml每天`        DECIMAL(8,2) DEFAULT NULL COMMENT '饮酒（ml/天）',
   `茶咖啡ml每天`      DECIMAL(8,2) DEFAULT NULL COMMENT '茶/咖啡（ml/天）',
@@ -338,8 +327,9 @@ CREATE TABLE IF NOT EXISTS `obstetric_history` (
 CREATE TABLE IF NOT EXISTS `patient_conditions` (
   `病史项目ID` BIGINT       NOT NULL AUTO_INCREMENT COMMENT '病史项目ID（PK）',
   `患者ID`    BIGINT       NOT NULL COMMENT '患者ID（FK）',
-  `项目类别`   ENUM('既往疾病','男性肛肠史','女性性功能障碍','男性性功能障碍','其他') NOT NULL COMMENT '项目类别',
+  `项目类别`   ENUM('既往疾病','肛肠史','女性性功能障碍','男性性功能障碍','其他') NOT NULL COMMENT '项目类别',
   `项目名称`   VARCHAR(100) NOT NULL COMMENT '项目名称',
+  `ICD11编码`  VARCHAR(64)  DEFAULT NULL COMMENT 'ICD-11 分类编码（可空）',
   `详情`      TEXT         DEFAULT NULL COMMENT '详情',
   `创建时间`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `更新时间`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
@@ -573,17 +563,17 @@ CREATE TABLE IF NOT EXISTS `general_inspection` (
 CREATE TABLE IF NOT EXISTS `special_exam` (
   `特殊检查ID`    BIGINT      NOT NULL AUTO_INCREMENT COMMENT '特殊检查ID（PK）',
   `检查ID`       BIGINT      NOT NULL COMMENT '检查ID（FK，UK：每检查最多一条）',
-  `泌尿生殖测试`  VARCHAR(10) NOT NULL DEFAULT '-' COMMENT '泌尿生殖测试（+/-）',
-  `疤痕试验`     VARCHAR(10) NOT NULL DEFAULT '-' COMMENT '疤痕试验（+/-）',
-  `4字试验左`    VARCHAR(10) NOT NULL DEFAULT '-' COMMENT '4字试验左（+/-）',
-  `4字试验右`    VARCHAR(10) NOT NULL DEFAULT '-' COMMENT '4字试验右（+/-）',
-  `骨盆分离试验`  VARCHAR(10) NOT NULL DEFAULT '-' COMMENT '骨盆分离试验（+/-）',
-  `骨盆挤压试验`  VARCHAR(10) NOT NULL DEFAULT '-' COMMENT '骨盆挤压试验（+/-）',
-  `骶骨下压试验`  VARCHAR(10) NOT NULL DEFAULT '-' COMMENT '骶骨下压试验（+/-）',
-  `股骨冲击试验`  VARCHAR(10) NOT NULL DEFAULT '-' COMMENT '股骨冲击试验（+/-）',
-  `直腿抬高试验`  VARCHAR(10) NOT NULL DEFAULT '-' COMMENT '直腿抬高试验（+/-）',
-  `直腿抬高加强试验` VARCHAR(10) NOT NULL DEFAULT '-' COMMENT '直腿抬高加强试验（+/-）',
-  `广泛性触诊试验` VARCHAR(10) NOT NULL DEFAULT '-' COMMENT '广泛性触诊试验（+/-）',
+  `泌尿生殖测试`  TINYINT(1) NOT NULL DEFAULT 0 COMMENT '泌尿生殖测试（1=阳性+，0=阴性-）',
+  `疤痕试验`     TINYINT(1) NOT NULL DEFAULT 0 COMMENT '疤痕试验（1=阳性+，0=阴性-）',
+  `4字试验左`    TINYINT(1) NOT NULL DEFAULT 0 COMMENT '4字试验左（1=阳性+，0=阴性-）',
+  `4字试验右`    TINYINT(1) NOT NULL DEFAULT 0 COMMENT '4字试验右（1=阳性+，0=阴性-）',
+  `骨盆分离试验`  TINYINT(1) NOT NULL DEFAULT 0 COMMENT '骨盆分离试验（1=阳性+，0=阴性-）',
+  `骨盆挤压试验`  TINYINT(1) NOT NULL DEFAULT 0 COMMENT '骨盆挤压试验（1=阳性+，0=阴性-）',
+  `骶骨下压试验`  TINYINT(1) NOT NULL DEFAULT 0 COMMENT '骶骨下压试验（1=阳性+，0=阴性-）',
+  `股骨冲击试验`  TINYINT(1) NOT NULL DEFAULT 0 COMMENT '股骨冲击试验（1=阳性+，0=阴性-）',
+  `直腿抬高试验`  TINYINT(1) NOT NULL DEFAULT 0 COMMENT '直腿抬高试验（1=阳性+，0=阴性-）',
+  `直腿抬高加强试验` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '直腿抬高加强试验（1=阳性+，0=阴性-）',
+  `广泛性触诊试验` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '广泛性触诊试验（1=阳性+，0=阴性-）',
   `其他`         TEXT        DEFAULT NULL COMMENT '其他',
   PRIMARY KEY (`特殊检查ID`),
   UNIQUE KEY `uk_special_exam` (`检查ID`),
@@ -706,6 +696,10 @@ CREATE TABLE IF NOT EXISTS `alert_rule` (
   `预警级别`     ENUM('提示','警告','高危') NOT NULL DEFAULT '提示' COMMENT '预警级别',
   `是否启用`     TINYINT(1)    NOT NULL DEFAULT 1 COMMENT '是否启用（1=启用）',
   `更新时间`     DATETIME      NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
+  `指标类型2`    ENUM('单次排尿量','单次漏尿量','饮水量','导尿量','残余尿量','排便次数') DEFAULT NULL COMMENT '第二指标类型（复合条件：导尿间隔分档）',
+  `比较条件2`    ENUM('>','>=','<','<=','=') DEFAULT NULL COMMENT '第二比较条件',
+  `阈值2`       DECIMAL(10,2) DEFAULT NULL COMMENT '第二阈值',
+  `超时小时`     DECIMAL(4,1)  DEFAULT NULL COMMENT '超时小时：非空=超时扫描型规则（如导尿间隔超时），空=事件触发型',
   PRIMARY KEY (`预警规则ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='预警规则';
 
@@ -733,7 +727,7 @@ CREATE TABLE IF NOT EXISTS `alert` (
 
 -- =====================================================================
 -- 模块六：自评量表模块
--- questionnaire、questionnaire_question、scale_option_dict、scale_option_dict_item、
+-- questionnaire、questionnaire_question、
 -- questionnaire_option、questionnaire_submission、questionnaire_answer、answer_option
 -- =====================================================================
 
@@ -790,43 +784,18 @@ CREATE TABLE IF NOT EXISTS `questionnaire_question` (
   CONSTRAINT `fk_question_dimension` FOREIGN KEY (`维度ID`) REFERENCES `questionnaire_dimension` (`维度ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表题目';
 
-CREATE TABLE IF NOT EXISTS `scale_option_dict` (
-  `组合ID`   BIGINT       NOT NULL AUTO_INCREMENT COMMENT '组合ID（PK）',
-  `组合名称`  VARCHAR(150) NOT NULL COMMENT '组合名称',
-  `排序号`   SMALLINT     NOT NULL DEFAULT 0 COMMENT '排序号',
-  `状态`     ENUM('草稿','启用','停用') NOT NULL DEFAULT '草稿' COMMENT '状态',
-  `创建时间`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
-  `更新时间`  DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
-  PRIMARY KEY (`组合ID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表选项字典组合';
-
-CREATE TABLE IF NOT EXISTS `scale_option_dict_item` (
-  `字典项ID`  BIGINT       NOT NULL AUTO_INCREMENT COMMENT '字典项ID（PK）',
-  `字典组合ID` BIGINT       NOT NULL COMMENT '字典组合ID（FK）',
-  `item_code` VARCHAR(64)  NOT NULL COMMENT 'item_code',
-  `item_label` VARCHAR(255) NOT NULL COMMENT 'item_label',
-  `score`     DECIMAL(8,2) NOT NULL DEFAULT 0.00 COMMENT 'score',
-  `排序号`    SMALLINT     NOT NULL DEFAULT 0 COMMENT '排序号',
-  `是否启用`  TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '是否启用（1=启用）',
-  PRIMARY KEY (`字典项ID`),
-  UNIQUE KEY `uk_dict_item` (`字典组合ID`, `item_code`),
-  CONSTRAINT `fk_dict_item_comb` FOREIGN KEY (`字典组合ID`) REFERENCES `scale_option_dict` (`组合ID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表选项字典项';
-
 CREATE TABLE IF NOT EXISTS `questionnaire_option` (
   `选项ID`      BIGINT       NOT NULL AUTO_INCREMENT COMMENT '选项ID（PK）',
   `题目ID`      BIGINT       NOT NULL COMMENT '题目ID（FK）',
   `选项文字`    VARCHAR(255) NOT NULL COMMENT '选项文字',
   `选项分值`    DECIMAL(8,2) NOT NULL DEFAULT 0.00 COMMENT '选项分值',
   `排序号`      SMALLINT     NOT NULL DEFAULT 0 COMMENT '排序号',
-  `字典组合ID`  BIGINT       DEFAULT NULL COMMENT '字典组合ID（FK）',
   `逻辑删除`    TINYINT(1)   NOT NULL DEFAULT 0 COMMENT '逻辑删除（1=已删除）',
   `创建时间`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP COMMENT '创建时间',
   `更新时间`    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP COMMENT '更新时间',
   PRIMARY KEY (`选项ID`),
   KEY `idx_option_question` (`题目ID`),
-  CONSTRAINT `fk_option_question` FOREIGN KEY (`题目ID`) REFERENCES `questionnaire_question` (`题目ID`),
-  CONSTRAINT `fk_option_dict` FOREIGN KEY (`字典组合ID`) REFERENCES `scale_option_dict` (`组合ID`)
+  CONSTRAINT `fk_option_question` FOREIGN KEY (`题目ID`) REFERENCES `questionnaire_question` (`题目ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='量表题目私有选项';
 
 CREATE TABLE IF NOT EXISTS `questionnaire_question_row` (
@@ -927,7 +896,7 @@ CREATE TABLE IF NOT EXISTS `answer_option` (
 
 -- =====================================================================
 -- 模块七：康复训练与打卡模块
--- training_category、training_content、training_day、training_day_content、training_checkin
+-- training_category、training_content、training_checkin
 -- =====================================================================
 
 CREATE TABLE IF NOT EXISTS `training_category` (
@@ -959,29 +928,10 @@ CREATE TABLE IF NOT EXISTS `training_content` (
   CONSTRAINT `fk_content_doctor` FOREIGN KEY (`创建医生ID`) REFERENCES `doctor` (`医生ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='训练内容';
 
-CREATE TABLE IF NOT EXISTS `training_day` (
-  `训练日程ID` BIGINT       NOT NULL AUTO_INCREMENT COMMENT '训练日程ID（PK）',
-  `训练日序号` SMALLINT     NOT NULL COMMENT '训练日序号（UK）',
-  `日程名称`   VARCHAR(100) NOT NULL COMMENT '日程名称',
-  `是否启用`   TINYINT(1)   NOT NULL DEFAULT 1 COMMENT '是否启用（1=启用）',
-  PRIMARY KEY (`训练日程ID`),
-  UNIQUE KEY `uk_training_day_no` (`训练日序号`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='训练日程（全局共用）';
-
-CREATE TABLE IF NOT EXISTS `training_day_content` (
-  `训练日程ID` BIGINT   NOT NULL COMMENT '训练日程ID（PK，FK）',
-  `内容ID`    BIGINT   NOT NULL COMMENT '内容ID（PK，FK）',
-  `排序号`    SMALLINT NOT NULL DEFAULT 0 COMMENT '排序号',
-  PRIMARY KEY (`训练日程ID`, `内容ID`),
-  CONSTRAINT `fk_daycontent_day` FOREIGN KEY (`训练日程ID`) REFERENCES `training_day` (`训练日程ID`),
-  CONSTRAINT `fk_daycontent_content` FOREIGN KEY (`内容ID`) REFERENCES `training_content` (`内容ID`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='日程训练内容（多对多）';
-
 CREATE TABLE IF NOT EXISTS `training_checkin` (
   `打卡ID`       BIGINT       NOT NULL AUTO_INCREMENT COMMENT '打卡ID（PK）',
   `患者ID`       BIGINT       NOT NULL COMMENT '患者ID（FK）',
   `内容ID`       BIGINT       NOT NULL COMMENT '内容ID（FK）',
-  `训练日程ID`   BIGINT       DEFAULT NULL COMMENT '训练日程ID（FK）',
   `开始播放时间`  DATETIME     NOT NULL COMMENT '开始播放时间',
   `完成时间`     DATETIME     DEFAULT NULL COMMENT '完成时间',
   `播放进度百分比` DECIMAL(5,2) NOT NULL DEFAULT 0.00 COMMENT '播放进度百分比',
@@ -989,8 +939,7 @@ CREATE TABLE IF NOT EXISTS `training_checkin` (
   PRIMARY KEY (`打卡ID`),
   KEY `idx_checkin_patient_time` (`患者ID`, `开始播放时间`),
   CONSTRAINT `fk_checkin_patient` FOREIGN KEY (`患者ID`) REFERENCES `patient` (`患者ID`),
-  CONSTRAINT `fk_checkin_content` FOREIGN KEY (`内容ID`) REFERENCES `training_content` (`内容ID`),
-  CONSTRAINT `fk_checkin_day` FOREIGN KEY (`训练日程ID`) REFERENCES `training_day` (`训练日程ID`)
+  CONSTRAINT `fk_checkin_content` FOREIGN KEY (`内容ID`) REFERENCES `training_content` (`内容ID`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='训练打卡';
 
 -- =====================================================================
@@ -1088,9 +1037,11 @@ CREATE TABLE IF NOT EXISTS `notification` (
   `预警ID`        BIGINT       DEFAULT NULL COMMENT '预警ID（FK）',
   `通知渠道`      ENUM('小程序','短信') NOT NULL COMMENT '通知渠道',
   `通知内容`      TEXT         NOT NULL COMMENT '通知内容',
-  `发送状态`      ENUM('待发送','已发送','失败') NOT NULL DEFAULT '待发送' COMMENT '发送状态',
+  `发送状态`      ENUM('待发送','已发送','失败','已取消') NOT NULL DEFAULT '待发送' COMMENT '发送状态',
   `计划发送时间`  DATETIME     NOT NULL COMMENT '计划发送时间',
   `实际发送时间`  DATETIME     DEFAULT NULL COMMENT '实际发送时间',
+  `模板数据`      TEXT         DEFAULT NULL COMMENT '订阅消息模板数据 JSON（键值随模板字段调整）',
+  `失败原因`      VARCHAR(500) DEFAULT NULL COMMENT '推送失败原因（订阅消息）',
   PRIMARY KEY (`通知ID`),
   KEY `idx_notification_account` (`接收账号ID`),
   CONSTRAINT `fk_notification_account` FOREIGN KEY (`接收账号ID`) REFERENCES `account` (`账号ID`),
@@ -1178,3 +1129,271 @@ SET @m002_ddl := IF(@m002_exists = 0,
 PREPARE m002_stmt FROM @m002_ddl;
 EXECUTE m002_stmt;
 DEALLOCATE PREPARE m002_stmt;
+
+-- M003（2026-12-28）account_identity 去掉通用身份枚举列（身份类型 / 身份提供方）
+-- 背景：表内实际只存微信 openid 绑定（患者端/医生端小程序），PHONE、WECHAT_UNIONID 从未使用；
+--       openid 按小程序AppID 区分，绑定状态=有效 即微信登录身份，无需类型/提供方列。
+-- 0) 执行前确认无非 WECHAT_OPENID 数据（预期只有 WECHAT_OPENID / WECHAT）：
+-- SELECT 身份类型, 身份提供方, COUNT(*) FROM account_identity GROUP BY 1, 2;
+SET @m003_type_exists := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'account_identity' AND COLUMN_NAME = '身份类型');
+SET @m003_type_ddl := IF(@m003_type_exists > 0,
+  'ALTER TABLE `account_identity` DROP COLUMN `身份类型`',
+  'SELECT ''M003 已执行：身份类型列不存在，跳过''');
+PREPARE m003_type_stmt FROM @m003_type_ddl;
+EXECUTE m003_type_stmt;
+DEALLOCATE PREPARE m003_type_stmt;
+SET @m003_provider_exists := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'account_identity' AND COLUMN_NAME = '身份提供方');
+SET @m003_provider_ddl := IF(@m003_provider_exists > 0,
+  'ALTER TABLE `account_identity` DROP COLUMN `身份提供方`',
+  'SELECT ''M003 已执行：身份提供方列不存在，跳过''');
+PREPARE m003_provider_stmt FROM @m003_provider_ddl;
+EXECUTE m003_provider_stmt;
+DEALLOCATE PREPARE m003_provider_stmt;
+
+-- M004（2026-12-28）account_identity 两列按实际含义重命名：
+--   身份值密文或标识 → openid密文，身份查询哈希 → openid哈希
+SET @m004_cipher_exists := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'account_identity' AND COLUMN_NAME = '身份值密文或标识');
+SET @m004_cipher_ddl := IF(@m004_cipher_exists > 0,
+  'ALTER TABLE `account_identity` CHANGE COLUMN `身份值密文或标识` `openid密文` VARCHAR(512) NOT NULL COMMENT ''微信 openid 密文（AES 加密存储）''',
+  'SELECT ''M004 已执行：openid密文列已存在，跳过''');
+PREPARE m004_cipher_stmt FROM @m004_cipher_ddl;
+EXECUTE m004_cipher_stmt;
+DEALLOCATE PREPARE m004_cipher_stmt;
+SET @m004_hash_exists := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'account_identity' AND COLUMN_NAME = '身份查询哈希');
+SET @m004_hash_ddl := IF(@m004_hash_exists > 0,
+  'ALTER TABLE `account_identity` CHANGE COLUMN `身份查询哈希` `openid哈希` VARCHAR(128) DEFAULT NULL COMMENT ''openid SHA-256 哈希（登录反查账号）''',
+  'SELECT ''M004 已执行：openid哈希列已存在，跳过''');
+PREPARE m004_hash_stmt FROM @m004_hash_ddl;
+EXECUTE m004_hash_stmt;
+DEALLOCATE PREPARE m004_hash_stmt;
+
+-- M005（2026-12-28）account_credential 去掉冗余列 网页登录名
+-- 背景：网页密码登录实际按 account.手机号HMAC 定位账号，再按 账号ID 查本表；
+--       网页登录名 只写不读，且存的是手机号明文，与 account 手机号加密设计矛盾。
+SET @m005_idx_exists := (
+  SELECT COUNT(*) FROM information_schema.STATISTICS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'account_credential' AND INDEX_NAME = 'uk_credential_login_name');
+SET @m005_idx_ddl := IF(@m005_idx_exists > 0,
+  'ALTER TABLE `account_credential` DROP INDEX `uk_credential_login_name`',
+  'SELECT ''M005 已执行：uk_credential_login_name 不存在，跳过''');
+PREPARE m005_idx_stmt FROM @m005_idx_ddl;
+EXECUTE m005_idx_stmt;
+DEALLOCATE PREPARE m005_idx_stmt;
+SET @m005_col_exists := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'account_credential' AND COLUMN_NAME = '网页登录名');
+SET @m005_col_ddl := IF(@m005_col_exists > 0,
+  'ALTER TABLE `account_credential` DROP COLUMN `网页登录名`',
+  'SELECT ''M005 已执行：网页登录名列不存在，跳过''');
+PREPARE m005_col_stmt FROM @m005_col_ddl;
+EXECUTE m005_col_stmt;
+DEALLOCATE PREPARE m005_col_stmt;
+ALTER TABLE `account_credential` COMMENT = '网页密码凭证（登录按 account 手机号HMAC 定位账号）';
+
+-- M006（2026-12-28）auth_sms_code 去掉只写不读的 手机号密文 列
+-- 背景：验证码按 手机号HMAC + 使用场景 查询/频控，手机号密文 从未被读取；
+--       且发验证码时账号可能尚未创建（BIND_PHONE 新用户），不能换成账号ID。
+SET @m006_col_exists := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'auth_sms_code' AND COLUMN_NAME = '手机号密文');
+SET @m006_col_ddl := IF(@m006_col_exists > 0,
+  'ALTER TABLE `auth_sms_code` DROP COLUMN `手机号密文`',
+  'SELECT ''M006 已执行：手机号密文列不存在，跳过''');
+PREPARE m006_col_stmt FROM @m006_col_ddl;
+EXECUTE m006_col_stmt;
+DEALLOCATE PREPARE m006_col_stmt;
+
+-- M007（2026-12-30）account 去掉 账号编号（ACC+时间戳）列
+-- 背景：账号编号只在库里存放和 /auth/me 返回，前端从未展示；患者/医生的业务编号
+--       分别是 patient.患者编号（P...）/ doctor.编号（D001），与账号编号无关。
+SET @m007_idx_exists := (
+  SELECT COUNT(*) FROM information_schema.STATISTICS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'account' AND INDEX_NAME = 'uk_account_no');
+SET @m007_idx_ddl := IF(@m007_idx_exists > 0,
+  'ALTER TABLE `account` DROP INDEX `uk_account_no`',
+  'SELECT ''M007 已执行：uk_account_no 不存在，跳过''');
+PREPARE m007_idx_stmt FROM @m007_idx_ddl;
+EXECUTE m007_idx_stmt;
+DEALLOCATE PREPARE m007_idx_stmt;
+SET @m007_col_exists := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'account' AND COLUMN_NAME = '账号编号');
+SET @m007_col_ddl := IF(@m007_col_exists > 0,
+  'ALTER TABLE `account` DROP COLUMN `账号编号`',
+  'SELECT ''M007 已执行：账号编号列不存在，跳过''');
+PREPARE m007_col_stmt FROM @m007_col_ddl;
+EXECUTE m007_col_stmt;
+DEALLOCATE PREPARE m007_col_stmt;
+
+-- M008（2026-12-30）account 去掉 昵称 列
+-- 背景：昵称仅建号时写一次（用户+手机尾号），患者填写档案姓名后不会同步，导致与 patient.姓名
+--       不一致（如账号13 昵称仍是用户xxxx，患者姓名已是 林路）；显示名改为实时取
+--       doctor.姓名 → patient.姓名 → 兜底「用户+手机尾号」。
+SET @m008_col_exists := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'account' AND COLUMN_NAME = '昵称');
+SET @m008_col_ddl := IF(@m008_col_exists > 0,
+  'ALTER TABLE `account` DROP COLUMN `昵称`',
+  'SELECT ''M008 已执行：昵称列不存在，跳过''');
+PREPARE m008_col_stmt FROM @m008_col_ddl;
+EXECUTE m008_col_stmt;
+DEALLOCATE PREPARE m008_col_stmt;
+
+-- M009（2026-12-30）病史模型收口：
+--   1) patient_health_profile 去掉 3 个粗粒度状态列（既往史状态/手术史状态/男性性功能障碍状态）
+--      —— 改为由 patient_conditions 条目 / surgery_history 记录推导「有/无」；
+--   2) patient_conditions 项目类别 男性肛肠史 → 肛肠史（男女共用），并新增 ICD11编码 列。
+-- 旧状态列中有值的数据先迁移为占位条目/记录，再删列（可重复执行）。
+SET @m009_has_past := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'patient_health_profile' AND COLUMN_NAME = '既往史状态');
+SET @m009_past_sql := IF(@m009_has_past > 0,
+  'INSERT INTO `patient_conditions` (`患者ID`,`项目类别`,`项目名称`) SELECT `患者ID`,''既往疾病'',''有'' FROM `patient_health_profile` WHERE `既往史状态` = ''有'' AND `逻辑删除` = 0',
+  'SELECT ''M009：既往史状态列不存在，跳过''');
+PREPARE m009_past_stmt FROM @m009_past_sql;
+EXECUTE m009_past_stmt;
+DEALLOCATE PREPARE m009_past_stmt;
+SET @m009_has_surgery := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'patient_health_profile' AND COLUMN_NAME = '手术史状态');
+SET @m009_surgery_sql := IF(@m009_has_surgery > 0,
+  'INSERT INTO `surgery_history` (`患者ID`,`手术类别`,`手术名称`) SELECT `患者ID`,''其他'',''有'' FROM `patient_health_profile` WHERE `手术史状态` = ''有'' AND `逻辑删除` = 0',
+  'SELECT ''M009：手术史状态列不存在，跳过''');
+PREPARE m009_surgery_stmt FROM @m009_surgery_sql;
+EXECUTE m009_surgery_stmt;
+DEALLOCATE PREPARE m009_surgery_stmt;
+SET @m009_has_male := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'patient_health_profile' AND COLUMN_NAME = '男性性功能障碍状态');
+SET @m009_male_sql := IF(@m009_has_male > 0,
+  'INSERT INTO `patient_conditions` (`患者ID`,`项目类别`,`项目名称`) SELECT `患者ID`,''男性性功能障碍'',''有'' FROM `patient_health_profile` WHERE `男性性功能障碍状态` = ''有'' AND `逻辑删除` = 0',
+  'SELECT ''M009：男性性功能障碍状态列不存在，跳过''');
+PREPARE m009_male_stmt FROM @m009_male_sql;
+EXECUTE m009_male_stmt;
+DEALLOCATE PREPARE m009_male_stmt;
+SET @m009_enum_old := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'patient_conditions' AND COLUMN_TYPE LIKE '%男性肛肠史%');
+SET @m009_enum_sql := IF(@m009_enum_old > 0,
+  'UPDATE `patient_conditions` SET `项目类别` = ''肛肠史'' WHERE `项目类别` = ''男性肛肠史''',
+  'SELECT ''M009：项目类别无 男性肛肠史，跳过''');
+PREPARE m009_enum_stmt FROM @m009_enum_sql;
+EXECUTE m009_enum_stmt;
+DEALLOCATE PREPARE m009_enum_stmt;
+ALTER TABLE `patient_conditions`
+  MODIFY COLUMN `项目类别` ENUM('既往疾病','肛肠史','女性性功能障碍','男性性功能障碍','其他') NOT NULL COMMENT '项目类别';
+SET @m009_icd_exists := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'patient_conditions' AND COLUMN_NAME = 'ICD11编码');
+SET @m009_icd_ddl := IF(@m009_icd_exists = 0,
+  'ALTER TABLE `patient_conditions` ADD COLUMN `ICD11编码` VARCHAR(64) DEFAULT NULL COMMENT ''ICD-11 分类编码（可空）'' AFTER `项目名称`',
+  'SELECT ''M009 已执行：ICD11编码列已存在，跳过''');
+PREPARE m009_icd_stmt FROM @m009_icd_ddl;
+EXECUTE m009_icd_stmt;
+DEALLOCATE PREPARE m009_icd_stmt;
+SET @m009_drop_past := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'patient_health_profile' AND COLUMN_NAME = '既往史状态');
+SET @m009_drop_past_sql := IF(@m009_drop_past > 0,
+  'ALTER TABLE `patient_health_profile` DROP COLUMN `既往史状态`',
+  'SELECT ''M009 已执行：既往史状态列不存在，跳过''');
+PREPARE m009_drop_past_stmt FROM @m009_drop_past_sql;
+EXECUTE m009_drop_past_stmt;
+DEALLOCATE PREPARE m009_drop_past_stmt;
+SET @m009_drop_surgery := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'patient_health_profile' AND COLUMN_NAME = '手术史状态');
+SET @m009_drop_surgery_sql := IF(@m009_drop_surgery > 0,
+  'ALTER TABLE `patient_health_profile` DROP COLUMN `手术史状态`',
+  'SELECT ''M009 已执行：手术史状态列不存在，跳过''');
+PREPARE m009_drop_surgery_stmt FROM @m009_drop_surgery_sql;
+EXECUTE m009_drop_surgery_stmt;
+DEALLOCATE PREPARE m009_drop_surgery_stmt;
+SET @m009_drop_male := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'patient_health_profile' AND COLUMN_NAME = '男性性功能障碍状态');
+SET @m009_drop_male_sql := IF(@m009_drop_male > 0,
+  'ALTER TABLE `patient_health_profile` DROP COLUMN `男性性功能障碍状态`',
+  'SELECT ''M009 已执行：男性性功能障碍状态列不存在，跳过''');
+PREPARE m009_drop_male_stmt FROM @m009_drop_male_sql;
+EXECUTE m009_drop_male_stmt;
+DEALLOCATE PREPARE m009_drop_male_stmt;
+
+-- M010（2026-12-30）special_exam 11 个 +/- 检查项 VARCHAR(10) → TINYINT(1)（1=阳性+，0=阴性-）
+SET @m010_old := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'special_exam' AND COLUMN_NAME = '泌尿生殖测试'
+    AND DATA_TYPE <> 'tinyint');
+SET @m010_conv_sql := IF(@m010_old > 0,
+  'UPDATE `special_exam` SET `泌尿生殖测试`=(`泌尿生殖测试`=''+''), `疤痕试验`=(`疤痕试验`=''+''), `4字试验左`=(`4字试验左`=''+''), `4字试验右`=(`4字试验右`=''+''), `骨盆分离试验`=(`骨盆分离试验`=''+''), `骨盆挤压试验`=(`骨盆挤压试验`=''+''), `骶骨下压试验`=(`骶骨下压试验`=''+''), `股骨冲击试验`=(`股骨冲击试验`=''+''), `直腿抬高试验`=(`直腿抬高试验`=''+''), `直腿抬高加强试验`=(`直腿抬高加强试验`=''+''), `广泛性触诊试验`=(`广泛性触诊试验`=''+'')',
+  'SELECT ''M010 已执行：已是 tinyint，跳过数据转换''');
+PREPARE m010_conv_stmt FROM @m010_conv_sql;
+EXECUTE m010_conv_stmt;
+DEALLOCATE PREPARE m010_conv_stmt;
+ALTER TABLE `special_exam`
+  MODIFY COLUMN `泌尿生殖测试` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '泌尿生殖测试（1=阳性+，0=阴性-）',
+  MODIFY COLUMN `疤痕试验` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '疤痕试验（1=阳性+，0=阴性-）',
+  MODIFY COLUMN `4字试验左` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '4字试验左（1=阳性+，0=阴性-）',
+  MODIFY COLUMN `4字试验右` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '4字试验右（1=阳性+，0=阴性-）',
+  MODIFY COLUMN `骨盆分离试验` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '骨盆分离试验（1=阳性+，0=阴性-）',
+  MODIFY COLUMN `骨盆挤压试验` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '骨盆挤压试验（1=阳性+，0=阴性-）',
+  MODIFY COLUMN `骶骨下压试验` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '骶骨下压试验（1=阳性+，0=阴性-）',
+  MODIFY COLUMN `股骨冲击试验` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '股骨冲击试验（1=阳性+，0=阴性-）',
+  MODIFY COLUMN `直腿抬高试验` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '直腿抬高试验（1=阳性+，0=阴性-）',
+  MODIFY COLUMN `直腿抬高加强试验` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '直腿抬高加强试验（1=阳性+，0=阴性-）',
+  MODIFY COLUMN `广泛性触诊试验` TINYINT(1) NOT NULL DEFAULT 0 COMMENT '广泛性触诊试验（1=阳性+，0=阴性-）';
+
+-- M011（2026-12-30）清理未使用的量表选项字典表及关联列
+-- 背景：scale_option_dict / scale_option_dict_item 无任何代码引用，questionnaire_option.字典组合ID 全为 NULL
+SET @m011_fk_exists := (
+  SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
+  WHERE CONSTRAINT_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'questionnaire_option' AND CONSTRAINT_NAME = 'fk_option_dict');
+SET @m011_fk_ddl := IF(@m011_fk_exists > 0,
+  'ALTER TABLE `questionnaire_option` DROP FOREIGN KEY `fk_option_dict`',
+  'SELECT ''M011 已执行：fk_option_dict 不存在，跳过''');
+PREPARE m011_fk_stmt FROM @m011_fk_ddl;
+EXECUTE m011_fk_stmt;
+DEALLOCATE PREPARE m011_fk_stmt;
+SET @m011_col_exists := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'questionnaire_option' AND COLUMN_NAME = '字典组合ID');
+SET @m011_col_ddl := IF(@m011_col_exists > 0,
+  'ALTER TABLE `questionnaire_option` DROP COLUMN `字典组合ID`',
+  'SELECT ''M011 已执行：字典组合ID列不存在，跳过''');
+PREPARE m011_col_stmt FROM @m011_col_ddl;
+EXECUTE m011_col_stmt;
+DEALLOCATE PREPARE m011_col_stmt;
+DROP TABLE IF EXISTS `scale_option_dict_item`;
+DROP TABLE IF EXISTS `scale_option_dict`;
+
+-- M012（2026-12-30）清理未启用的训练日程表及关联列
+-- 背景：training_day / training_day_content 无任何业务代码调用、表内 0 行；
+--       training_checkin.训练日程ID 从未读写。
+SET @m012_fk_exists := (
+  SELECT COUNT(*) FROM information_schema.TABLE_CONSTRAINTS
+  WHERE CONSTRAINT_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'training_checkin' AND CONSTRAINT_NAME = 'fk_checkin_day');
+SET @m012_fk_ddl := IF(@m012_fk_exists > 0,
+  'ALTER TABLE `training_checkin` DROP FOREIGN KEY `fk_checkin_day`',
+  'SELECT ''M012 已执行：fk_checkin_day 不存在，跳过''');
+PREPARE m012_fk_stmt FROM @m012_fk_ddl;
+EXECUTE m012_fk_stmt;
+DEALLOCATE PREPARE m012_fk_stmt;
+SET @m012_col_exists := (
+  SELECT COUNT(*) FROM information_schema.COLUMNS
+  WHERE TABLE_SCHEMA = 'pelvic_rehab' AND TABLE_NAME = 'training_checkin' AND COLUMN_NAME = '训练日程ID');
+SET @m012_col_ddl := IF(@m012_col_exists > 0,
+  'ALTER TABLE `training_checkin` DROP COLUMN `训练日程ID`',
+  'SELECT ''M012 已执行：训练日程ID列不存在，跳过''');
+PREPARE m012_col_stmt FROM @m012_col_ddl;
+EXECUTE m012_col_stmt;
+DEALLOCATE PREPARE m012_col_stmt;
+DROP TABLE IF EXISTS `training_day_content`;
+DROP TABLE IF EXISTS `training_day`;

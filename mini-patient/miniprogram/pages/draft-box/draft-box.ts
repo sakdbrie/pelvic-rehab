@@ -35,7 +35,7 @@ Page({
   onContinue(e: any) {
     const { scaleid, id } = e.currentTarget.dataset
     // 进入 08 并回填该草稿填写记录（功能文档 20）
-    wx.navigateTo({ url: `/pages/assessment-fill/assessment-fill?scaleId=${scaleid}&submissionId=${id}&draft=1` })
+    wx.navigateTo({ url: `/pages/assessment-fill/assessment-fill?scaleId=${scaleid}&submissionId=${id}&draft=1&from=draft-box` })
   },
   onBack() {
     wx.navigateBack()

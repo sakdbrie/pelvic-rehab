@@ -59,6 +59,8 @@ export interface ProfileResp {
   name: string
   gender: string
   birthYearMonth: string
+  birthday?: string | null
+  age?: number | null
   heightCm: number | null
   weightKg: number | null
   hospitalNo: string
@@ -69,6 +71,75 @@ export interface ProfileResp {
   // 02-02：完整手机号（本人账号，后端 #18 新增；解密失败或非 11 位为 null，前端回退脱敏 phoneMask）
   phoneFull?: string | null
   exerciseHistory: string
+  // 生活习惯（17 页只读展示/编辑回填；单位：抽烟 支/天、喝酒/茶咖啡 ml/天、久坐/久站 h/天）
+  sitHours?: number | null
+  standHours?: number | null
+  drinkCount?: number | null
+  smokeCount?: number | null
+  teaCoffeeCount?: number | null
+  // 18 病史回填/只读展示
+  medicalHistory?: MedicalHistoryResp | null
+  // 19 孕产情况回填/只读展示
+  pregnancy?: PregnancyResp | null
+}
+export interface MedicalHistoryResp {
+  menopause?: string | null
+  cycleDays?: number | null
+  menstruationDays?: number | null
+  dysmenorrhea?: string | null
+  menopauseAge?: number | null
+  lastMenstrualYearMonth?: string | null
+  stool?: string | null
+  urine?: string | null
+  sexFreq?: number | null
+  sexFreqUnit?: string | null
+  promiscuity?: string | null
+  icd11Items?: string[] | null
+  icd11Other?: string | null
+  maleDysfunctionItems?: string[] | null
+  maleDysfunctionOther?: string | null
+  pastHistoryItems?: string[] | null
+  pastHistoryOther?: string | null
+  lapSurgery?: string | null
+  lapSurgeryDate?: string | null
+  pfdSurgery?: string | null
+  pfdSurgeryDate?: string | null
+  otherSurgery?: string | null
+  otherSurgeryDate?: string | null
+  prostateSurgery?: string | null
+  prostateSurgeryDate?: string | null
+  vasectomySurgery?: string | null
+  vasectomySurgeryDate?: string | null
+  rectalCancerSurgery?: string | null
+  rectalCancerSurgeryDate?: string | null
+}
+export interface PregnancyResp {
+  pregnant?: number | null
+  delivery?: number | null
+  abort?: number | null
+  deliveryDate?: string | null
+  deliveryMode?: string | null
+  naturalType?: string | null
+  painless?: string | null
+  headDelivery?: string | null
+  birthWeight?: number | null
+  midwifery?: string | null
+  preWeight?: number | null
+  preBirthWeight?: number | null
+  gainWeight?: number | null
+  sleep?: string | null
+  incontinence?: string | null
+  stool?: string | null
+  bp?: string | null
+  bg?: string | null
+  thyroid?: string | null
+  lowBack?: string | null
+  pubis?: string | null
+  leg?: string | null
+  morning?: string | null
+  itch?: string | null
+  diet?: string | null
+  sex?: string | null
 }
 export function getMyProfile() {
   return request<ProfileResp>({ path: '/profile' })
@@ -101,6 +172,7 @@ export interface DiaryRecordRow {
   urine: number | null
   leak: number | null
   catheter: number | null
+  residual: number | null
   stoolType: string
   speed: string
   amount: string
@@ -220,6 +292,20 @@ export function getTrainingCheckins(date: string) {
 export function reportVideoWatched(contentId: number) {
   return request<void>({ path: `/training/contents/${contentId}/watched`, method: 'POST' })
 }
+export interface TrainingContentDetail {
+  id: number
+  categoryId: number
+  categoryName: string
+  name: string
+  form: string // 视频 / 音频 / 文本
+  durationSeconds: number | null
+  description: string
+  url: string // 媒体地址（COS 地址）
+  checkedToday: boolean // 今日是否已打卡该内容（每日刷新）
+}
+export function getTrainingContentDetail(contentId: number) {
+  return request<TrainingContentDetail>({ path: `/training/contents/${contentId}` })
+}
 
 // ---------- 治疗预约（module-appointment，第 14~16 节） ----------
 export interface PatientItemGroup {
@@ -229,6 +315,20 @@ export interface PatientItemGroup {
 }
 export function getAppointmentItems() {
   return request<PatientItemGroup[]>({ path: '/appointment/items' })
+}
+export interface AppointmentItemDetail {
+  id: number
+  categoryId: number | null
+  categoryName: string | null
+  name: string
+  durationMinutes: number
+  description: string | null
+  reservationType: string
+  capacity: number
+  enabled: boolean
+}
+export function getAppointmentItemDetail(itemId: number) {
+  return request<AppointmentItemDetail>({ path: `/appointment/items/${itemId}` })
 }
 export interface SlotQueryResp {
   open: boolean
@@ -243,6 +343,7 @@ export function createAppointment(data: { itemId: number; date: string; startTim
 }
 export interface MyAppointmentRow {
   id: number
+  itemId: number
   date: string
   type: string
   itemName: string
@@ -264,7 +365,7 @@ export function getVerifyQrToken(appointmentId: number) {
 // ---------- 消息提醒（module-notify，第 17 节） ----------
 export interface MessageRow {
   id: number
-  type: string // 预约提醒 / 异常提醒 / 系统通知
+  type: string // 预约提醒 / 训练提醒 / 异常提醒
   content: string
   tag: string
   tagType: string // '' / 'gray' / 'red'
@@ -272,7 +373,25 @@ export interface MessageRow {
 export function getMyMessages() {
   return request<MessageRow[]>({ path: '/messages' })
 }
+export interface MessageDetail extends MessageRow {
+  time: string // 发送时间 yyyy-MM-dd HH:mm
+}
+export function getMessageDetail(id: number) {
+  return request<MessageDetail>({ path: `/messages/${id}` })
+}
+
+// ---------- 订阅消息（提醒推送，开发方案 3.9：一次性订阅） ----------
+/**
+ * 微信订阅消息模板 ID：需在公众平台申请一次性订阅模板后填入（与后端 pelvic.job.templates 对应）。
+ * 用户勾选"总是保持以上选择"后再次调用不再弹窗、自动续订。
+ */
+export const SUBSCRIBE_TEMPLATES = {
+  appointment: '', // 预约提醒模板
+  training: '', // 训练提醒模板
+  alert: '', // 异常提醒模板
+}
 export function subscribeMessage(templateId: string) {
-  // TODO: 订阅消息授权请求（开发方案 3.9：一次性订阅，需先申请模板）
-  return wx.requestSubscribeMessage({ tmplIds: [templateId] })
+  // 必须在用户点击行为中同步调用（微信要求）；模板 ID 未配置时不请求
+  if (!templateId) return
+  wx.requestSubscribeMessage({ tmplIds: [templateId] })
 }

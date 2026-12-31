@@ -81,8 +81,6 @@ public class DoctorService {
 
         // 1. 创建登录账号（登录名=手机号，明文不落库）
         Account account = new Account();
-        account.setAccountNo("ACC" + System.currentTimeMillis());
-        account.setNickname(req.getName());
         account.setStatus("NORMAL");
         account.setRegisterSource("ADMIN");
         account.setPhoneCipher(aesEncryptor.encrypt(req.getPhone()));
@@ -110,8 +108,8 @@ public class DoctorService {
         userRole.setGrantTime(now);
         sysUserRoleMapper.insert(userRole);
 
-        // 4. 默认网页密码 123456（功能文档：医生可自行修改；登录名即手机号）
-        credentialMapper.upsertReset(account.getId(), req.getPhone(), passwordEncoder.encode(DEFAULT_PASSWORD));
+        // 4. 默认网页密码 123456（功能文档：医生可自行修改）
+        credentialMapper.upsertReset(account.getId(), passwordEncoder.encode(DEFAULT_PASSWORD));
 
         // 5. 操作审计
         writeOperateLog(ctx.getAccountId(), "CREATE", doctor.getId().toString(), "POST", CREATE_URI);

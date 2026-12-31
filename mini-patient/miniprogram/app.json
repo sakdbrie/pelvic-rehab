@@ -16,6 +16,7 @@
     "pages/appointment-detail/appointment-detail",
     "pages/qr-verify/qr-verify",
     "pages/messages/messages",
+    "pages/message-detail/message-detail",
     "pages/mine/mine",
     "pages/basic-info/basic-info",
     "pages/medical-history/medical-history",

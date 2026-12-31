@@ -43,4 +43,20 @@ public class AlertRule {
 
     @TableField("更新时间")
     private LocalDateTime updateTime;
+
+    /** 第二指标类型（复合条件：导尿间隔分档） */
+    @TableField("指标类型2")
+    private String metricType2;
+
+    /** 第二比较条件 */
+    @TableField("比较条件2")
+    private String comparator2;
+
+    /** 第二阈值 */
+    @TableField("阈值2")
+    private BigDecimal threshold2;
+
+    /** 超时小时：非空=超时扫描型规则（由 pelvic-job 扫描评估），空=事件触发型 */
+    @TableField("超时小时")
+    private BigDecimal timeoutHours;
 }

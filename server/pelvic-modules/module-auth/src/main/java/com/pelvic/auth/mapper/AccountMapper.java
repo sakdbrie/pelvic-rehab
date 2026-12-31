@@ -10,8 +10,8 @@ import org.apache.ibatis.annotations.Update;
 @Mapper
 public interface AccountMapper extends BaseMapper<Account> {
 
-    @Select("SELECT 账号ID AS id, 手机号密文 AS phoneCipher, 手机号HMAC AS phoneHmac, 账号编号 AS accountNo, "
-            + "昵称 AS nickname, 账号状态 AS status, 注册来源 AS registerSource, "
+    @Select("SELECT 账号ID AS id, 手机号密文 AS phoneCipher, 手机号HMAC AS phoneHmac, "
+            + "账号状态 AS status, 注册来源 AS registerSource, "
             + "最后登录时间 AS lastLoginTime, 创建时间 AS createTime, 更新时间 AS updateTime "
             + "FROM account WHERE 手机号HMAC = #{hmac} LIMIT 1")
     Account selectByPhoneHmac(String hmac);
@@ -33,6 +33,10 @@ public interface AccountMapper extends BaseMapper<Account> {
 
     @Select("SELECT 患者ID FROM patient WHERE 账号ID = #{accountId} LIMIT 1")
     Long selectPatientId(Long accountId);
+
+    /** 患者档案姓名（账号显示名来源之一；未填档案为 null） */
+    @Select("SELECT 姓名 FROM patient WHERE 账号ID = #{accountId} AND 是否删除 = 0 LIMIT 1")
+    String selectPatientName(Long accountId);
 
     @Select("SELECT 患者编号 FROM patient WHERE 账号ID = #{accountId} LIMIT 1")
     String selectPatientNo(Long accountId);

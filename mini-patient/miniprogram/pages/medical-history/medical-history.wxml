@@ -16,6 +16,8 @@
     <view class="card col-gap">
       <view class="cap" style="padding:0">病史</view>
 
+      <block wx:if="{{editMode}}">
+      <block wx:if="{{gender === '女'}}">
       <view class="fld">
         <label>是否绝经</label>
         <view class="dd">
@@ -62,10 +64,34 @@
         <input disabled="{{!editMode}}" class="inp" type="text" value="{{lastPeriod}}" placeholder="选填" placeholder-class="input-ph" data-key="lastPeriod" bindinput="onInput" />
       </view>
 
-      <view class="fld">
+      <view class="fld fld-col">
         <label>女性性功能障碍（ICD-11分类）</label>
-        <input disabled="{{!editMode}}" class="inp" type="text" value="{{icd11}}" placeholder="选填" placeholder-class="input-ph" data-key="icd11" bindinput="onInput" />
+        <view class="chk-list">
+          <view class="chk-item {{item.checked ? 'on' : ''}}" wx:for="{{icdOptions}}" wx:key="label" data-idx="{{index}}" bindtap="toggleIcd">
+            <view class="chk-box"></view><text>{{item.label}}</text>
+          </view>
+          <view class="chk-item {{icdOtherOn ? 'on' : ''}}" bindtap="toggleIcdOther">
+            <view class="chk-box"></view><text>其他</text>
+          </view>
+          <input wx:if="{{icdOtherOn}}" class="inp chk-other-inp" type="text" value="{{icdOther}}" placeholder="请填写" placeholder-class="input-ph" data-key="icdOther" bindinput="onInput" />
+        </view>
       </view>
+      </block>
+
+      <block wx:if="{{gender === '男'}}">
+      <view class="fld fld-col">
+        <label>男性性功能障碍</label>
+        <view class="chk-list">
+          <view class="chk-item {{item.checked ? 'on' : ''}}" wx:for="{{maleOptions}}" wx:key="label" data-idx="{{index}}" bindtap="toggleMale">
+            <view class="chk-box"></view><text>{{item.label}}</text>
+          </view>
+          <view class="chk-item {{maleOtherOn ? 'on' : ''}}" bindtap="toggleMaleOther">
+            <view class="chk-box"></view><text>其他</text>
+          </view>
+          <input wx:if="{{maleOtherOn}}" class="inp chk-other-inp" type="text" value="{{maleOther}}" placeholder="请填写" placeholder-class="input-ph" data-key="maleOther" bindinput="onInput" />
+        </view>
+      </view>
+      </block>
 
       <view class="fld">
         <label>大便情况</label>
@@ -122,20 +148,8 @@
         </view>
       </view>
 
+      <block wx:if="{{gender === '女'}}">
       <view class="fld">
-        <label>手术史</label>
-        <view class="dd">
-          <view class="inp" data-key="surgeryOpen" bindtap="toggleDropdown">
-            <text>{{surgery}}</text>
-            <text class="arw">▾</text>
-          </view>
-          <view class="dd-menu" wx:if="{{surgeryOpen}}">
-            <view class="dd-opt {{item === surgery ? 'on' : ''}}" wx:for="{{surgeryOptions}}" wx:key="*this" data-key="surgery" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
-          </view>
-        </view>
-      </view>
-
-      <view class="fld" wx:if="{{surgery === '有'}}">
         <label>腔镜手术</label>
         <view class="dd">
           <view class="inp" data-key="lapSurgeryOpen" bindtap="toggleDropdown">
@@ -143,12 +157,18 @@
             <text class="arw">▾</text>
           </view>
           <view class="dd-menu" wx:if="{{lapSurgeryOpen}}">
-            <view class="dd-opt {{item === lapSurgery ? 'on' : ''}}" wx:for="{{lapSurgeryOptions}}" wx:key="*this" data-key="lapSurgery" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+            <view class="dd-opt {{item === lapSurgery ? 'on' : ''}}" wx:for="{{ynOptions}}" wx:key="*this" data-key="lapSurgery" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
           </view>
         </view>
       </view>
+      <view class="fld" wx:if="{{lapSurgery === '有'}}">
+        <label>腔镜手术年月</label>
+        <picker class="pk" mode="date" fields="month" value="{{lapSurgeryDate}}" data-key="lapSurgeryDate" bindchange="onDateChange">
+          <view class="inp"><text>{{lapSurgeryDate || '请选择年月'}}</text><text class="arw">▾</text></view>
+        </picker>
+      </view>
 
-      <view class="fld" wx:if="{{surgery === '有'}}">
+      <view class="fld">
         <label>盆底手术</label>
         <view class="dd">
           <view class="inp" data-key="pfdSurgeryOpen" bindtap="toggleDropdown">
@@ -156,12 +176,78 @@
             <text class="arw">▾</text>
           </view>
           <view class="dd-menu" wx:if="{{pfdSurgeryOpen}}">
-            <view class="dd-opt {{item === pfdSurgery ? 'on' : ''}}" wx:for="{{pfdSurgeryOptions}}" wx:key="*this" data-key="pfdSurgery" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+            <view class="dd-opt {{item === pfdSurgery ? 'on' : ''}}" wx:for="{{ynOptions}}" wx:key="*this" data-key="pfdSurgery" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
           </view>
         </view>
       </view>
+      <view class="fld" wx:if="{{pfdSurgery === '有'}}">
+        <label>盆底手术年月</label>
+        <picker class="pk" mode="date" fields="month" value="{{pfdSurgeryDate}}" data-key="pfdSurgeryDate" bindchange="onDateChange">
+          <view class="inp"><text>{{pfdSurgeryDate || '请选择年月'}}</text><text class="arw">▾</text></view>
+        </picker>
+      </view>
+      </block>
 
-      <view class="fld" wx:if="{{surgery === '有'}}">
+      <block wx:if="{{gender === '男'}}">
+      <view class="fld">
+        <label>前列腺手术</label>
+        <view class="dd">
+          <view class="inp" data-key="prostateSurgeryOpen" bindtap="toggleDropdown">
+            <text>{{prostateSurgery}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{prostateSurgeryOpen}}">
+            <view class="dd-opt {{item === prostateSurgery ? 'on' : ''}}" wx:for="{{ynOptions}}" wx:key="*this" data-key="prostateSurgery" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+      <view class="fld" wx:if="{{prostateSurgery === '有'}}">
+        <label>前列腺手术年月</label>
+        <picker class="pk" mode="date" fields="month" value="{{prostateSurgeryDate}}" data-key="prostateSurgeryDate" bindchange="onDateChange">
+          <view class="inp"><text>{{prostateSurgeryDate || '请选择年月'}}</text><text class="arw">▾</text></view>
+        </picker>
+      </view>
+
+      <view class="fld">
+        <label>输精管结扎</label>
+        <view class="dd">
+          <view class="inp" data-key="vasectomySurgeryOpen" bindtap="toggleDropdown">
+            <text>{{vasectomySurgery}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{vasectomySurgeryOpen}}">
+            <view class="dd-opt {{item === vasectomySurgery ? 'on' : ''}}" wx:for="{{ynOptions}}" wx:key="*this" data-key="vasectomySurgery" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+      <view class="fld" wx:if="{{vasectomySurgery === '有'}}">
+        <label>输精管结扎年月</label>
+        <picker class="pk" mode="date" fields="month" value="{{vasectomySurgeryDate}}" data-key="vasectomySurgeryDate" bindchange="onDateChange">
+          <view class="inp"><text>{{vasectomySurgeryDate || '请选择年月'}}</text><text class="arw">▾</text></view>
+        </picker>
+      </view>
+
+      <view class="fld">
+        <label>直肠癌手术</label>
+        <view class="dd">
+          <view class="inp" data-key="rectalCancerSurgeryOpen" bindtap="toggleDropdown">
+            <text>{{rectalCancerSurgery}}</text>
+            <text class="arw">▾</text>
+          </view>
+          <view class="dd-menu" wx:if="{{rectalCancerSurgeryOpen}}">
+            <view class="dd-opt {{item === rectalCancerSurgery ? 'on' : ''}}" wx:for="{{ynOptions}}" wx:key="*this" data-key="rectalCancerSurgery" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          </view>
+        </view>
+      </view>
+      <view class="fld" wx:if="{{rectalCancerSurgery === '有'}}">
+        <label>直肠癌手术年月</label>
+        <picker class="pk" mode="date" fields="month" value="{{rectalCancerSurgeryDate}}" data-key="rectalCancerSurgeryDate" bindchange="onDateChange">
+          <view class="inp"><text>{{rectalCancerSurgeryDate || '请选择年月'}}</text><text class="arw">▾</text></view>
+        </picker>
+      </view>
+      </block>
+
+      <view class="fld">
         <label>其他手术</label>
         <view class="dd">
           <view class="inp" data-key="otherSurgeryOpen" bindtap="toggleDropdown">
@@ -169,28 +255,70 @@
             <text class="arw">▾</text>
           </view>
           <view class="dd-menu" wx:if="{{otherSurgeryOpen}}">
-            <view class="dd-opt {{item === otherSurgery ? 'on' : ''}}" wx:for="{{otherSurgeryOptions}}" wx:key="*this" data-key="otherSurgery" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+            <view class="dd-opt {{item === otherSurgery ? 'on' : ''}}" wx:for="{{ynOptions}}" wx:key="*this" data-key="otherSurgery" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
           </view>
         </view>
       </view>
+      <view class="fld" wx:if="{{otherSurgery === '有'}}">
+        <label>其他手术年月</label>
+        <picker class="pk" mode="date" fields="month" value="{{otherSurgeryDate}}" data-key="otherSurgeryDate" bindchange="onDateChange">
+          <view class="inp"><text>{{otherSurgeryDate || '请选择年月'}}</text><text class="arw">▾</text></view>
+        </picker>
+      </view>
 
-      <view class="fld">
+      <view class="fld fld-col">
         <label>既往史</label>
-        <view class="dd">
-          <view class="inp" data-key="historyOpen" bindtap="toggleDropdown">
-            <text>{{history}}</text>
-            <text class="arw">▾</text>
+        <view class="chk-list">
+          <view class="chk-item {{item.checked ? 'on' : ''}}" wx:for="{{pastOptions}}" wx:key="label" data-idx="{{index}}" bindtap="togglePast">
+            <view class="chk-box"></view><text>{{item.label}}</text>
           </view>
-          <view class="dd-menu" wx:if="{{historyOpen}}">
-            <view class="dd-opt {{item === history ? 'on' : ''}}" wx:for="{{historyOptions}}" wx:key="*this" data-key="history" data-val="{{item}}" bindtap="pickOption">{{item}}</view>
+          <view class="chk-item {{pastOtherOn ? 'on' : ''}}" bindtap="togglePastOther">
+            <view class="chk-box"></view><text>其他</text>
           </view>
+          <input wx:if="{{pastOtherOn}}" class="inp chk-other-inp" type="text" value="{{pastOther}}" placeholder="请填写" placeholder-class="input-ph" data-key="pastOther" bindinput="onInput" />
         </view>
       </view>
+      </block>
 
-      <!-- VAS 评分参考（原型为参考图，TODO: 待补充图片资源） -->
-      <view class="fld">
+      <!-- 只读态（纯文本排版，与 basic-info 一致） -->
+      <block wx:else>
+        <block wx:if="{{gender === '女'}}">
+        <view class="rv-fld"><text class="rv-label">是否绝经</text><text class="rv-val">{{menopause}}</text></view>
+        <view class="rv-fld"><text class="rv-label">月经周期</text><text class="rv-val">{{cycle ? cycle + ' 天' : '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">持续时间</text><text class="rv-val">{{duration ? duration + ' 天' : '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">痛经</text><text class="rv-val">{{dysmenorrhea}}</text></view>
+        <view class="rv-fld"><text class="rv-label">绝经年龄</text><text class="rv-val">{{menopauseAge ? menopauseAge + ' 岁' : '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">末次月经</text><text class="rv-val">{{lastPeriod || '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">女性性功能障碍（ICD-11分类）</text><text class="rv-val rv-wrap">{{icdDisplay || '—'}}</text></view>
+        </block>
+        <block wx:if="{{gender === '男'}}">
+        <view class="rv-fld"><text class="rv-label">男性性功能障碍</text><text class="rv-val rv-wrap">{{maleDisplay || '—'}}</text></view>
+        </block>
+        <view class="rv-fld"><text class="rv-label">大便情况</text><text class="rv-val">{{stool}}</text></view>
+        <view class="rv-fld"><text class="rv-label">小便情况</text><text class="rv-val">{{urine}}</text></view>
+        <view class="rv-fld"><text class="rv-label">性生活频率</text><text class="rv-val">{{sexFreq ? sexFreq + ' ' + sexFreqUnit : '—'}}</text></view>
+        <view class="rv-fld"><text class="rv-label">冶游史</text><text class="rv-val">{{yeyou}}</text></view>
+        <block wx:if="{{gender === '女'}}">
+        <view class="rv-fld"><text class="rv-label">腔镜手术</text><text class="rv-val">{{lapSurgeryText}}</text></view>
+        <view class="rv-fld"><text class="rv-label">盆底手术</text><text class="rv-val">{{pfdSurgeryText}}</text></view>
+        </block>
+        <block wx:if="{{gender === '男'}}">
+        <view class="rv-fld"><text class="rv-label">前列腺手术</text><text class="rv-val">{{prostateSurgeryText}}</text></view>
+        <view class="rv-fld"><text class="rv-label">输精管结扎</text><text class="rv-val">{{vasectomySurgeryText}}</text></view>
+        <view class="rv-fld"><text class="rv-label">直肠癌手术</text><text class="rv-val">{{rectalCancerSurgeryText}}</text></view>
+        </block>
+        <view class="rv-fld"><text class="rv-label">其他手术</text><text class="rv-val">{{otherSurgeryText}}</text></view>
+        <view class="rv-fld"><text class="rv-label">既往史</text><text class="rv-val rv-wrap">{{pastDisplay || '—'}}</text></view>
+      </block>
+
+      <!-- VAS 评分参考图 -->
+      <view class="fld" wx:if="{{editMode}}">
         <label>VAS 评分参考</label>
-        <view class="imgph vas">VAS 疼痛评分参考图（待补充）</view>
+        <image class="vas-img" src="/images/vas.png" mode="widthFix" />
+      </view>
+      <view wx:else class="vas-read">
+        <view class="rv-fld"><text class="rv-label">VAS 评分参考</text></view>
+        <image class="vas-img" src="/images/vas.png" mode="widthFix" />
       </view>
 
     </view>

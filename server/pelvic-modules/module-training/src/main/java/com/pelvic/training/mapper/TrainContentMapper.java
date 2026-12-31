@@ -43,6 +43,7 @@ public interface TrainContentMapper extends BaseMapper<TrainingContent> {
         private String description;
         private String url;
         private Integer durationSeconds;
+        private Boolean published;
 
         public Long getId() { return id; }
         public void setId(Long id) { this.id = id; }
@@ -60,6 +61,8 @@ public interface TrainContentMapper extends BaseMapper<TrainingContent> {
         public void setUrl(String url) { this.url = url; }
         public Integer getDurationSeconds() { return durationSeconds; }
         public void setDurationSeconds(Integer durationSeconds) { this.durationSeconds = durationSeconds; }
+        public Boolean getPublished() { return published; }
+        public void setPublished(Boolean published) { this.published = published; }
     }
 
     /** 删除分类下的内容（医生端删除分类前调用） */

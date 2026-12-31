@@ -15,8 +15,6 @@ public class AuthContext {
     private static final ThreadLocal<AuthContext> HOLDER = new ThreadLocal<>();
 
     private Long accountId;
-    private String accountNo;
-    private String nickname;
     private String clientType;
     private Long sessionId;
     private Set<String> roleCodes = Set.of();

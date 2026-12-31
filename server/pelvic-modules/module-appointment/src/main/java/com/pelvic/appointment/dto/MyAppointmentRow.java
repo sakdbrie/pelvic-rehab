@@ -7,6 +7,8 @@ import lombok.Data;
 public class MyAppointmentRow {
 
     private Long id;
+    /** 治疗项目ID（点记录进详情页用） */
+    private Long itemId;
     /** YYYY-MM-DD */
     private String date;
     /** 项目分类名 */

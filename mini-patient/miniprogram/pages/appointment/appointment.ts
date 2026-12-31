@@ -3,7 +3,7 @@
 import { cancelAppointment, getAppointmentItems, getMyAppointments, MyAppointmentRow, PatientItemGroup } from '../../utils/api'
 
 interface ItemRow { id: number; name: string; s: string }
-interface ApptRow { id: number; date: string; type: string; title: string; sub: string; status: string; offset: number }
+interface ApptRow { id: number; itemId: number; itemName: string; date: string; type: string; title: string; sub: string; status: string; offset: number }
 
 Page({
   data: {
@@ -65,6 +65,8 @@ Page({
       .then((rows: MyAppointmentRow[]) => {
         const appts: ApptRow[] = rows.map((r) => ({
           id: r.id,
+          itemId: r.itemId,
+          itemName: r.itemName,
           date: r.date,
           type: r.type,
           title: `${r.date} ${r.slotTime} ${r.itemName}`,
@@ -116,9 +118,9 @@ Page({
     wx.navigateTo({ url: `/pages/appointment-detail/appointment-detail?itemId=${id}&name=${encodeURIComponent(name)}&sub=${encodeURIComponent(sub || '')}` })
   },
   onApptTap(e: any) {
-    // 点击记录本身：进入详情（原型 data-nav → 13 详情）
-    const { name, sub } = e.currentTarget.dataset
-    wx.navigateTo({ url: `/pages/appointment-detail/appointment-detail?name=${encodeURIComponent(name)}&sub=${encodeURIComponent(sub || '')}` })
+    // 点击记录本身：进入 13 详情页（带 itemId 才能拉项目分类/说明与时段）
+    const { itemid, itemname, sub } = e.currentTarget.dataset
+    wx.navigateTo({ url: `/pages/appointment-detail/appointment-detail?itemId=${itemid || ''}&name=${encodeURIComponent(itemname || '')}&sub=${encodeURIComponent(sub || '')}` })
   },
   onVerify(e: any) {
     const { id, status } = e.currentTarget.dataset

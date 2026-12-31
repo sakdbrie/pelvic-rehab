@@ -246,7 +246,7 @@ public class MiniAuthService {
     // ---------- 内部方法 ----------
 
     private Account findAccountByOpenid(String appId, String openid) {
-        AccountIdentity identity = identityMapper.selectByHash("WECHAT_OPENID", HashUtil.sha256Hex(openid), appId);
+        AccountIdentity identity = identityMapper.selectByHash(HashUtil.sha256Hex(openid), appId);
         if (identity == null) {
             return null;
         }
@@ -279,11 +279,9 @@ public class MiniAuthService {
         identityMapper.unbindOtherAccounts(HashUtil.sha256Hex(openid), appId, accountId);
         AccountIdentity identity = new AccountIdentity();
         identity.setAccountId(accountId);
-        identity.setIdentityType("WECHAT_OPENID");
-        identity.setProvider("WECHAT");
         identity.setAppId(appId);
-        identity.setIdentityCipher(aesEncryptor.encrypt(openid));
-        identity.setIdentityHash(HashUtil.sha256Hex(openid));
+        identity.setOpenidCipher(aesEncryptor.encrypt(openid));
+        identity.setOpenidHash(HashUtil.sha256Hex(openid));
         identity.setVerifiedAt(LocalDateTime.now());
         identity.setBindStatus("有效");
         identityMapper.insert(identity);
@@ -292,8 +290,6 @@ public class MiniAuthService {
     private Account createPatientAccount(String phone) {
         String hmac = hmacSigner.sign(phone);
         Account account = new Account();
-        account.setAccountNo("ACC" + System.currentTimeMillis());
-        account.setNickname("用户" + phone.substring(phone.length() - 4));
         account.setStatus("NORMAL");
         account.setRegisterSource("MINI_PROGRAM");
         account.setPhoneCipher(aesEncryptor.encrypt(phone));

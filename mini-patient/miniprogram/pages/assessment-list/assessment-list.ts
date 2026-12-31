@@ -93,7 +93,7 @@ Page({
   },
   onStartScale(e: any) {
     const { id, name } = e.currentTarget.dataset
-    wx.navigateTo({ url: `/pages/assessment-fill/assessment-fill?scaleId=${id}&scaleName=${encodeURIComponent(name)}` })
+    wx.navigateTo({ url: `/pages/assessment-fill/assessment-fill?scaleId=${id}&scaleName=${encodeURIComponent(name)}&from=assessment-list` })
   },
   onSubTap(e: any) {
     const id = e.currentTarget.dataset.id

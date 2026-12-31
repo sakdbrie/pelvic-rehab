@@ -1,6 +1,6 @@
 // 原型图：04-1 数据日记页面（患者端，title=1 排尿日记）
 // 行为依据：功能文档 04 title=1（提交→新增记录→跳转 06 历史记录详情；返回→03 首页）
-import { submitUrinationRecord } from '../../utils/api'
+import { submitUrinationRecord, subscribeMessage, SUBSCRIBE_TEMPLATES } from '../../utils/api'
 
 const YEARS: string[] = []
 for (let y = 2026; y >= 1926; y--) YEARS.push(String(y))
@@ -24,6 +24,7 @@ Page({
     leak: '',       // 漏尿量(ml)
     urine: '',      // 自排尿量(ml)
     catheter: '',   // 导尿量(ml)
+    residual: '',   // 残余尿量(ml)（间歇导尿时测得，选填）
     remark: '',     // 其他描述
     submitting: false,
   },
@@ -69,8 +70,10 @@ Page({
     this.setData({ [key]: e.detail.value } as any)
   },
   onSubmit() {
-    const { year, month, day, hour, minute, water, leak, urine, catheter, remark } = this.data
-    // 必填校验：除其他描述外全部必填（时间已自动带出；进水量/漏尿量/自排尿量/导尿量任一项为空即拦截）
+    const { year, month, day, hour, minute, water, leak, urine, catheter, residual, remark } = this.data
+    // 订阅授权（异常提醒模板）：必须在用户点击行为中同步调用，未配置模板 ID 时静默跳过
+    subscribeMessage(SUBSCRIBE_TEMPLATES.alert)
+    // 必填校验：除其他描述、残余尿量外全部必填（时间已自动带出；进水量/漏尿量/自排尿量/导尿量任一项为空即拦截）
     if ([water, leak, urine, catheter].some((v) => String(v).trim() === '')) {
       wx.showToast({ title: '请先填写完毕！', icon: 'none' })
       return
@@ -81,13 +84,13 @@ Page({
       content: '确认提交该条排尿记录？',
       success: (res) => {
         if (!res.confirm) return
-        this.doSubmit({ year, month, day, hour, minute, water, leak, urine, catheter, remark })
+        this.doSubmit({ year, month, day, hour, minute, water, leak, urine, catheter, residual, remark })
       },
     })
   },
   doSubmit(payload: { year: string; month: string; day: string; hour: string; minute: string;
-      water: string; leak: string; urine: string; catheter: string; remark: string }) {
-    const { year, month, day, hour, minute, water, leak, urine, catheter, remark } = payload
+      water: string; leak: string; urine: string; catheter: string; residual: string; remark: string }) {
+    const { year, month, day, hour, minute, water, leak, urine, catheter, residual, remark } = payload
     this.setData({ submitting: true })
     submitUrinationRecord({
       time: `${year}-${month}-${day} ${hour}:${minute}`,
@@ -95,6 +98,7 @@ Page({
       leak: leak === '' ? null : Number(leak),
       urine: urine === '' ? null : Number(urine),
       catheter: catheter === '' ? null : Number(catheter),
+      residual: residual === '' ? null : Number(residual),
       remark,
     })
       .then((recordId) => {
