@@ -94,8 +94,24 @@ export interface MedicalHistoryResp {
   sexFreq?: number | null
   sexFreqUnit?: string | null
   promiscuity?: string | null
-  surgery?: string | null
-  pastHistory?: string | null
+  icd11Items?: string[] | null
+  icd11Other?: string | null
+  maleDysfunctionItems?: string[] | null
+  maleDysfunctionOther?: string | null
+  pastHistoryItems?: string[] | null
+  pastHistoryOther?: string | null
+  lapSurgery?: string | null
+  lapSurgeryDate?: string | null
+  pfdSurgery?: string | null
+  pfdSurgeryDate?: string | null
+  otherSurgery?: string | null
+  otherSurgeryDate?: string | null
+  prostateSurgery?: string | null
+  prostateSurgeryDate?: string | null
+  vasectomySurgery?: string | null
+  vasectomySurgeryDate?: string | null
+  rectalCancerSurgery?: string | null
+  rectalCancerSurgeryDate?: string | null
 }
 export interface PregnancyResp {
   pregnant?: number | null

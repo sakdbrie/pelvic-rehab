@@ -9,7 +9,7 @@ import lombok.Data;
 
 import java.time.LocalDateTime;
 
-/** 网页密码凭证（登录名即手机号；一个账号最多一条） */
+/** 网页密码凭证（登录靠 account 手机号定位账号；一个账号最多一条） */
 @Data
 @TableName("account_credential")
 public class AccountCredential {
@@ -19,10 +19,6 @@ public class AccountCredential {
 
     @TableField("账号ID")
     private Long accountId;
-
-    /** 网页登录名（登录名即手机号） */
-    @TableField("网页登录名")
-    private String loginName;
 
     @TableField("密码哈希")
     private String passwordHash;

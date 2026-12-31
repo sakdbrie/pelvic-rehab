@@ -22,7 +22,9 @@ import java.util.Map;
  * - 方法级注解优先于类级注解；
  * - 未登录请求（AuthContext 为空）不记录（登录由 sys_login_log 覆盖）；
  * - 操作结果：返回 Result.code=0 → SUCCESS；异常 → FAILED（含原因）；
- * - 关联患者ID：优先从路径变量/查询参数/JSON 请求体中按 patientParam 提取。
+ * - 关联患者ID：优先从路径变量/查询参数/JSON 请求体中按 patientParam 提取；
+ * - VIEW 降噪（2026-12-30）：仅记录可定位到具体患者（patientId 非空）的查看；
+ *   患者端（PATIENT 角色 / /patient/ 路径）患者查看自己的资料不记录；写操作始终记录。
  */
 @Aspect
 @Component
@@ -60,7 +62,9 @@ public class OperateLogAspect {
         } finally {
             if (shouldLog) {
                 fillRecord(record, annotation, ctx);
-                auditLogWriter.write(record);
+                if (shouldAudit(record, ctx)) {
+                    auditLogWriter.write(record);
+                }
             } else {
                 OperateLogActionOverride.clear();
             }
@@ -137,6 +141,24 @@ public class OperateLogAspect {
             }
         }
         return null;
+    }
+
+    /**
+     * 是否落库：VIEW 仅保留「非患者端 + 能定位到具体患者」的查看记录；
+     * CREATE/UPDATE/DELETE/EXPORT 等其他操作始终记录。
+     */
+    private boolean shouldAudit(OperateLogRecord record, AuthContext ctx) {
+        if (!"VIEW".equals(record.getAction())) {
+            return true;
+        }
+        if (record.getPatientId() == null) {
+            return false;
+        }
+        if (ctx.getRoleCodes() != null && ctx.getRoleCodes().contains("PATIENT")) {
+            return false;
+        }
+        String path = record.getPath();
+        return path == null || !(path.startsWith("/api/patient/") || path.startsWith("/patient/"));
     }
 
     private boolean isSuccess(Object result) {

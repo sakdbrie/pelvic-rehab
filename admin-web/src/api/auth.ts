@@ -28,7 +28,6 @@ export interface LoginResult {
 /** 当前登录用户信息（GET /auth/me） */
 export interface MeInfo {
   accountId: number
-  accountNo: string
   nickname: string
   name: string
   userId: string | null

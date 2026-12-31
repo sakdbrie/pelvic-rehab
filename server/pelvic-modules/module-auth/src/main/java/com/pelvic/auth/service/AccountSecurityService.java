@@ -46,10 +46,10 @@ public class AccountSecurityService {
         UserInfo userInfo = authUserLoader.load(ctx.getAccountId());
         MeInfoResponse resp = new MeInfoResponse();
         resp.setAccountId(account.getId());
-        resp.setAccountNo(account.getAccountNo());
-        resp.setNickname(account.getNickname());
-        String doctorName = accountMapper.selectDoctorName(account.getId());
-        resp.setName(doctorName != null ? doctorName : account.getNickname());
+        // 显示名：医生档案姓名 → 患者档案姓名 → 兜底 用户+手机尾号（account 不再存昵称）
+        String displayName = resolveDisplayName(account);
+        resp.setNickname(displayName);
+        resp.setName(displayName);
         Long doctorNo = accountMapper.selectDoctorNo(account.getId());
         resp.setUserId(doctorNo != null ? "D" + String.format("%03d", doctorNo) : accountMapper.selectPatientNo(account.getId()));
         UserInfo.RoleInfo primaryRole = resolvePrimaryRole(userInfo.getRoles());
@@ -70,6 +70,20 @@ public class AccountSecurityService {
             return null;
         }
         return roles.stream().filter(r -> "ADMIN".equals(r.getCode())).findFirst().orElse(roles.get(0));
+    }
+
+    /** 账号显示名：医生姓名 → 患者姓名 → 兜底「用户+手机尾号」 */
+    private String resolveDisplayName(Account account) {
+        String doctorName = accountMapper.selectDoctorName(account.getId());
+        if (doctorName != null && !doctorName.isBlank()) {
+            return doctorName;
+        }
+        String patientName = accountMapper.selectPatientName(account.getId());
+        if (patientName != null && !patientName.isBlank()) {
+            return patientName;
+        }
+        String phone = decryptPhone(account.getPhoneCipher());
+        return (phone != null && phone.length() >= 4) ? "用户" + phone.substring(phone.length() - 4) : "用户";
     }
 
     /** AES 解密手机号；解密失败或非 11 位返回 null */

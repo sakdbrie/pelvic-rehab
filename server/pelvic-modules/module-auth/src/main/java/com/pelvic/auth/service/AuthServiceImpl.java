@@ -20,8 +20,9 @@ import java.util.stream.Collectors;
 /**
  * 会话解析实现（后端实现逻辑.md 第 2.5 节“登录成功”公共流程的读取侧）：
  * token 哈希 → auth_session（未撤销/未过期）→ account（NORMAL）→ 角色权限 → 登录上下文。
- * 滑动续期（契约 #4）：MINI_PATIENT 会话每次鉴权通过后把 过期时间 续到 now + 30 天
- * （与 最后活跃时间 同次 UPDATE）；其余平台仅更新 最后活跃时间。
+ * 滑动续期：WEB_ADMIN 每次鉴权通过后把 过期时间 续到 now + 5 小时；
+ * MINI_PATIENT 续到 now + 30 天（契约 #4）；MINI_DOCTOR 续到 now + 30 天（2026-12-30 起）；
+ * 其余平台仅更新 最后活跃时间。
  */
 @Service
 public class AuthServiceImpl implements AuthService {
@@ -52,8 +53,6 @@ public class AuthServiceImpl implements AuthService {
         UserInfo userInfo = authUserLoader.load(account.getId());
         AuthContext ctx = new AuthContext();
         ctx.setAccountId(account.getId());
-        ctx.setAccountNo(account.getAccountNo());
-        ctx.setNickname(account.getNickname());
         ctx.setClientType(session.getClientType());
         ctx.setSessionId(session.getId());
         ctx.setRoleCodes(userInfo.getRoles().stream().map(UserInfo.RoleInfo::getCode).collect(Collectors.toSet()));
@@ -61,6 +60,12 @@ public class AuthServiceImpl implements AuthService {
         if (MiniAuthService.PLATFORM_PATIENT.equals(session.getPlatform())) {
             sessionMapper.renew(session.getId(),
                     LocalDateTime.now().plusSeconds(securityProperties.getMiniPatientTokenTtlSeconds()));
+        } else if (MiniAuthService.PLATFORM_DOCTOR.equals(session.getPlatform())) {
+            sessionMapper.renew(session.getId(),
+                    LocalDateTime.now().plusSeconds(securityProperties.getMiniDoctorTokenTtlSeconds()));
+        } else if ("WEB_ADMIN".equals(session.getPlatform())) {
+            sessionMapper.renew(session.getId(),
+                    LocalDateTime.now().plusSeconds(securityProperties.getWebAdminTokenTtlSeconds()));
         } else {
             sessionMapper.touch(session.getId());
         }

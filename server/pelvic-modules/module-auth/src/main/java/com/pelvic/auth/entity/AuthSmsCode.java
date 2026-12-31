@@ -17,9 +17,6 @@ public class AuthSmsCode {
     @TableId(value = "验证码ID", type = IdType.AUTO)
     private Long id;
 
-    @TableField("手机号密文")
-    private String phoneCipher;
-
     @TableField("手机号HMAC")
     private String phoneHmac;
 

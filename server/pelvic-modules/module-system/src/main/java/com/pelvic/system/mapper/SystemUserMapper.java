@@ -43,8 +43,4 @@ public interface SystemUserMapper {
             + "UNION ALL "
             + "SELECT 账号ID FROM doctor WHERE CONCAT('D', LPAD(编号, 3, '0')) = #{userId} LIMIT 1")
     Long selectAccountIdByUserId(@Param("userId") String userId);
-
-    /** 账号手机号密文（重置密码时解密作为网页登录名） */
-    @Select("SELECT 手机号密文 FROM account WHERE 账号ID = #{accountId}")
-    String selectPhoneCipherByAccountId(@Param("accountId") Long accountId);
 }

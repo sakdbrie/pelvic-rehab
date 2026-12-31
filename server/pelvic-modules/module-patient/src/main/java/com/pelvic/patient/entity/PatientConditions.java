@@ -26,6 +26,10 @@ public class PatientConditions {
     @TableField("项目名称")
     private String itemName;
 
+    /** ICD-11 分类编码（可空） */
+    @TableField("ICD11编码")
+    private String icd11Code;
+
     @TableField("详情")
     private String detail;
 

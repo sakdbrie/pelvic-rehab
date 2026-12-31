@@ -9,7 +9,6 @@ import java.util.List;
 public class MeInfoResponse {
 
     private Long accountId;
-    private String accountNo;
     private String nickname;
     /** 展示姓名（医生档案姓名，无档案时为昵称） */
     private String name;

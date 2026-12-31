@@ -97,9 +97,6 @@ export interface HealthProfile {
   sexFrequencyWeekly: number | null
   sexFrequencyMonthly: number | null
   promiscuityHistory: boolean | null
-  pastHistoryStatus: string | null
-  surgeryStatus: string | null
-  maleSexualDysfunctionStatus: string | null
   smokingPerDay: number | null
   alcoholMlPerDay: number | null
   teaCoffeeMlPerDay: number | null
@@ -129,6 +126,8 @@ export interface PatientCondition {
   patientId: number
   category: string
   itemName: string
+  /** ICD-11 分类编码（可空） */
+  icd11Code?: string | null
   detail: string | null
 }
 
@@ -274,17 +273,17 @@ export interface LatestExam {
     valsalva: string | null
   } | null
   specialExam: {
-    urogenitalTest: string | null
-    scarTest: string | null
-    faberLeft: string | null
-    faberRight: string | null
-    pelvicSeparation: string | null
-    pelvicCompression: string | null
-    sacralCompression: string | null
-    femoralImpaction: string | null
-    straightLegRaise: string | null
-    straightLegRaiseReinforced: string | null
-    palpationTest: string | null
+    urogenitalTest: boolean | null
+    scarTest: boolean | null
+    faberLeft: boolean | null
+    faberRight: boolean | null
+    pelvicSeparation: boolean | null
+    pelvicCompression: boolean | null
+    sacralCompression: boolean | null
+    femoralImpaction: boolean | null
+    straightLegRaise: boolean | null
+    straightLegRaiseReinforced: boolean | null
+    palpationTest: boolean | null
     other: string | null
   } | null
   neurologicalExam: {

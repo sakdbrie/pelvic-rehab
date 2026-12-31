@@ -169,13 +169,12 @@ public class ReportDataService {
         row.put("menopause", ReportSupport.yesNo(value(h, "是否绝经")));
         row.put("lastPeriod", ReportSupport.dateStr(value(h, "末次月经日期")));
         row.put("menopauseDate", menopauseDate(h));
-        // TODO：DDL 无“女性性功能障碍（ICD-11）”独立字段，v1 返回缺省值。
-        row.put("fsd", ReportSupport.EMPTY);
+        row.put("fsd", summarizeConditions(d.conditions, new String[]{"女性性功能障碍"}));
         row.put("stoolInfo", text(h, "大便情况"));
         row.put("urineInfo", text(h, "小便情况"));
         row.put("sexLife", sexLife(h));
         row.put("surgery", ReportSupport.str(d.surgery));
-        row.put("pastHistory", summarizeConditions(d.conditions, null));
+        row.put("pastHistory", summarizeConditions(d.conditions, new String[]{"既往疾病", "其他"}));
         row.put("deliveryDate", ReportSupport.dateStr(value(preg, "分娩日期")));
         row.put("pregCount", countLabel(counts, "total"));
         row.put("birthCount", countLabel(counts, "births"));
@@ -240,15 +239,13 @@ public class ReportDataService {
         row.put("education", ReportSupport.str(p.get("education")));
         row.put("lifestyle", lifestyle(h));
         row.put("job", ReportSupport.str(p.get("job")));
-        row.put("anorectal", summarizeConditions(d.conditions,
-                new String[]{"肛", "痔", "直肠", "便秘"}));
-        // TODO：DDL 无“男性性功能障碍”独立字段，v1 返回缺省值。
-        row.put("msd", ReportSupport.EMPTY);
+        row.put("anorectal", summarizeConditions(d.conditions, new String[]{"肛肠史"}));
+        row.put("msd", summarizeConditions(d.conditions, new String[]{"男性性功能障碍"}));
         row.put("sexLife", sexLife(h));
         row.put("stoolInfo", text(h, "大便情况"));
         row.put("urineInfo", text(h, "小便情况"));
         row.put("surgery", ReportSupport.str(d.surgery));
-        row.put("pastHistory", summarizeConditions(d.conditions, null));
+        row.put("pastHistory", summarizeConditions(d.conditions, new String[]{"既往疾病", "其他"}));
         row.put("chief", firstText(value(exam, "主诉"), value(h, "主诉")));
         row.put("drSeparation", summarizeDiastasis(d.diastasis));
         row.put("postpartum", summarizePostpartum(d.postpartum));
@@ -686,9 +683,28 @@ public class ReportDataService {
         };
         List<String> parts = new ArrayList<>();
         for (String[] field : fields) {
-            addPart(parts, field[0], m.get(field[1]));
+            if ("其他".equals(field[1])) {
+                addPart(parts, field[0], m.get(field[1]));
+            } else {
+                addPart(parts, field[0], isPositive(m.get(field[1])) ? "+" : "-");
+            }
         }
         return joinParts(parts);
+    }
+
+    /** 特殊检查阴性/阳性判定（库内 tinyint 1=阳性+，兼容布尔/字符串） */
+    private boolean isPositive(Object value) {
+        if (value == null) {
+            return false;
+        }
+        if (value instanceof Boolean b) {
+            return b;
+        }
+        if (value instanceof Number n) {
+            return n.intValue() != 0;
+        }
+        String s = String.valueOf(value).trim();
+        return "+".equals(s) || "1".equals(s) || "true".equalsIgnoreCase(s);
     }
 
     private String summarizeNeurological(Map<String, Object> m) {

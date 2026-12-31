@@ -3,8 +3,10 @@ package com.pelvic.job.mapper;
 import com.pelvic.job.dto.BucketRuleRow;
 import com.pelvic.job.dto.CatheterRow;
 import com.pelvic.job.dto.JobNotificationRow;
+import org.apache.ibatis.annotations.Delete;
 import org.apache.ibatis.annotations.Insert;
 import org.apache.ibatis.annotations.Mapper;
+import org.apache.ibatis.annotations.Param;
 import org.apache.ibatis.annotations.Select;
 import org.apache.ibatis.annotations.Update;
 
@@ -32,9 +34,23 @@ public interface JobMapper {
             + "WHERE 发送状态 = '待发送' AND 通知渠道 = '小程序' AND 计划发送时间 < DATE_SUB(NOW(), INTERVAL 24 HOUR)")
     int expireStalePending();
 
-    @Select("SELECT 身份值密文或标识 FROM account_identity WHERE 账号ID = #{accountId} "
-            + "AND 身份类型 = 'WECHAT_OPENID' AND 绑定状态 = '有效' ORDER BY 验证时间 DESC LIMIT 1")
+    @Select("SELECT openid密文 FROM account_identity WHERE 账号ID = #{accountId} "
+            + "AND 绑定状态 = '有效' ORDER BY 验证时间 DESC LIMIT 1")
     String selectOpenid(Long accountId);
+
+    // ---------- 日志定期清理（保留策略见 LogCleanupJob） ----------
+
+    @Delete("DELETE FROM sys_error_log WHERE 错误时间 < #{cutoff} LIMIT #{batch}")
+    int deleteErrorLogsBefore(@Param("cutoff") LocalDateTime cutoff, @Param("batch") int batch);
+
+    @Delete("DELETE FROM sys_operate_log WHERE 操作类型 = 'VIEW' AND 操作时间 < #{cutoff} LIMIT #{batch}")
+    int deleteViewOperateLogsBefore(@Param("cutoff") LocalDateTime cutoff, @Param("batch") int batch);
+
+    @Delete("DELETE FROM sys_operate_log WHERE 操作类型 <> 'VIEW' AND 操作时间 < #{cutoff} LIMIT #{batch}")
+    int deleteWriteOperateLogsBefore(@Param("cutoff") LocalDateTime cutoff, @Param("batch") int batch);
+
+    @Delete("DELETE FROM sys_login_log WHERE 登录时间 < #{cutoff} LIMIT #{batch}")
+    int deleteLoginLogsBefore(@Param("cutoff") LocalDateTime cutoff, @Param("batch") int batch);
 
     // ---------- 训练提醒（功能文档 15：每晚八点，当日未打卡则提醒） ----------
 

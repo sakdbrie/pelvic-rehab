@@ -19,24 +19,16 @@ public class AccountIdentity {
     @TableField("账号ID")
     private Long accountId;
 
-    /** PHONE / WECHAT_OPENID / WECHAT_UNIONID */
-    @TableField("身份类型")
-    private String identityType;
-
-    /** LOCAL / WECHAT */
-    @TableField("身份提供方")
-    private String provider;
-
     @TableField("小程序AppID")
     private String appId;
 
-    /** 身份值密文（openid 等，AES 加密存储） */
-    @TableField("身份值密文或标识")
-    private String identityCipher;
+    /** 微信 openid 密文（AES 加密存储） */
+    @TableField("openid密文")
+    private String openidCipher;
 
-    /** 身份查询哈希（登录时按哈希反查账号） */
-    @TableField("身份查询哈希")
-    private String identityHash;
+    /** openid SHA-256 哈希（登录时按哈希反查账号） */
+    @TableField("openid哈希")
+    private String openidHash;
 
     @TableField("验证时间")
     private LocalDateTime verifiedAt;

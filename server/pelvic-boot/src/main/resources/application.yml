@@ -37,10 +37,14 @@ mybatis-plus:
 
 pelvic:
   security:
-    # accessToken 有效期（秒）：网页后台 / 医生端小程序
+    # accessToken 有效期（秒）：默认兜底（登录时固定，不续期）
     token-ttl-seconds: 7200
+    # 网页后台 accessToken 有效期（秒）：5 小时，每次鉴权滑动续期
+    web-admin-token-ttl-seconds: 18000
     # 患者端小程序 accessToken 有效期（秒）：30 天，每次鉴权通过滑动续期（契约 #4）
     mini-patient-token-ttl-seconds: 2592000
+    # 医生端小程序 accessToken 有效期（秒）：30 天，每次鉴权通过滑动续期
+    mini-doctor-token-ttl-seconds: 2592000
     # 免登录路径（前缀匹配）
     whitelist:
       - /api/admin/v1/auth/sms-code
@@ -99,6 +103,12 @@ pelvic:
     # 导尿超时预警扫描间隔（毫秒）
     catheter-scan-ms: 1800000
     catheter-scan-initial-ms: 60000
+    # 日志清理：每天 03:00；保留天数（错误日志 30 天 / 操作日志 VIEW 90 天、写操作 365 天 / 登录日志 180 天）
+    log-cleanup-cron: "0 0 3 * * ?"
+    error-log-retention-days: 30
+    operate-view-retention-days: 90
+    operate-write-retention-days: 365
+    login-log-retention-days: 180
     # 订阅消息接口与跳转环境（formal=正式版 / trial=体验版 / developer=开发版）
     subscribe-message-url: https://api.weixin.qq.com/cgi-bin/message/subscribe/send
     miniprogram-state: ${WECHAT_MINIPROGRAM_STATE:formal}

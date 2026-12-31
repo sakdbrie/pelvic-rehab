@@ -9,7 +9,7 @@ import org.apache.ibatis.annotations.Update;
 @Mapper
 public interface AuthSmsCodeMapper extends BaseMapper<AuthSmsCode> {
 
-    @Select("SELECT 验证码ID AS id, 手机号密文 AS phoneCipher, 手机号HMAC AS phoneHmac, 使用场景 AS scene, "
+    @Select("SELECT 验证码ID AS id, 手机号HMAC AS phoneHmac, 使用场景 AS scene, "
             + "验证码哈希 AS codeHash, 过期时间 AS expireTime, 使用时间 AS usedTime, "
             + "验证失败次数 AS failCount, 发送IP AS sendIp, 创建时间 AS createTime "
             + "FROM auth_sms_code WHERE 手机号HMAC = #{hmac} AND 使用场景 = #{scene} "

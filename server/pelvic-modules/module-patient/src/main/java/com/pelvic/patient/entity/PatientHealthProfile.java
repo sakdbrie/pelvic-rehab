@@ -46,18 +46,6 @@ public class PatientHealthProfile {
     @TableField("冶游史")
     private Boolean promiscuityHistory;
 
-    /** 无 / 有 */
-    @TableField("既往史状态")
-    private String pastHistoryStatus;
-
-    /** 无 / 有 */
-    @TableField("手术史状态")
-    private String surgeryStatus;
-
-    /** 无 / 有（仅男患者） */
-    @TableField("男性性功能障碍状态")
-    private String maleSexualDysfunctionStatus;
-
     @TableField("吸烟支每天")
     private BigDecimal smokingPerDay;
 

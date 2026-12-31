@@ -14,13 +14,13 @@
 
 USE `pelvic_rehab`;
 
-INSERT INTO `account` (`账号ID`, `手机号密文`, `手机号HMAC`, `账号编号`, `昵称`, `账号状态`, `注册来源`)
+INSERT INTO `account` (`账号ID`, `手机号密文`, `手机号HMAC`, `账号状态`, `注册来源`)
 VALUES (2, 'JzBzilqeceCSy6sJSXRIVq1TdI5Jou4QVmunRDsS9K0=',
            '79c7436cba34fc089005019a9339fd0d0e95f4650054570232e2bf86a8c62897',
-           'ACC000002', '陈医生', 'NORMAL', 'ADMIN');
+           'NORMAL', 'ADMIN');
 
-INSERT INTO `account_credential` (`账号ID`, `网页登录名`, `密码哈希`, `密码更新时间`)
-VALUES (2, '13800138000', '$2a$10$2MfsIGa6mx6LUY/YGO1WFeK9gTKS8a2xDaPirvVq7FEanKXQLXyIm', NOW());
+INSERT INTO `account_credential` (`账号ID`, `密码哈希`, `密码更新时间`)
+VALUES (2, '$2a$10$2MfsIGa6mx6LUY/YGO1WFeK9gTKS8a2xDaPirvVq7FEanKXQLXyIm', NOW());
 
 INSERT INTO `sys_user_role` (`账号ID`, `角色ID`, `授权人账号ID`, `授权时间`)
 VALUES (2, 2, 1, NOW());

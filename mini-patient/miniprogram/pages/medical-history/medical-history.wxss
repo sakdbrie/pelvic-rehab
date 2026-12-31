@@ -36,3 +36,30 @@
 }
 .switch.on { background: #1E9E8F; }
 .switch.on .switch-dot { left: 39rpx; }
+/* 多选清单 + 手术年月选择 */
+.fld-col { align-items: flex-start; }
+.chk-list { width: 100%; margin-top: 12rpx; }
+.chk-item { display: flex; align-items: flex-start; padding: 10rpx 0; font-size: 26rpx; color: #374151; }
+.chk-box {
+  width: 30rpx;
+  height: 30rpx;
+  border: 2rpx solid #9CA3AF;
+  border-radius: 6rpx;
+  margin-right: 14rpx;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  background: #fff;
+}
+.chk-item.on .chk-box { background: #1E9E8F; border-color: #1E9E8F; }
+.chk-item.on .chk-box::after {
+  content: '';
+  display: block;
+  width: 10rpx;
+  height: 18rpx;
+  border: solid #fff;
+  border-width: 0 4rpx 4rpx 0;
+  transform: rotate(45deg);
+  margin: 1rpx auto 0;
+}
+.chk-other-inp { width: 100%; margin-top: 8rpx; }
+.pk { flex: 1; min-width: 0; }

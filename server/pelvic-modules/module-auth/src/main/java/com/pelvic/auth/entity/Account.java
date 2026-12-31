@@ -23,12 +23,6 @@ public class Account {
     @TableField("手机号HMAC")
     private String phoneHmac;
 
-    @TableField("账号编号")
-    private String accountNo;
-
-    @TableField("昵称")
-    private String nickname;
-
     /** PENDING / NORMAL / DISABLED / CANCELLED */
     @TableField("账号状态")
     private String status;

@@ -1,5 +1,6 @@
 package com.pelvic.patient.service;
 
+import com.baomidou.mybatisplus.core.conditions.query.LambdaQueryWrapper;
 import com.pelvic.common.core.exception.BizException;
 import com.pelvic.common.core.util.AesEncryptor;
 import com.pelvic.patient.dto.DoctorPatientDetailResponse;
@@ -9,11 +10,13 @@ import com.pelvic.patient.entity.ObstetricHistory;
 import com.pelvic.patient.entity.Patient;
 import com.pelvic.patient.entity.PatientHealthProfile;
 import com.pelvic.patient.entity.Pregnancy;
+import com.pelvic.patient.entity.SurgeryHistory;
 import com.pelvic.patient.mapper.MenstrualHistoryMapper;
 import com.pelvic.patient.mapper.ObstetricHistoryMapper;
 import com.pelvic.patient.mapper.PatientHealthProfileMapper;
 import com.pelvic.patient.mapper.PatientMapper;
 import com.pelvic.patient.mapper.PregnancyMapper;
+import com.pelvic.patient.mapper.SurgeryHistoryMapper;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
@@ -42,6 +45,8 @@ public class DoctorPatientService {
     @Autowired
     private PregnancyMapper pregnancyMapper;
     @Autowired
+    private SurgeryHistoryMapper surgeryHistoryMapper;
+    @Autowired
     private AesEncryptor aesEncryptor;
 
     public List<DoctorPatientRow> list(String name) {
@@ -67,6 +72,9 @@ public class DoctorPatientService {
         MenstrualHistory menstrual = menstrualMapper.selectByPatientId(patientId);
         ObstetricHistory obstetric = obstetricMapper.selectByPatientId(patientId);
         Pregnancy pregnancy = pregnancyMapper.selectByPatientAndNo(patientId, 1);
+        List<SurgeryHistory> surgeries = surgeryHistoryMapper.selectList(new LambdaQueryWrapper<SurgeryHistory>()
+                .eq(SurgeryHistory::getPatientId, patientId)
+                .eq(SurgeryHistory::getDeleted, 0));
 
         DoctorPatientDetailResponse response = new DoctorPatientDetailResponse();
         response.setPatientId(patient.getId());
@@ -99,7 +107,7 @@ public class DoctorPatientService {
         history.add(line("小便情况", profile == null ? "—" : dash(profile.getUrine())));
         history.add(line("性生活频率", profile == null ? "—" : sexFreq(profile)));
         history.add(line("冶游史", profile == null ? "—" : (Boolean.TRUE.equals(profile.getPromiscuityHistory()) ? "有" : "无")));
-        history.add(line("手术史", profile == null ? "—" : dash(profile.getSurgeryStatus())));
+        history.add(line("手术史", surgeries.isEmpty() ? "无" : "有"));
 
         // 孕产情况
         List<DoctorPatientDetailResponse.Line> pregnancyLines = new ArrayList<>();

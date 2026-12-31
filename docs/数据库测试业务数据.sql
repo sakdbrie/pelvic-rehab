@@ -98,13 +98,15 @@ SELECT * FROM (
 
 -- ---------- 3. 预约项目分类与项目（与原型 12/30 页清单一致） ----------
 
+-- 分类种子：已存在则同步排序号/启用状态（避免旧库「盆底治疗」停留在旧排序号）
 INSERT INTO `treatment_item_category` (`分类名称`, `排序号`, `是否启用`)
 SELECT * FROM (
   SELECT '盆底治疗' AS n, 1 AS s, 1 AS e UNION ALL
   SELECT '运动康复', 2, 1 UNION ALL
   SELECT '理疗项目', 3, 1 UNION ALL
   SELECT '评估项目', 4, 1
-) x WHERE NOT EXISTS (SELECT 1 FROM treatment_item_category tc WHERE tc.分类名称 = x.n);
+) x
+ON DUPLICATE KEY UPDATE `排序号` = VALUES(`排序号`), `是否启用` = VALUES(`是否启用`);
 
 INSERT INTO `treatment_item` (`分类ID`, `项目名称`, `项目分类`, `治疗时长分钟`, `预约方式`, `同时预约人数上限`, `是否启用`)
 SELECT tc.分类ID, v.名称, tc.分类名称, v.时长, '单独预约', 1, 1
@@ -151,13 +153,17 @@ JOIN (
 ) v ON ti.项目名称 = v.名称
 SET ti.项目说明及适应症 = v.说明;
 
--- ---------- 4. 预警规则（用于异常标红与预警闭环测试；导尿规则以 meeting-materials/消息/间歇导尿预警值.doc 为准） ----------
+-- ---------- 4. 预警规则（导尿规则以 meeting-materials/消息/间歇导尿预警值.doc 为准；
+--    饮水量/单次排尿量等无源文档依据的测试规则已删除，业务确认阈值后再补） ----------
+
+-- 清理无源文档依据的测试规则（逐层删依赖：notification → alert → alert_rule；可重复执行）
+DELETE FROM notification WHERE 预警ID IN (SELECT 预警ID FROM alert WHERE 预警规则ID IN (SELECT 预警规则ID FROM alert_rule WHERE 规则名称 IN ('饮水量超标测试','饮水量超标','单次排尿量过少')));
+DELETE FROM alert WHERE 预警规则ID IN (SELECT 预警规则ID FROM alert_rule WHERE 规则名称 IN ('饮水量超标测试','饮水量超标','单次排尿量过少'));
+DELETE FROM alert_rule WHERE 规则名称 IN ('饮水量超标测试','饮水量超标','单次排尿量过少');
 
 INSERT INTO `alert_rule` (`规则名称`, `指标类型`, `比较条件`, `阈值`, `统计窗口分钟`, `预警级别`, `是否启用`)
 SELECT * FROM (
-  SELECT '饮水量超标' AS n, '饮水量' AS m, '>=' AS c, 300 AS t, 0 AS w, '提示' AS lv, 1 AS en UNION ALL
-  SELECT '单次排尿量过少', '单次排尿量', '<', 100, 0, '提示', 1 UNION ALL
-  SELECT '导尿量过大', '导尿量', '>', 500, 0, '高危', 1
+  SELECT '导尿量过大' AS n, '导尿量' AS m, '>' AS c, 500 AS t, 0 AS w, '高危' AS lv, 1 AS en
 ) x WHERE NOT EXISTS (SELECT 1 FROM alert_rule ar WHERE ar.规则名称 = x.n);
 
 -- 导尿时间超时预警（doc 表格口径：<100且>300→4h；>100且<300→6h；>200且<200→8h；档位重叠取更短间隔）
@@ -170,12 +176,14 @@ SELECT * FROM (
          '残余尿量' AS m2, '>' AS c2, 300 AS t2, 4 AS hh UNION ALL
   SELECT '导尿间隔超时（中档）', '单次排尿量', '>', 100, 0, '警告', 1,
          '残余尿量', '<', 300, 6 UNION ALL
-  SELECT '导尿间隔超时（高排低残）', '单次排尿量', '>', 200, 0, '提示', 1,
+  SELECT '导尿间隔超时（高排低残）', '单次排尿量', '>', 200, 0, '警告', 1,
          '残余尿量', '<', 200, 8
 ) x WHERE NOT EXISTS (SELECT 1 FROM alert_rule ar WHERE ar.规则名称 = x.n);
 
 -- 已存在历史库时同步导尿量过大阈值（doc：>500 高危；旧种子为 >400 警告）
 UPDATE `alert_rule` SET `阈值` = 500, `预警级别` = '高危' WHERE `规则名称` = '导尿量过大';
+-- 三条导尿间隔超时预警级别统一为 警告（doc 未分级，原高排低残误标“提示”）
+UPDATE `alert_rule` SET `预警级别` = '警告' WHERE `规则名称` = '导尿间隔超时（高排低残）';
 
 -- ---------- 5. 患者填写记录与训练打卡（可重复执行；用于 07/08/09/10/11/20 页测试数据） ----------
 -- 前置：数据库测试账号.sql（王丽=患者ID3、张伟=患者ID4）+ 本脚本第 1~2 节（GAD-7 题目与训练内容）

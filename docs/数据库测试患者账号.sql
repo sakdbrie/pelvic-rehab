@@ -16,10 +16,10 @@ USE `pelvic_rehab`;
 
 -- ---------- 女患者：王丽（13700137000） ----------
 
-INSERT INTO `account` (`账号ID`, `手机号密文`, `手机号HMAC`, `账号编号`, `昵称`, `账号状态`, `注册来源`)
+INSERT INTO `account` (`账号ID`, `手机号密文`, `手机号HMAC`, `账号状态`, `注册来源`)
 VALUES (3, 'wrbGbBRWMPeWDxDFbQiGE7t64PThTtApNQ5eBluuf/Q=',
            '6e2b5e438724177cb118fa11a605acddc57e5c857d29c14e05374042889e40a9',
-           'ACC000003', '王女士', 'NORMAL', 'MINI_PROGRAM');
+           'NORMAL', 'MINI_PROGRAM');
 
 INSERT INTO `sys_user_role` (`账号ID`, `角色ID`, `授权人账号ID`, `授权时间`)
 VALUES (3, 3, 1, NOW());
@@ -27,8 +27,15 @@ VALUES (3, 3, 1, NOW());
 INSERT INTO `patient` (`患者ID`, `账号ID`, `患者编号`, `姓名`, `性别`, `出生年月`, `身高cm`, `体重kg`, `婚姻状况`, `教育程度`, `从事职业`)
 VALUES (3, 3, 'P20260003', '王丽', '女', '1994-03-15', 162, 55, '已婚', '大学', '全职类工作');
 
-INSERT INTO `patient_health_profile` (`健康档案ID`, `患者ID`, `既往运动情况`, `大便情况`, `小便情况`, `性生活频率次每月`, `冶游史`, `手术史状态`, `既往史状态`)
-VALUES (3, 3, '每周跑步 3 次，瑜伽 2 次', '正常', '尿失禁', 2, 0, '有', '有');
+INSERT INTO `patient_health_profile` (`健康档案ID`, `患者ID`, `既往运动情况`, `大便情况`, `小便情况`, `性生活频率次每月`, `冶游史`)
+VALUES (3, 3, '每周跑步 3 次，瑜伽 2 次', '正常', '尿失禁', 2, 0);
+
+-- 王丽：既往史示例条目 + 腔镜手术明细示例
+INSERT INTO `patient_conditions` (`患者ID`, `项目类别`, `项目名称`)
+VALUES (3, '既往疾病', '高血压');
+
+INSERT INTO `surgery_history` (`患者ID`, `手术类别`, `手术名称`, `手术年月`)
+VALUES (3, '腹腔镜手术', '腹腔镜手术', '2020-06');
 
 -- 王丽：月经史（28 天周期 / 持续 5 天 / 无痛经）
 INSERT INTO `menstrual_history` (`患者ID`, `是否绝经`, `月经周期天数`, `月经持续天数`, `痛经是否存在`, `末次月经年月`)
@@ -44,10 +51,10 @@ VALUES (3, 1, '2020-06-15', '剖宫产', NULL, NULL, NULL, NULL, 52, 65, 13, '�
 
 -- ---------- 男患者：张伟（13700137001） ----------
 
-INSERT INTO `account` (`账号ID`, `手机号密文`, `手机号HMAC`, `账号编号`, `昵称`, `账号状态`, `注册来源`)
+INSERT INTO `account` (`账号ID`, `手机号密文`, `手机号HMAC`, `账号状态`, `注册来源`)
 VALUES (4, 'Puzo7JD06NRbAeyfBa2zEANCTIUhMJlrv41GSMIfaJA=',
            '65d2ab5ae20e6dd54df41400d2373f722a64480e343c3b593cdaf4ec8e9432f0',
-           'ACC000004', '张先生', 'NORMAL', 'MINI_PROGRAM');
+           'NORMAL', 'MINI_PROGRAM');
 
 INSERT INTO `sys_user_role` (`账号ID`, `角色ID`, `授权人账号ID`, `授权时间`)
 VALUES (4, 3, 1, NOW());
@@ -55,5 +62,5 @@ VALUES (4, 3, 1, NOW());
 INSERT INTO `patient` (`患者ID`, `账号ID`, `患者编号`, `姓名`, `性别`, `出生年月`, `身高cm`, `体重kg`, `婚姻状况`, `教育程度`, `从事职业`)
 VALUES (4, 4, 'P20260004', '张伟', '男', '1990-05-15', 175, 70, '已婚', '大学', '全职类工作');
 
-INSERT INTO `patient_health_profile` (`健康档案ID`, `患者ID`, `既往运动情况`, `大便情况`, `小便情况`, `冶游史`, `手术史状态`, `既往史状态`)
-VALUES (4, 4, '每周打球 2 次', '正常', '正常', 0, '无', '无');
+INSERT INTO `patient_health_profile` (`健康档案ID`, `患者ID`, `既往运动情况`, `大便情况`, `小便情况`, `冶游史`)
+VALUES (4, 4, '每周打球 2 次', '正常', '正常', 0);

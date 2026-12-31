@@ -336,8 +336,9 @@ function yesNo(v: boolean | null | undefined, yes = '有', no = '无'): string {
 }
 
 /** 特殊检查 '+'/'-' 直取，缺省为 '-' */
-function plusMinus(v: string | null | undefined): string {
-  return v ? v : '-'
+function plusMinus(v: boolean | string | null | undefined): string {
+  if (v === true || v === '+' || v === '1') return '+'
+  return '-'
 }
 
 const detail = ref<PatientDetail | null>(null)
@@ -388,7 +389,7 @@ const basicInfo = computed<InfoItem[]>(() => {
   ]
 })
 
-/** 病史条目：按项目类别取患者自填条目（既往疾病/男性肛肠史/女性性功能障碍/男性性功能障碍/其他） */
+/** 病史条目：按项目类别取患者自填条目（既往疾病/肛肠史/女性性功能障碍/男性性功能障碍/其他） */
 function conditionsOf(d: PatientDetail | null, category: string): string {
   return (d?.conditions ?? [])
     .filter((c) => c.category === category)
@@ -418,7 +419,7 @@ const historyInfo = computed<InfoItem[]>(() => {
     .map((s) => `${s.surgeryYearMonth ? s.surgeryYearMonth + ' ' : ''}${s.surgeryName}`)
     .join('；')
 
-  // 既往史：既往疾病/其他 + 性别专属条目（女性性功能障碍 vs 男性肛肠史/男性性功能障碍）
+  // 既往史：既往疾病/其他 + 性别专属条目（女性性功能障碍 / 男性性功能障碍）+ 肛肠史（男女共用）
   const conditions = (d?.conditions ?? [])
     .filter((c) => ['既往疾病', '其他'].includes(c.category))
     .map((c) => `${c.category}：${c.itemName}`)
@@ -429,19 +430,14 @@ const historyInfo = computed<InfoItem[]>(() => {
     items.push({ k: '月经史', v: menstruation, full: true })
     items.push({ k: '女性性功能障碍（ICD-11分类）', v: conditionsOf(d, '女性性功能障碍') || '—', full: true })
   } else {
-    const maleDysfunction = conditionsOf(d, '男性性功能障碍')
-    items.push({
-      k: '男性性功能障碍',
-      v: maleDysfunction || (hp?.maleSexualDysfunctionStatus ? hp.maleSexualDysfunctionStatus : '—'),
-      full: true,
-    })
-    items.push({ k: '男性肛肠史', v: conditionsOf(d, '男性肛肠史') || '—', full: true })
+    items.push({ k: '男性性功能障碍', v: conditionsOf(d, '男性性功能障碍') || '—', full: true })
   }
+  items.push({ k: '肛肠史', v: conditionsOf(d, '肛肠史') || '—', full: true })
   items.push({ k: '大便情况', v: dash(hp?.stool) })
   items.push({ k: '小便情况', v: dash(hp?.urine) })
   items.push({ k: '性生活', v: sexLife })
-  items.push({ k: '手术史', v: surgeries || dash(hp?.surgeryStatus) })
-  items.push({ k: '既往史', v: conditions || dash(hp?.pastHistoryStatus) })
+  items.push({ k: '手术史', v: surgeries || '—' })
+  items.push({ k: '既往史', v: conditions || '—' })
   return items
 })
 

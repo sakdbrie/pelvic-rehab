@@ -50,6 +50,14 @@ public class SupplementService {
     private static final Set<String> STOOL_VALUES = Set.of("正常", "失禁", "便秘");
     private static final Set<String> PELVIC_TONE_VALUES = Set.of("正常", "增高", "降低");
     private static final Set<String> SENSATION_VALUES = Set.of("正常", "减弱", "过敏");
+    // 盆底视诊（pelvic_inspection）选项白名单：与 admin-web inspectionFields 保持同步
+    private static final Set<String> VULVA_VALUES = Set.of("正常", "红", "肿", "热", "痛");
+    private static final Set<String> VAGINAL_TEAR_VALUES = Set.of("正常", "增大");
+    private static final Set<String> URETHRAL_VALUES = Set.of("正常", "增大", "发红");
+    private static final Set<String> CLITORIS_VALUES = Set.of("正常", "萎缩");
+    private static final Set<String> PUBIC_HAIR_VALUES = Set.of("正常", "过少", "过多");
+    private static final Set<String> HEMORRHOIDS_VALUES = Set.of("无", "外痔", "内痔", "混合痔");
+    private static final Set<String> VALSALVA_VALUES = Set.of("正常", "会阴体下降", "阴道前壁膨出", "阴道后壁膨出", "膀胱脱垂", "子宫脱垂", "直肠脱垂");
 
     @Autowired
     private PatientMapper patientMapper;
@@ -218,19 +226,19 @@ public class SupplementService {
         Map<String, String> map = inspection == null ? Map.of() : inspection;
         PelvicInspection pelvic = new PelvicInspection();
         pelvic.setExaminationId(examinationId);
-        pelvic.setVulva(text(map, "vulva"));
-        pelvic.setVaginalTear(text(map, "vaginalTear"));
-        pelvic.setUrethralMeatus(text(map, "urethral"));
-        pelvic.setClitoris(text(map, "clitoris"));
+        pelvic.setVulva(enumValue(map.get("vulva"), VULVA_VALUES, "正常"));
+        pelvic.setVaginalTear(enumValue(map.get("vaginalTear"), VAGINAL_TEAR_VALUES, "正常"));
+        pelvic.setUrethralMeatus(enumValue(map.get("urethral"), URETHRAL_VALUES, "正常"));
+        pelvic.setClitoris(enumValue(map.get("clitoris"), CLITORIS_VALUES, "正常"));
         pelvic.setLabiaSymmetry("是".equals(trim(map.get("labiaSym"))));
         pelvic.setDischarge("有".equals(trim(map.get("discharge"))));
         pelvic.setDischargeColor(blankToNull(map.get("dischargeColor")));
         pelvic.setDischargeSmell(blankToNull(map.get("dischargeSmell")));
         pelvic.setDischargeTexture(blankToNull(map.get("dischargeTexture")));
         pelvic.setDischargeAmount(parseDecimalOrNull(map.get("dischargeAmount")));
-        pelvic.setPubicHair(text(map, "pubicHair"));
-        pelvic.setHemorrhoids(text(map, "hemorrhoids"));
-        pelvic.setValsalva(text(map, "valsalva"));
+        pelvic.setPubicHair(enumValue(map.get("pubicHair"), PUBIC_HAIR_VALUES, "正常"));
+        pelvic.setHemorrhoids(enumValue(map.get("hemorrhoids"), HEMORRHOIDS_VALUES, "无"));
+        pelvic.setValsalva(enumValue(map.get("valsalva"), VALSALVA_VALUES, "正常"));
         pelvicInspectionMapper.insert(pelvic);
     }
 
@@ -327,8 +335,9 @@ public class SupplementService {
     }
 
     /** 特殊检查统一为 +/-，缺省 - */
-    private String sign(String value) {
-        return "+".equals(trim(value)) ? "+" : "-";
+    /** 特殊检查 +/- 转布尔（true=阳性+） */
+    private Boolean sign(String value) {
+        return "+".equals(trim(value));
     }
 
     private int vasValue(Map<String, Integer> vas, String key) {

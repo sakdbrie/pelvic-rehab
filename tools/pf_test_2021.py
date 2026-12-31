@@ -151,10 +151,10 @@ check("operate log action=UPDATE", act.strip() == "UPDATE", act)
 
 # ---------- 7. temp wechat account fixture (no phone, no profile) ----------
 ts = int(time.time() * 1000)
-sql("INSERT INTO account (账号编号,昵称,账号状态,注册来源) VALUES ('ACC%d','WechatUser','NORMAL','MINI_PROGRAM')" % ts)
-temp_id = int(sql("SELECT 账号ID FROM account WHERE 账号编号='ACC%d'" % ts))
+sql("INSERT INTO account (账号状态,注册来源) VALUES ('NORMAL','MINI_PROGRAM')")
+temp_id = int(sql("SELECT 账号ID FROM account WHERE 手机号HMAC IS NULL ORDER BY 账号ID DESC LIMIT 1"))
 TEMP_TOKEN = "temptoken-" + str(ts)
-sql("INSERT INTO account_identity (账号ID,身份类型,身份提供方,小程序AppID,身份值密文或标识,身份查询哈希,验证时间,绑定状态) VALUES (%d,'WECHAT_OPENID','WECHAT','%s','x','%s',NOW(),'有效')" % (temp_id, APPID, sha256("test-openid-temp-1")))
+sql("INSERT INTO account_identity (账号ID,小程序AppID,openid密文,openid哈希,验证时间,绑定状态) VALUES (%d,'%s','x','%s',NOW(),'有效')" % (temp_id, APPID, sha256("test-openid-temp-1")))
 sql("INSERT INTO auth_session (账号ID,客户端类型,平台,AccessToken哈希,RefreshToken哈希,过期时间) VALUES (%d,'MINI_PROGRAM','MINI_PATIENT','%s','%s',DATE_ADD(NOW(), INTERVAL 30 DAY))" % (temp_id, sha256(TEMP_TOKEN), sha256("r")))
 st, b = http("/auth/session", None, TEMP_TOKEN)
 check("temp account session works", b.get("code") == 0 and b["data"]["accountId"] == temp_id, b)
@@ -184,7 +184,7 @@ st, b = http("/auth/bind-phone", {"phone": E, "smsCode": code_E})
 check("bind-phone mode2 without token -> HTTP 401", st == 401, (st, b.get("code")))
 
 # ---------- 11. cleanup test fixtures ----------
-sql("DELETE FROM account_identity WHERE 身份查询哈希 IN ('%s','%s')" % (sha256("test-openid-merge-1"), sha256("test-openid-temp-1")))
+sql("DELETE FROM account_identity WHERE openid哈希 IN ('%s','%s')" % (sha256("test-openid-merge-1"), sha256("test-openid-temp-1")))
 sql("DELETE FROM auth_session WHERE 账号ID=%d" % temp_id)
 sql("DELETE FROM sys_operate_log WHERE 操作账号ID=%d" % temp_id)
 sql("DELETE FROM sys_error_log WHERE 操作账号ID=%d" % temp_id)
